@@ -2,7 +2,7 @@
 
 个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。
 
-**在线地址**：https://d2025440304-ops.github.io/personal-website/
+**在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
 ## 技术栈
 

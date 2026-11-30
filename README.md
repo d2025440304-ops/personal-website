@@ -1,6 +1,6 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏终端开场动画（自动打出 ssh 命令，按 Enter 确认后幕布上卷，可随时跳过），进入后展示项目、关于和联系方式。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏开场动画：重演 QuickTranslate 的四路翻译端点竞速，按 Enter 确认后幕布沿胜者赛道裂开（可随时跳过），进入后展示项目、关于和联系方式。
 
 **在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
@@ -27,7 +27,7 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 入场终端（开场动画，不是安全门禁）
+│   ├── Gate.tsx        # 开场动画：四路竞速（不是安全门禁）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
 │   ├── Projects.tsx    # 项目展厅（三个展台，带环境光与滚动亮起）

@@ -1,62 +1,114 @@
 /* ============================================
-   入场终端 —— 盖在主页上的全屏深色幕布
-   没有窗口框和红黄绿圆点：整屏就是终端。
-   文字压在左下，和首屏标题落在同一片区域，
-   幕布上卷时标题正好从同一位置升起。
+   入场终端：四路竞速
+   幕布由上下两半拼成，平时严丝合缝；离场时沿胜者赛道（--seam）裂开，
+   上半向上、下半向下收走。文字层先淡出，裂缝先亮一下再分开。
    ============================================ */
 
 .gate {
   --gate-ink: var(--text);
-  --gate-soft: rgb(233 236 241 / 60%);
+  --gate-soft: rgb(233 236 241 / 58%);
+  --gate-faint: rgb(233 236 241 / 12%);
+  --win: 169 189 255;
+  --fail: 236 122 112;
+  --seam: 50vh;
 
   position: fixed;
   inset: 0;
   z-index: 100;
   display: flex;
   align-items: flex-end;
-  padding-block: 96px clamp(48px, 10vh, 112px);
-  background: var(--bg-deep);
+  padding-block: 96px clamp(40px, 9vh, 104px);
   color: var(--gate-ink);
-  /* 幕布下沿一道细高光，上卷时看得出是一块"布"在动 */
-  box-shadow: 0 1px 0 rgb(255 255 255 / 10%), 0 30px 80px rgb(0 0 0 / 60%);
   font-family: var(--font-mono);
-  transition: transform 900ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-/* 幕布向上收起 */
-.gate--lifting {
+/* ---------- 幕布 ---------- */
+
+.gate__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  background: var(--bg-deep);
+  transition: transform 820ms cubic-bezier(0.76, 0, 0.24, 1) 220ms;
+}
+
+/* 上下两半在裂缝处各多盖 1px，避免亚像素缝隙漏出底下的页面 */
+.gate__half--top {
+  top: 0;
+  height: calc(var(--seam) + 1px);
+}
+
+.gate__half--bottom {
+  top: calc(var(--seam) - 1px);
+  bottom: 0;
+}
+
+.gate--lifting .gate__half--top {
   transform: translateY(-100%);
 }
 
-.gate__screen {
-  min-height: 15em;
+.gate--lifting .gate__half--bottom {
+  transform: translateY(100%);
 }
 
+/* 裂缝：离场一开始先亮成一道横贯全屏的光，随后随幕布分开而消失 */
+.gate__seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--seam) - 1px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--win)), #fff, rgb(var(--win)), transparent);
+  box-shadow: 0 0 24px 4px rgb(var(--win) / 60%);
+  opacity: 0;
+  transform: scaleX(0.2);
+  pointer-events: none;
+}
+
+.gate--lifting .gate__seam {
+  animation: seam-flash 900ms ease-out both;
+}
+
+/* 文字层在幕布分开前先退场 */
+.gate--lifting .gate__screen,
+.gate--lifting .gate__skip {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* ---------- 文字 ---------- */
+
 .gate__line {
-  font-size: clamp(0.95rem, 1.3vw, 1.125rem);
+  font-size: clamp(0.85rem, 1.2vw, 1.05rem);
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .gate__prompt,
-.gate__line--out {
+.gate__line--soft {
   color: var(--gate-soft);
 }
 
-/* 输出行和欢迎语各自淡入一次 */
-.gate__line--out,
-.gate__welcome,
-.gate__ready {
+.gate__in {
   animation: gate-in 420ms ease-out both;
 }
 
+.gate__wait {
+  visibility: hidden;
+}
+
 .gate__welcome {
-  margin-top: clamp(20px, 4vh, 40px);
+  margin-top: clamp(24px, 5vh, 48px);
   font-family: var(--font-serif);
   font-weight: 900;
   font-size: clamp(2.6rem, 7.4vw, 6.6rem);
   line-height: 1.14;
+  background: linear-gradient(180deg, #fff 30%, #a3abba 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .gate__ready {
@@ -64,18 +116,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 24px;
-  margin-top: clamp(28px, 5vh, 48px);
+  margin-top: clamp(24px, 4vh, 40px);
 }
 
 .gate__enter {
   background: var(--gate-ink);
-  border-color: var(--gate-ink);
   color: var(--bg);
   font-family: var(--font-sans);
 }
 
 .gate__enter:hover {
   background: #fff;
+  box-shadow: 0 8px 32px -8px rgb(var(--win) / 60%);
 }
 
 .gate__hint {
@@ -130,6 +182,118 @@
   outline-color: var(--gate-ink);
 }
 
+/* ---------- 赛道 ---------- */
+
+.race {
+  display: grid;
+  gap: 6px;
+  margin-top: clamp(20px, 4vh, 36px);
+}
+
+.race__lane {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr) 13em;
+  align-items: center;
+  gap: 20px;
+  min-height: 40px;
+  font-size: 0.85rem;
+  transition: opacity 500ms ease;
+}
+
+.race__name {
+  color: var(--gate-soft);
+}
+
+.race__status {
+  text-align: right;
+  color: var(--gate-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.race__track {
+  position: relative;
+  height: 1px;
+  background: var(--gate-faint);
+}
+
+/* 走过的路：一条渐亮的尾迹 */
+.race__trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p) * 100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--win) / 55%));
+}
+
+/* 数据包：一段发光的短线，头部最亮 */
+.race__packet {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p) * 100%);
+  width: 96px;
+  height: 3px;
+  border-radius: 2px;
+  /* 按进度同步左移自身宽度：起点时整段在赛道内，终点时头部正好压线 */
+  transform: translate(calc(var(--p) * -100%), -50%);
+  background: linear-gradient(90deg, transparent, rgb(var(--win)), #fff);
+  box-shadow:
+    0 0 18px 3px rgb(var(--win) / 55%),
+    6px 0 10px 1px rgb(255 255 255 / 70%);
+}
+
+/* 失败：停在原地，变成暗红，尾迹熄灭 */
+.race__lane--failed .race__packet {
+  background: linear-gradient(90deg, transparent, rgb(var(--fail) / 80%));
+  box-shadow: none;
+}
+
+.race__lane--failed .race__trail {
+  background: linear-gradient(90deg, transparent, rgb(var(--fail) / 25%));
+}
+
+.race__lane--failed .race__status {
+  color: rgb(var(--fail));
+}
+
+/* 胜者：整条赛道点亮，背后泛起一团光 */
+.race__lane--won .race__track::after {
+  content: '';
+  position: absolute;
+  inset: -40px 10%;
+  background: radial-gradient(closest-side, rgb(var(--win) / 22%), transparent);
+  filter: blur(12px);
+  pointer-events: none;
+  animation: gate-in 600ms ease-out both;
+}
+
+.race__lane--won .race__name,
+.race__lane--won .race__status {
+  color: var(--gate-ink);
+}
+
+.race__lane--won .race__trail {
+  background: linear-gradient(90deg, rgb(var(--win) / 20%), rgb(var(--win)));
+  box-shadow: 0 0 16px 1px rgb(var(--win) / 60%);
+  animation: lane-win 600ms ease-out both;
+}
+
+.race__lane--won .race__packet {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* 被取消：数据包消失 */
+.race__lane--cancelled .race__packet {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* 比赛结束后，输家整行压暗，把视线让给胜者 */
+.race__lane--out {
+  opacity: 0.38;
+}
+
+/* ---------- 关键帧 ---------- */
+
 @keyframes gate-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
@@ -140,11 +304,41 @@
   56%, 100% { opacity: 0; }
 }
 
+@keyframes lane-win {
+  0%   { filter: brightness(2.2); }
+  100% { filter: none; }
+}
+
+@keyframes seam-flash {
+  0%   { opacity: 0; transform: scaleX(0.2); }
+  25%  { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* ---------- 窄屏：赛道名和状态放一行，赛道单独一行 ---------- */
+
+@media (max-width: 640px) {
+  .race {
+    gap: 10px;
+  }
+
+  .race__lane {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name status' 'track track';
+    gap: 6px 12px;
+    min-height: 0;
+    font-size: 0.75rem;
+  }
+
+  .race__name   { grid-area: name; }
+  .race__status { grid-area: status; }
+  .race__track  { grid-area: track; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gate__line--out,
-  .gate__welcome,
-  .gate__ready,
-  .gate__caret--idle {
+  .gate__in,
+  .gate__caret--idle,
+  .race__lane--won .race__trail {
     animation: none;
   }
 }

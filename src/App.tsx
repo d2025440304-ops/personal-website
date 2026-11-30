@@ -10,41 +10,44 @@ import './App.css'
 /**
  * 应用根组件
  *
- * 两段式：
- *   登录门（墨底）→ 主页（纸底），同一套色板的明暗反转
- * 入场状态存在 sessionStorage：同一个标签页重新打开不用再输一次，
- * 新开标签页则重新走一遍仪式。
+ * 主页始终渲染在底层，入场终端是盖在上面的全屏幕布：
+ *   gate    终端在场，主页不可交互，首屏动画暂停
+ *   lifting 幕布上卷中，首屏标题跟着升起
+ *   done    终端卸载
+ * 入场状态存在 sessionStorage：同一个标签页刷新不再播放，新开标签页重新播一遍。
  */
 
 const KEY = 'dai.entered'
 
+type Phase = 'gate' | 'lifting' | 'done'
+
 function App() {
-  const [entered, setEntered] = useState(
-    () => sessionStorage.getItem(KEY) === '1',
+  const [phase, setPhase] = useState<Phase>(() =>
+    sessionStorage.getItem(KEY) === '1' ? 'done' : 'gate',
   )
 
-  const enter = () => {
+  const lift = () => {
     sessionStorage.setItem(KEY, '1')
-    setEntered(true)
-  }
-
-  if (!entered) {
-    return <Gate onEnter={enter} />
+    setPhase('lifting')
   }
 
   return (
-    <div className="site">
-      <a className="skip-link" href="#main">
-        跳到正文
-      </a>
-      <Nav />
-      <main id="main">
-        <Hero />
-        <Projects />
-        <About />
-      </main>
-      <Contact />
-    </div>
+    <>
+      <div className="site" data-intro={phase === 'gate' ? 'hold' : undefined} inert={phase === 'gate'}>
+        <a className="skip-link" href="#main">
+          跳到正文
+        </a>
+        <Nav />
+        <main id="main">
+          <Hero />
+          <Projects />
+          <About />
+        </main>
+        <Contact />
+      </div>
+
+      {phase !== 'done' && <Gate onLift={lift} onDone={() => setPhase('done')} />}
+    </>
   )
 }
 

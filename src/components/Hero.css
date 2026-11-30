@@ -38,7 +38,8 @@
 }
 
 .hero__lede {
-  max-width: 34em;
+  max-width: 38em;
+  text-wrap: pretty;
   font-size: clamp(1rem, 1.4vw, 1.125rem);
   color: var(--ink-soft);
 }
@@ -73,4 +74,10 @@
   .hero__actions .btn {
     flex: 1 1 100%;
   }
+}
+
+/* 入场终端还盖着时，首屏动画停在第一帧；幕布开始上卷才放开 */
+.site[data-intro='hold'] .hero__line > span,
+.site[data-intro='hold'] .hero__foot {
+  animation-play-state: paused;
 }

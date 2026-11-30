@@ -1,6 +1,6 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一道问名字的登录门（可跳过），进入后展示项目、关于和联系方式。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏终端开场动画（自动打出 ssh 命令，按 Enter 确认后幕布上卷，可随时跳过），进入后展示项目、关于和联系方式。
 
 **在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
@@ -27,7 +27,7 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 登录门（仪式性入场，不是安全门禁）
+│   ├── Gate.tsx        # 入场终端（开场动画，不是安全门禁）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
 │   ├── Projects.tsx    # 项目（含真实截图）

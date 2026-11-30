@@ -1,13 +1,13 @@
 /* ============================================
-   入场终端 —— 盖在主页上的全屏墨色幕布
+   入场终端 —— 盖在主页上的全屏深色幕布
    没有窗口框和红黄绿圆点：整屏就是终端。
    文字压在左下，和首屏标题落在同一片区域，
    幕布上卷时标题正好从同一位置升起。
    ============================================ */
 
 .gate {
-  --gate-ink: var(--paper);
-  --gate-soft: rgb(238 240 242 / 62%);
+  --gate-ink: var(--text);
+  --gate-soft: rgb(233 236 241 / 60%);
 
   position: fixed;
   inset: 0;
@@ -15,8 +15,10 @@
   display: flex;
   align-items: flex-end;
   padding-block: 96px clamp(48px, 10vh, 112px);
-  background: var(--ink);
+  background: var(--bg-deep);
   color: var(--gate-ink);
+  /* 幕布下沿一道细高光，上卷时看得出是一块"布"在动 */
+  box-shadow: 0 1px 0 rgb(255 255 255 / 10%), 0 30px 80px rgb(0 0 0 / 60%);
   font-family: var(--font-mono);
   transition: transform 900ms cubic-bezier(0.76, 0, 0.24, 1);
 }
@@ -68,7 +70,7 @@
 .gate__enter {
   background: var(--gate-ink);
   border-color: var(--gate-ink);
-  color: var(--ink);
+  color: var(--bg);
   font-family: var(--font-sans);
 }
 

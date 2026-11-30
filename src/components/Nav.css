@@ -9,8 +9,8 @@
 }
 
 .nav--scrolled {
-  background: rgb(238 240 242 / 86%);
-  backdrop-filter: blur(12px);
+  background: rgb(14 18 26 / 72%);
+  backdrop-filter: blur(14px) saturate(1.4);
   border-bottom-color: var(--line);
 }
 
@@ -44,7 +44,7 @@
   align-items: center;
   min-height: 44px;
   padding-inline: 6px;
-  color: var(--ink-soft);
+  color: var(--text-soft);
   transition: color 160ms ease;
 }
 
@@ -55,14 +55,14 @@
   right: 6px;
   bottom: 10px;
   height: 1px;
-  background: var(--ink);
+  background: var(--text);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 240ms var(--ease);
 }
 
 .nav__links a:hover {
-  color: var(--ink);
+  color: var(--text);
 }
 
 .nav__links a:hover::after {

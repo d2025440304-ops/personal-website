@@ -30,7 +30,8 @@ src/
 │   ├── Gate.tsx        # 入场终端（开场动画，不是安全门禁）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
-│   ├── Projects.tsx    # 项目（含真实截图）
+│   ├── Projects.tsx    # 项目展厅（三个展台，带环境光与滚动亮起）
+│   ├── CodePanel.tsx   # 代码面板（展示仓库里的真实源码片段）
 │   ├── About.tsx       # 关于我 + 语言/工具/在学
 │   └── Contact.tsx     # 联系方式 + 页脚
 ├── assets/         # 项目截图（webp）

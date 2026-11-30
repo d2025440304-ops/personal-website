@@ -13,13 +13,13 @@ function Contact() {
   return (
     <footer className="chapter contact" id="contact">
       <div className="container chapter__grid">
-        <h2 className="chapter__title">联系</h2>
+        <h2 className="chapter__title text-sheen">联系</h2>
 
         <div>
           <p className="contact__lede">想聊技术、看代码，或者只是打个招呼，写邮件最快。</p>
 
           <a className="contact__email" href={`mailto:${EMAIL}`}>
-            {EMAIL}
+            <span className="text-sheen">{EMAIL}</span>
           </a>
 
           <p className="contact__github">

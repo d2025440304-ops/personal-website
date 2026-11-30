@@ -9,6 +9,7 @@
 - 用户偏好：改完验证通过后直接提交并 push，否则线上不会更新。
 
 ## 设计约定
-- 色板、字体、按钮、链接、章节网格都在 `src/index.css` 的 `:root` 和共用类里，新组件复用它们。
+- 暗场展厅风格：色板、作品环境光（`--hue-*`）、字体、按钮、链接、章节网格都在 `src/index.css`，新组件复用它们。
+- 页面本身几乎不用颜色，颜色留给作品；首屏是跟随鼠标的光场，项目截图用 CSS 滚动驱动动画（`animation-timeline: view()`）亮起。
 - 标题用思源宋体（`@fontsource/noto-serif-sc`，只引 600 和 900），不用 Google Fonts CDN。
 - 入场终端 `Gate.tsx` 盖在主页上方；入场状态存在 sessionStorage 的 `dai.entered`。

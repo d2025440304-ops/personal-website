@@ -1,20 +1,27 @@
 /* ============================================
-   全局样式与设计系统
-   一套色板，两种用法：
-   · 主页：纸底墨字
-   · 登录门：墨底纸字（同一套颜色的明暗反转）
+   全局样式与设计系统 —— 暗场展厅
+   深蓝黑底，文字是偏冷的白；页面本身几乎不用颜色，
+   颜色留给作品：每个项目带着从自己截图里取出的环境光。
    标题统一用思源宋体粗字重，正文用系统黑体。
-   字号用 clamp 做流式，不写死断点。
    ============================================ */
 
 :root {
-  /* --- 色板：偏冷的纸与墨 --- */
-  --paper: #eef0f2;
-  --paper-raised: #f6f7f8;
-  --ink: #1b2230;
-  --ink-soft: #5a6170;
-  --line: #cdd2d9;
-  --accent: #24466f;
+  color-scheme: dark;
+
+  /* --- 色板 --- */
+  --bg: #0e121a;
+  --bg-deep: #0a0d13;
+  --bg-raised: #141a24;
+  --text: #e9ecf1;
+  --text-soft: #9aa3b2;
+  --line: rgb(233 236 241 / 9%);
+  --line-strong: rgb(233 236 241 / 18%);
+  --accent: #a9bdff;
+
+  /* --- 作品环境光（RGB 三元组，配合 rgb(var(--hue) / a) 使用） --- */
+  --hue-qt: 112 122 240;
+  --hue-cc: 70 172 206;
+  --hue-ds: 226 168 92;
 
   /* --- 字体 --- */
   --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
@@ -25,8 +32,8 @@
   /* --- 版式节奏 --- */
   --wrap: 1200px;
   --gutter: clamp(20px, 5vw, 56px);
-  --section-pad: clamp(80px, 13vh, 140px);
-  --radius: 6px;
+  --section-pad: clamp(96px, 16vh, 168px);
+  --radius: 8px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -44,16 +51,21 @@ html {
   scroll-behavior: smooth;
   /* 锚点跳转时给固定导航让出位置 */
   scroll-padding-top: 72px;
+  background: var(--bg);
 }
 
 body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.75;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--text);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(169 189 255 / 30%);
 }
 
 img,
@@ -115,8 +127,8 @@ h3 {
   left: 12px;
   z-index: 50;
   padding: 10px 16px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--text);
+  color: var(--bg);
   border-radius: var(--radius);
   transform: translateY(-200%);
 }
@@ -134,7 +146,15 @@ h3 {
   padding-inline: var(--gutter);
 }
 
-/* 章节：左栏放章节名，右栏放内容 */
+/* 标题的金属渐变：上亮下暗，像被顶光照着 */
+.text-sheen {
+  background: linear-gradient(180deg, #fff 30%, #a3abba 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 章节：左栏放章节名，右栏放内容（关于、联系用） */
 .chapter {
   padding-block: var(--section-pad);
   border-top: 1px solid var(--line);
@@ -168,14 +188,15 @@ h3 {
   padding: 0 24px;
   font-size: 0.95rem;
   font-weight: 500;
-  border-radius: var(--radius);
-  border: 1px solid var(--ink);
+  border-radius: 999px;
+  border: 1px solid transparent;
   cursor: pointer;
   /* 悬停抬起，按下回落 */
   transition:
     transform 160ms var(--ease),
     background-color 160ms ease,
-    color 160ms ease;
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .btn:hover {
@@ -187,23 +208,25 @@ h3 {
 }
 
 .btn--solid {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 0 rgb(169 189 255 / 0%);
 }
 
 .btn--solid:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #fff;
+  box-shadow: 0 8px 32px -8px rgb(169 189 255 / 55%);
 }
 
 .btn--ghost {
-  background: transparent;
-  color: var(--ink);
+  background: rgb(233 236 241 / 4%);
+  border-color: var(--line-strong);
+  color: var(--text);
 }
 
 .btn--ghost:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: rgb(233 236 241 / 9%);
+  border-color: rgb(233 236 241 / 30%);
 }
 
 /* ---------- 链接：下划线从左画出 ---------- */

@@ -1,9 +1,51 @@
-/* 首屏：大字压在第一屏下部，上方留给呼吸 */
+/* 首屏：大字压在第一屏下部，背后是光场和网格 */
 .hero {
+  --mx: 68%;
+  --my: 32%;
+
+  position: relative;
+  isolation: isolate;
   min-height: 100svh;
   display: flex;
   align-items: flex-end;
   padding-block: 120px clamp(48px, 10vh, 112px);
+  overflow: hidden;
+}
+
+/* 光场：一盏跟着鼠标走的主光，加两团固定的环境光（颜色取自两张作品截图） */
+.hero__light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(560px circle at var(--mx) var(--my), rgb(169 189 255 / 20%), transparent 65%),
+    radial-gradient(900px circle at 92% -10%, rgb(var(--hue-qt) / 24%), transparent 60%),
+    radial-gradient(800px circle at -5% 105%, rgb(var(--hue-cc) / 14%), transparent 60%);
+}
+
+/* 网格只在光圈里显形，像手电筒照出来的 */
+.hero__grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, rgb(233 236 241 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(233 236 241 / 7%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(420px circle at var(--mx) var(--my), #000, transparent 72%);
+  mask-image: radial-gradient(420px circle at var(--mx) var(--my), #000, transparent 72%);
+}
+
+/* 首屏底部渐隐到页面底色，和下一段自然接上 */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 160px;
+  z-index: -1;
+  background: linear-gradient(transparent, var(--bg));
+  pointer-events: none;
 }
 
 .hero__title {
@@ -39,9 +81,9 @@
 
 .hero__lede {
   max-width: 38em;
-  text-wrap: pretty;
   font-size: clamp(1rem, 1.4vw, 1.125rem);
-  color: var(--ink-soft);
+  color: var(--text-soft);
+  text-wrap: pretty;
 }
 
 .hero__actions {

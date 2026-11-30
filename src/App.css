@@ -2,6 +2,8 @@
 
 .site {
   min-height: 100svh;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--bg);
+  color: var(--text);
+  /* 首屏光场和作品光晕会溢出各自区块，横向裁掉 */
+  overflow-x: clip;
 }

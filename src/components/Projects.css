@@ -1,51 +1,233 @@
-/* 项目之间用一条细线断开，第一个项目贴着章节标题的顶线 */
-.project + .project {
-  margin-top: clamp(56px, 9vh, 96px);
-  padding-top: clamp(56px, 9vh, 96px);
-  border-top: 1px solid var(--line);
+/* ============================================
+   项目展厅
+   每个展台 = 一团环境光 + 一件展品（截图或代码面板）+ 一段说明。
+   --hue 由组件按项目注入，光晕、投影都从它取色。
+   ============================================ */
+
+.works {
+  padding-top: var(--section-pad);
 }
 
-.project__name {
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  line-height: 1.15;
+.works__head {
+  margin-bottom: clamp(24px, 6vh, 64px);
+}
+
+.works__title {
+  font-size: clamp(2.4rem, 5.6vw, 4.6rem);
+  line-height: 1.1;
+}
+
+.works__lede {
+  max-width: 32em;
+  margin-top: 16px;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  color: var(--text-soft);
+}
+
+.stage {
+  padding-block: clamp(72px, 13vh, 140px);
+}
+
+.stage__inner {
+  display: grid;
+  gap: clamp(40px, 6vw, 80px);
+  align-items: center;
+}
+
+/* ---------- 展品与光 ---------- */
+
+.stage__visual {
+  position: relative;
+  isolation: isolate;
+}
+
+.stage__glow {
+  position: absolute;
+  inset: -18% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(var(--hue) / 42%), rgb(var(--hue) / 10%) 55%, transparent);
+  filter: blur(48px);
+  pointer-events: none;
+}
+
+/* 展品外框：细描边 + 顶部高光 + 两层投影（一层黑、一层带项目色） */
+.frame {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: #05070b;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 50px 100px -30px rgb(0 0 0 / 75%),
+    0 30px 90px -40px rgb(var(--hue) / 70%);
+}
+
+/* ---------- 文字 ---------- */
+
+.stage__name {
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+  line-height: 1.12;
   overflow-wrap: anywhere;
 }
 
-.project__tech {
-  margin-top: 8px;
+.stage__tech {
+  margin-top: 10px;
   font-size: 0.9rem;
-  color: var(--ink-soft);
+  /* 项目色和白混一下，暗底上才读得清 */
+  color: color-mix(in srgb, rgb(var(--hue)) 62%, white);
 }
 
-.project__what {
-  max-width: 36em;
-  margin-top: 24px;
+.stage__what {
+  max-width: 34em;
   font-size: 1.05rem;
-  color: var(--ink-soft);
+  color: var(--text-soft);
 }
 
-/* 工程难点：用宋体单独成段，是每个项目里最该被读到的一句 */
-.project__detail {
-  max-width: 28em;
-  margin-top: 20px;
+/* 工程难点：宋体单独成段，是每个项目里最该被读到的一句 */
+.stage__detail {
+  max-width: 26em;
+  margin-top: 18px;
   font-family: var(--font-serif);
   font-weight: 600;
   font-size: clamp(1.15rem, 1.9vw, 1.45rem);
   line-height: 1.7;
-  color: var(--ink);
 }
 
-.project__link {
+.stage__link {
   display: inline-block;
   margin-top: 24px;
   font-weight: 500;
 }
 
-.project__shot {
-  width: 100%;
-  height: auto;
-  margin-top: clamp(32px, 5vh, 48px);
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--ink);
+/* ---------- 构图一：截图居中在上，文字两栏在下 ---------- */
+
+.stage--center .stage__visual {
+  width: min(100%, 780px);
+  justify-self: center;
+}
+
+.stage--center .stage__text {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px clamp(24px, 5vw, 64px);
+}
+
+/* ---------- 构图二、三：左右分栏 ---------- */
+
+.stage--split .stage__inner {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  grid-template-areas: 'text visual';
+}
+
+.stage--code .stage__inner {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: 'visual text';
+}
+
+.stage--split .stage__visual,
+.stage--code .stage__visual {
+  grid-area: visual;
+}
+
+.stage--split .stage__text,
+.stage--code .stage__text {
+  grid-area: text;
+}
+
+.stage--split .stage__body,
+.stage--code .stage__body {
+  margin-top: 24px;
+}
+
+/* ---------- 代码面板 ---------- */
+
+.code {
+  overflow: hidden;
+  background: #0b0f16;
+}
+
+.code__file {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.code__body {
+  padding: 16px 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: clamp(0.72rem, 1vw, 0.85rem);
+  line-height: 1.75;
+  tab-size: 2;
+}
+
+.code__line {
+  display: block;
+  padding-right: 18px;
+  white-space: pre;
+}
+
+.code__no {
+  display: inline-block;
+  width: 3.4em;
+  padding-right: 1.2em;
+  text-align: right;
+  color: rgb(233 236 241 / 22%);
+  user-select: none;
+}
+
+.code__comment { color: #7d8696; }
+.code__keyword { color: rgb(var(--hue-ds)); }
+.code__fn      { color: var(--accent); }
+
+/* ---------- 滚动时刻：展品从倾斜、昏暗到放平、点亮 ----------
+   用 CSS 滚动驱动动画实现，不支持的浏览器直接显示最终状态。 */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stage__visual > .frame {
+      animation: frame-in linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 42%;
+    }
+
+    .stage__glow {
+      animation: glow-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@keyframes frame-in {
+  from {
+    transform: perspective(1400px) rotateX(16deg) translateY(56px) scale(0.94);
+    filter: brightness(0.5) saturate(0.7);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes glow-in {
+  from { opacity: 0; transform: scale(0.75); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- 窄屏：全部单栏，文字在展品下方 ---------- */
+
+@media (max-width: 900px) {
+  .stage--split .stage__inner,
+  .stage--code .stage__inner {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'visual' 'text';
+  }
+
+  .stage--center .stage__text {
+    grid-template-columns: 1fr;
+  }
 }

@@ -16,7 +16,7 @@ function About() {
   return (
     <section className="chapter" id="about">
       <div className="container chapter__grid">
-        <h2 className="chapter__title">关于</h2>
+        <h2 className="chapter__title text-sheen">关于</h2>
 
         <div>
           <div className="about__text">

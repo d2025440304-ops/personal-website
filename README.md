@@ -27,7 +27,9 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 开场动画：四路竞速（不是安全门禁）
+│   ├── Gate.tsx        # 开场动画：四路竞速的时间线与文字层（不是安全门禁）
+│   ├── RaceCanvas.tsx  # 开场画面层：Canvas 彗星、火花、撞线闪光
+│   ├── race.ts         # 开场剧本与赛道状态纯函数（两层共用）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
 │   ├── Projects.tsx    # 项目展厅（三个展台，带环境光与滚动亮起）

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import RaceCanvas from './RaceCanvas'
+import { LANES, RACE_END, WIN_AT, laneAt } from './race'
 import './Gate.css'
 
 /**
- * 入场终端：四路竞速
+ * 开场：四路竞速（整屏）
  * 盖在主页上方的全屏深色层，演一遍 QuickTranslate 里 RaceProvider 的真实策略：
- *   1. 打出 ssh 命令，调用 translate(text: "Welcome")
- *   2. 四个翻译端点同时出发；两个 Google 端点失败、进入 60 秒冷却，
- *      ldfy 最先返回，仍在路上的 mymemory 被取消
- *   3. 胜者的结果"欢迎。"以宋体大字出现，停住等访客按 Enter
- *   4. 确认后，幕布沿胜者那条赛道裂开，上下两半分别收走，露出主页
+ *   1. 左上角打出 ssh 命令，调用 translate(text: "Welcome")
+ *   2. 四条赛道平分整屏，四颗彗星同时出发；两个 Google 端点失败、炸成红色火花，
+ *      ldfy 撞线（闪光 + 轻震），仍在路上的 mymemory 被取消
+ *   3. 输掉的赛道收拢消失，胜者赛道展开，"欢迎。"以超大宋体出现，停住等访客按 Enter
+ *   4. 确认后，幕布沿胜者赛道裂开，上下两半分别收走，露出主页
  *
- * 端点名、冷却时长、"取消不计入熔断"都取自 QuickTranslate 源码；耗时是为了观感写定的。
+ * 剧本和状态计算在 race.ts，彗星和火花由 RaceCanvas 画，这里只管时间线和文字。
  * 任何时候按任意键或点击屏幕都会快进到最后一步，右上角"直接进入"可以立刻离开；
  * 系统开启"减弱动效"时直接停在最后一步。
  */
@@ -18,51 +20,11 @@ import './Gate.css'
 const COMMAND = 'ssh guest@dbexy.me'
 const CALL = 'RaceProvider.translate(text: "Welcome", targetLanguage: "zh")'
 
-type Lane = {
-  name: string
-  /** 走完整条赛道需要的毫秒数（决定速度） */
-  duration: number
-  /** 在第几毫秒失败；不写表示不会失败 */
-  failAt?: number
-}
-
-const LANES: Lane[] = [
-  { name: 'ldfy', duration: 900 },
-  { name: 'google', duration: 1300, failAt: 380 },
-  { name: 'google-mobile', duration: 1200, failAt: 560 },
-  { name: 'mymemory', duration: 1500 },
-]
-
-// 胜者是 LANES[0]，它到达终点的时刻就是比赛结束的时刻
-const WIN_AT = LANES[0].duration
-// 比赛结束后再停一会儿，让"取消"的状态被看到
-const RACE_END = WIN_AT + 380
-
-type LaneState = {
-  /** 进度 0..1 */
-  p: number
-  status: 'running' | 'failed' | 'won' | 'cancelled'
-  label: string
-}
-
-/** 纯函数：给定比赛时钟 t（毫秒），算出一条赛道此刻的进度和状态 */
-function laneAt(lane: Lane, index: number, t: number): LaneState {
-  if (lane.failAt !== undefined && t >= lane.failAt) {
-    return { p: lane.failAt / lane.duration, status: 'failed', label: 'failed, cooldown 60s' }
-  }
-  if (t >= WIN_AT) {
-    return index === 0
-      ? { p: 1, status: 'won', label: `200 OK, ${WIN_AT} ms` }
-      : { p: WIN_AT / lane.duration, status: 'cancelled', label: 'cancelled' }
-  }
-  return { p: t / lane.duration, status: 'running', label: `${Math.round(t)} ms` }
-}
-
 // step：0..COMMAND.length 是命令打到第几个字，之后每 +1 进入下一段
 const TYPED_END = COMMAND.length
-const STEP_CALL = TYPED_END + 1 // 显示调用行和静止的赛道
+const STEP_CALL = TYPED_END + 1 // 显示调用行，赛道就位
 const STEP_RACE = STEP_CALL + 1 // 比赛进行中（由比赛时钟推进到下一步）
-const STEP_WELCOME = STEP_RACE + 1
+const STEP_WELCOME = STEP_RACE + 1 // 输家收拢，胜者展开，出现欢迎语
 const STEP_READY = STEP_WELCOME + 1
 
 // 离场总时长，和 Gate.css 里幕布的过渡（延迟 + 时长）保持一致
@@ -73,8 +35,8 @@ function delayAfter(step: number): number {
   if (step === 0) return 400 // 开场先停半拍
   if (step < TYPED_END) return 30 + Math.random() * 30 // 打字节奏略有起伏，像人在敲
   if (step === TYPED_END) return 280 // 敲完命令后的"回车"
-  if (step === STEP_CALL) return 420 // 赛道就位，准备发令
-  return 380
+  if (step === STEP_CALL) return 520 // 赛道就位，准备发令
+  return 520 // 欢迎语出现后，稍等再给出"进入"
 }
 
 /** 某一段该不该露出来：没到时用 visibility 隐藏（仍占位，也不会被 Tab 聚焦到） */
@@ -93,28 +55,39 @@ type Props = {
 function Gate({ onLift, onDone }: Props) {
   const [step, setStep] = useState(() => (prefersReducedMotion() ? STEP_READY : 0))
   const [clock, setClock] = useState(() => (prefersReducedMotion() ? RACE_END : 0))
+  // 是否被快进过：快进时直接给结果，不震屏
+  const [jumped, setJumped] = useState(false)
   const [lifting, setLifting] = useState(false)
   // 幕布裂开的位置（px），离场时按胜者赛道的实际位置量出来
   const [seam, setSeam] = useState<number | null>(null)
 
+  // 比赛时钟同时存一份 ref，给 Canvas 的绘制循环读，避免每帧都靠 React 传值
+  const clockRef = useRef(clock)
+  const trackRefs = useRef<(HTMLDivElement | null)[]>([])
   // 用 ref 防重入：按钮的原生回车和全局 keydown 可能在同一次按键里各触发一次
   const liftingRef = useRef(false)
   const enterRef = useRef<HTMLButtonElement>(null)
-  const winnerRef = useRef<HTMLDivElement>(null)
 
   const ready = step >= STEP_READY
 
+  /** 推进比赛时钟：state 给文字层重渲染，ref 给画面层读 */
+  const setRaceClock = useCallback((t: number) => {
+    clockRef.current = t
+    setClock(t)
+  }, [])
+
   /** 快进到最后一步：比赛直接判定结束 */
   const skipToEnd = useCallback(() => {
-    setClock(RACE_END)
+    setJumped(true)
+    setRaceClock(RACE_END)
     setStep(STEP_READY)
-  }, [])
+  }, [setRaceClock])
 
   /** 开始离场：量出裂缝位置，通知父组件，等过渡结束再通知卸载 */
   const lift = useCallback(() => {
     if (liftingRef.current) return
     liftingRef.current = true
-    const r = winnerRef.current?.getBoundingClientRect()
+    const r = trackRefs.current[0]?.getBoundingClientRect()
     setSeam(r ? r.top + r.height / 2 : window.innerHeight / 2)
     setLifting(true)
     onLift()
@@ -136,16 +109,16 @@ function Gate({ onLift, onDone }: Props) {
     const tick = (now: number) => {
       const t = now - start
       if (t >= RACE_END) {
-        setClock(RACE_END)
+        setRaceClock(RACE_END)
         setStep(STEP_WELCOME)
         return
       }
-      setClock(t)
+      setRaceClock(t)
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [step])
+  }, [step, setRaceClock])
 
   // 停在最后一步时把焦点交给"进入"按钮，键盘用户直接回车即可
   useEffect(() => {
@@ -166,7 +139,7 @@ function Gate({ onLift, onDone }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [ready, lift, skipToEnd])
 
-  // 终端在场时锁住底下主页的滚动
+  // 开场在场时锁住底下主页的滚动
   useEffect(() => {
     const root = document.documentElement
     const prev = root.style.overflow
@@ -177,8 +150,11 @@ function Gate({ onLift, onDone }: Props) {
   }, [])
 
   const typed = COMMAND.slice(0, Math.min(step, TYPED_END))
-  const lanes = LANES.map((lane, i) => laneAt(lane, i, clock))
-  const raceOver = clock >= WIN_AT
+  const won = clock >= WIN_AT
+  const collapsed = step >= STEP_WELCOME
+
+  const stageClass = ['gate__stage', won && !jumped ? 'gate__stage--hit' : ''].join(' ')
+  const raceClass = ['race', reveal(step >= STEP_CALL), collapsed ? 'race--collapsed' : ''].join(' ')
 
   return (
     <div
@@ -194,54 +170,58 @@ function Gate({ onLift, onDone }: Props) {
       <div className="gate__half gate__half--bottom" aria-hidden="true" />
       <div className="gate__seam" aria-hidden="true" />
 
-      <button className="gate__skip" type="button" onClick={lift}>
-        直接进入
-      </button>
+      <div className={stageClass}>
+        <RaceCanvas clockRef={clockRef} trackRefs={trackRefs} />
 
-      <div className="container gate__screen">
-        <p className="gate__line">
-          <span className="gate__prompt" aria-hidden="true">
-            ~ %
-          </span>{' '}
-          {typed}
-          {step < TYPED_END && <span className="gate__caret" aria-hidden="true" />}
-        </p>
+        <div className="container gate__meta">
+          <p className="gate__line">
+            <span className="gate__prompt" aria-hidden="true">
+              ~ %
+            </span>{' '}
+            {typed}
+            {step < TYPED_END && <span className="gate__caret" aria-hidden="true" />}
+          </p>
+          <p className={`gate__line gate__line--soft ${reveal(step >= STEP_CALL)}`}>{CALL}</p>
+        </div>
 
-        {/* 后面几段从一开始就占好位置，只是先隐藏：出现时原地淡入，版面不会往上跳 */}
-        <p className={`gate__line gate__line--soft ${reveal(step >= STEP_CALL)}`}>{CALL}</p>
-
-        <div className={`race ${reveal(step >= STEP_CALL)}`} aria-hidden="true">
+        <div className={raceClass}>
           {LANES.map((lane, i) => {
-            const s = lanes[i]
+            const s = laneAt(lane, i, clock)
             return (
-              <div
-                className={`race__lane race__lane--${s.status} ${raceOver && i !== 0 ? 'race__lane--out' : ''}`}
-                key={lane.name}
-                style={{ '--p': s.p } as CSSProperties}
-              >
-                <span className="race__name">{lane.name}</span>
-                <div className="race__track" ref={i === 0 ? winnerRef : undefined}>
-                  <span className="race__trail" />
-                  <span className="race__packet" />
+              <div className={`race__lane race__lane--${s.status}`} key={lane.name}>
+                <div className="container race__head" aria-hidden="true">
+                  <span className="race__name">{lane.name}</span>
+                  <span className="race__status">{s.label}</span>
                 </div>
-                <span className="race__status">{s.label}</span>
+                <div
+                  className="race__track"
+                  ref={(el) => {
+                    trackRefs.current[i] = el
+                  }}
+                />
+                {i === 0 && collapsed && (
+                  <div className="container race__result">
+                    <p className="gate__welcome gate__in">欢迎。</p>
+                    <div className={`gate__ready ${reveal(ready)}`}>
+                      <button ref={enterRef} className="btn gate__enter" type="button" onClick={lift}>
+                        进入主页
+                      </button>
+                      <span className="gate__hint" aria-hidden="true">
+                        或按 Enter
+                        <span className="gate__caret gate__caret--idle" />
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )
           })}
         </div>
-
-        <p className={`gate__welcome ${reveal(step >= STEP_WELCOME)}`}>欢迎。</p>
-
-        <div className={`gate__ready ${reveal(ready)}`}>
-          <button ref={enterRef} className="btn gate__enter" type="button" onClick={lift}>
-            进入主页
-          </button>
-          <span className="gate__hint" aria-hidden="true">
-            或按 Enter
-            <span className="gate__caret gate__caret--idle" />
-          </span>
-        </div>
       </div>
+
+      <button className="gate__skip" type="button" onClick={lift}>
+        直接进入
+      </button>
     </div>
   )
 }

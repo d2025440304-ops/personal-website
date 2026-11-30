@@ -1,56 +1,59 @@
-/* 关于我板块：左文右卡的响应式网格 */
-
-.about-grid {
+.about {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 88px);
   align-items: start;
 }
 
-.about-text p {
-  color: var(--text-secondary);
-  margin-bottom: 16px;
+.about__text p {
+  max-width: 56ch;
+  font-size: clamp(1rem, 1.5vw, 1.08rem);
+  line-height: 1.85;
+  color: var(--ink-soft);
 }
 
-.about-text em {
-  color: var(--accent-secondary);
-  font-style: normal;
+.about__text p + p {
+  margin-top: 1.25em;
 }
 
-/* 关键信息卡片 */
-.about-facts {
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 24px;
+/* 关键信息卡：没有边框盒子，靠小标题和留白 */
+.about__facts {
+  display: grid;
+  gap: 22px;
+  padding-left: clamp(0px, 2vw, 24px);
+  border-left: 1px solid var(--line);
 }
 
-.fact {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.fact:last-child {
-  border-bottom: none;
-}
-
-.fact-key {
+.about__facts dt {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
 }
 
-.fact-value {
-  color: var(--text-primary);
-  font-size: 0.9rem;
+.about__facts dd {
+  font-size: 1rem;
+  color: var(--ink);
 }
 
-/* 窄屏降级为单列 */
-@media (max-width: 720px) {
-  .about-grid {
+@media (max-width: 760px) {
+  .about {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 40px;
+  }
+  .about__facts {
+    padding-left: 0;
+    border-left: 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .about__facts {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,18 +1,40 @@
+import { useState } from 'react'
+import Gate from './components/Gate'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import About from './components/About'
 import Skills from './components/Skills'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
+import './App.css'
 
 /**
  * 应用根组件
- * 按页面结构自上而下组装各板块；
- * 每个板块是独立组件，填内容时只改对应文件
+ *
+ * 两段式：
+ *   登录门（深色终端）→ 主页（浅色，明暗反转）
+ * 入场状态存在 sessionStorage：同一个标签页重新打开不用再输一次，
+ * 新开标签页则重新走一遍仪式。
  */
+
+const KEY = 'dai.entered'
+
 function App() {
+  const [entered, setEntered] = useState(
+    () => sessionStorage.getItem(KEY) === '1',
+  )
+
+  const enter = () => {
+    sessionStorage.setItem(KEY, '1')
+    setEntered(true)
+  }
+
+  if (!entered) {
+    return <Gate onEnter={enter} />
+  }
+
   return (
-    <>
+    <div className="site">
       <Nav />
       <main>
         <Hero />
@@ -21,7 +43,7 @@ function App() {
         <Projects />
       </main>
       <Contact />
-    </>
+    </div>
   )
 }
 

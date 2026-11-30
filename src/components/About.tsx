@@ -1,45 +1,51 @@
 import './About.css'
 
 /**
- * 关于我板块
- * 左侧文字介绍 + 右侧关键信息卡片，内容均为占位，待用户补充
+ * 关于板块
+ * 只讲仓库能证明的事：从 C 手写数据结构，到 Swift 和 TypeScript 做能用的东西。
+ * 不写个人叙事，不编经历。
  */
 function About() {
   return (
     <section className="section" id="about">
       <div className="container">
-        <h2 className="section-title">关于我</h2>
-        <div className="about-grid">
-          {/* 左侧：自由叙述区 */}
-          <div className="about-text">
+        <h2 className="section-title" data-index="01">
+          关于
+        </h2>
+
+        <div className="about">
+          <div className="about__text">
             <p>
-              这里放你的自我介绍。可以写写你的学习经历、
-              为什么选择了后端方向、对什么技术领域感兴趣。
+              我在写 C 的过程中起步：顺序表、链表、栈、队列、堆、二叉树，
+              一个个手写实现，每个配一套测试驱动。
             </p>
             <p>
-              好的自我介绍不是流水账，而是回答一个问题：
-              <em>"为什么是你？"</em>——你做过什么、正在做什么、
-              和别人不一样的地方在哪里。
+              后来做了两个能日常用的东西。一个是 macOS 原生的即时翻译，
+              按热键就出来，不打断手上的事；另一个是给 Claude Code 命令行套的桌面界面，
+              把终端里的事挪到合适的窗口里。
+            </p>
+            <p>
+              最近在补计算机基础和 C++ 工程化，也在记录蓝桥杯的备考过程。
+              这个网站本身也是其中之一。
             </p>
           </div>
 
-          {/* 右侧：关键信息速览卡片 */}
-          <dl className="about-facts">
-            <div className="fact">
-              <dt className="fact-key">方向</dt>
-              <dd className="fact-value">后端开发</dd>
+          <dl className="about__facts">
+            <div>
+              <dt>最早</dt>
+              <dd>C 语言数据结构</dd>
             </div>
-            <div className="fact">
-              <dt className="fact-key">语言</dt>
-              <dd className="fact-value">C / C++</dd>
+            <div>
+              <dt>现在</dt>
+              <dd>Swift · TypeScript</dd>
             </div>
-            <div className="fact">
-              <dt className="fact-key">竞赛</dt>
-              <dd className="fact-value">蓝桥杯</dd>
+            <div>
+              <dt>在学</dt>
+              <dd>计算机基础 · C++ 工程化</dd>
             </div>
-            <div className="fact">
-              <dt className="fact-key">坐标</dt>
-              <dd className="fact-value">待填写</dd>
+            <div>
+              <dt>平台</dt>
+              <dd>macOS</dd>
             </div>
           </dl>
         </div>

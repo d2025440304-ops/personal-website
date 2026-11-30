@@ -1,59 +1,88 @@
-/* 项目板块：卡片网格 + hover 辉光 */
-
-.projects-grid {
+.projects {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
+  gap: 0;
+  border-top: 1px solid var(--line);
 }
 
-.project-card {
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+.projects > li {
+  border-bottom: 1px solid var(--line);
 }
 
-/* hover 微交互：卡片上浮 + 边框点亮 + 微弱辉光 */
-.project-card:hover {
-  border-color: var(--border-bright);
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), 0 0 24px var(--accent-dim);
+/* 整行可点：悬停时整块抬起 2px，内边距右移暗示方向 */
+.project {
+  display: block;
+  padding: clamp(26px, 4vw, 40px) clamp(0px, 1.5vw, 20px);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
 }
 
-.project-name {
-  font-size: 1.05rem;
-  margin-bottom: 10px;
-  color: var(--text-primary);
+.project:hover {
+  transform: translateY(-2px);
+  background: var(--paper-raised);
 }
 
-.project-description {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  flex: 1;
-  margin-bottom: 16px;
-}
-
-.project-tech {
+.project__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
+  align-items: baseline;
+  gap: 8px 16px;
   margin-bottom: 12px;
 }
 
-.project-tech li {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  padding: 3px 8px;
-  background: var(--bg-overlay);
-  border-radius: 3px;
-  color: var(--accent-secondary);
+.project__name {
+  font-size: clamp(1.25rem, 2.6vw, 1.7rem);
+  color: var(--ink);
+  letter-spacing: -0.025em;
 }
 
-.project-link {
+.project__lang {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.project__what {
+  max-width: 62ch;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+}
+
+.project__detail {
+  max-width: 62ch;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+  margin-bottom: 18px;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent-soft);
+}
+
+.project__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* 下划线画出来，而不是悬停变色 */
+.project__link::after {
+  content: '';
+  position: absolute;
+}
+
+.project:hover .project__link span[aria-hidden] {
+  transform: translateX(3px);
+}
+
+.project__link span[aria-hidden] {
+  transition: transform 180ms ease;
 }

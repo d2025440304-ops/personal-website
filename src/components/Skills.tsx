@@ -2,26 +2,22 @@ import './Skills.css'
 
 /**
  * 技能板块
- * 按类别分组的标签云，每项技能一个标签，便于以后增删
+ * 按"什么时候用的"分组，而不是按熟练度自评打星——
+ * 星级没有客观标准，用过什么可以查。
  */
 
-// 技能数据：结构化存储，渲染与数据分离——以后只改这个数组
-const skillGroups = [
+const groups = [
   {
-    category: '语言',
-    items: ['C', 'C++', 'TypeScript'],
+    label: '写过',
+    items: ['C', 'C++', 'TypeScript', 'Swift', 'HTML / CSS'],
   },
   {
-    category: '计算机基础',
-    items: ['数据结构', '算法', '操作系统（学习中）', '计算机网络（学习中）'],
+    label: '用过',
+    items: ['Git', 'Linux', 'GDB', 'CMake', 'Electron', 'React', 'SQLite'],
   },
   {
-    category: '工具链',
-    items: ['Git', 'Linux', 'GDB'],
-  },
-  {
-    category: '后端方向',
-    items: ['待补充：框架 / 数据库 / 中间件'],
+    label: '在学',
+    items: ['数据结构与算法', '操作系统', '计算机网络'],
   },
 ]
 
@@ -29,16 +25,17 @@ function Skills() {
   return (
     <section className="section" id="skills">
       <div className="container">
-        <h2 className="section-title">技能树</h2>
-        <div className="skills-groups">
-          {skillGroups.map((group) => (
-            <div className="skill-group" key={group.category}>
-              <h3 className="skill-category">{group.category}</h3>
-              <ul className="skill-tags">
-                {group.items.map((item) => (
-                  <li className="skill-tag" key={item}>
-                    {item}
-                  </li>
+        <h2 className="section-title" data-index="02">
+          技能
+        </h2>
+
+        <div className="skills">
+          {groups.map((g) => (
+            <div className="skills__group" key={g.label}>
+              <h3 className="skills__label">{g.label}</h3>
+              <ul className="skills__items">
+                {g.items.map((item) => (
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>

@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# 校对截图与设计工具的工作目录（本地产物，不入库）
+shots
+.taste-skill
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

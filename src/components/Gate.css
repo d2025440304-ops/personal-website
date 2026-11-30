@@ -152,6 +152,16 @@
   animation: line-run 900ms linear 2 both;
 }
 
+/* 落选矿工的连线淡出 */
+.net__lost {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.gate--still .net__lost {
+  transition: none;
+}
+
 /* 区块之间的 prev 链 */
 .net__link {
   stroke: rgb(var(--glow) / 70%);
@@ -161,16 +171,16 @@
   animation: line-draw 800ms ease-out both;
 }
 
-/* 全链校验：白色光段沿每一段链依次跑过 */
-.net__verify {
+/* 胜者广播：白色光段从胜出矿工向外跑到邻居节点 */
+.net__broadcast {
   stroke: #fff;
-  stroke-width: 4;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 0.16 1;
   stroke-dashoffset: 0.16;
   opacity: 0;
   filter: drop-shadow(0 0 6px rgb(var(--glow)));
-  animation: line-run 420ms linear both;
+  animation: line-run 700ms linear 2 both;
 }
 
 .net__peer {
@@ -262,23 +272,43 @@
   color: rgb(var(--glow));
 }
 
-/* 访客块：挖矿时虚线框，封存后变实，并闪一下 */
+/* 候选区块 #4：挖矿时虚线框 + 柔和呼吸光晕；胜者封存变实并闪一下，落选者淡出作废 */
 .block--live {
+  animation: candidate-in 650ms var(--ease) both;
+}
+
+.block--live:not(.block--won) {
   border-style: dashed;
-  border-color: rgb(var(--glow) / 50%);
+  border-color: rgb(var(--glow) / 55%);
 }
 
-.gate--sealed .block--live {
-  border-style: solid;
-}
-
-.gate--sealed .block--live::after {
+.block--live::after {
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   pointer-events: none;
+  animation: mine-pulse 1.5s ease-in-out infinite;
+}
+
+.gate:not(.gate--ready) .block--won {
+  border-color: rgb(var(--glow) / 85%);
+  box-shadow:
+    0 0 0 1px rgb(var(--glow) / 35%),
+    0 0 64px -10px rgb(var(--glow) / 50%);
+}
+
+.block--won::after {
   animation: seal-flash 900ms ease-out both;
+}
+
+.block--lost {
+  pointer-events: none;
+  animation: block-lost 600ms ease-out both;
+}
+
+.block--lost::after {
+  display: none;
 }
 
 /* ---------- 屏幕图层：左上元信息 ---------- */
@@ -381,16 +411,42 @@
   word-break: break-all;
 }
 
-.inspect__hash {
-  font-size: clamp(0.78rem, 1.3vw, 1.15rem);
-  line-height: 1.5;
-  word-break: break-all;
-  color: rgb(233 236 241 / 45%);
-}
-
 .inspect__note {
   color: var(--gate-soft);
   white-space: pre-wrap;
+}
+
+/* 挖矿竞争榜：每个矿工一行（id / 当前 nonce / 实时哈希） */
+.race {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race li {
+  display: grid;
+  grid-template-columns: 3.4em 6.5em minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.race__id {
+  color: rgb(var(--glow));
+}
+
+.race__nonce {
+  text-align: right;
+  color: var(--gate-ink);
+}
+
+.race__hash {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(233 236 241 / 45%);
 }
 
 /* ---------- 翻看与进入 ---------- */
@@ -535,6 +591,40 @@
     transform: translate(-50%, -50%);
     opacity: 1;
     filter: none;
+  }
+}
+
+@keyframes candidate-in {
+  from {
+    transform: translate(-50%, -50%) scale(0.86);
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes mine-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--glow) / 10%);
+  }
+  50% {
+    box-shadow: 0 0 36px 4px rgb(var(--glow) / 30%);
+  }
+}
+
+@keyframes block-lost {
+  from {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0;
   }
 }
 

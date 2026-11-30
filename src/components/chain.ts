@@ -4,8 +4,9 @@ import { sha256, toHex } from './sha256'
  * 开场"作品哈希链"的数据与规则（纯数据 + 纯函数，不碰 DOM）
  *
  * 链上前四块是我的四个仓库，日期是各自的首次提交日期（git log 查得）；
- * 第五块是访客自己，进站时现场挖矿。
- * 每块的哈希 = SHA-256(序号、日期、标题、上一块哈希、nonce)，
+ * 第五块是访客自己，进站时由网络里的几个矿工同时竞争：每个矿工把自己的 id 写进区块头，
+ * 各算各的，谁先挖到谁胜出，所以胜者是真随机的。
+ * 每块的哈希 = SHA-256(序号、日期、标题、上一块哈希[、矿工]、nonce)，
  * 挖矿就是不断换 nonce，直到哈希的前 N 位全是 0（工作量证明）。
  * 前四块的 nonce 是提前挖好写死的，进站时只需各算一次哈希即可验证。
  */
@@ -20,6 +21,8 @@ export type Block = BlockInput & {
   prev: string
   nonce: number
   hash: string
+  /** 挖出这一块的矿工；前四块是我提前挖好的，没有这一项 */
+  miner?: string
 }
 
 /** 前四块：我的仓库，按首次提交日期排列；nonce 是用同一套 sha256 离线挖出来的，满足 PREMINED_BITS */
@@ -39,6 +42,11 @@ export const GENESIS_PREV = '0'.repeat(64)
 /** 区块头：参与哈希的全部内容，按固定顺序用换行拼接 */
 export function header(b: BlockInput, prev: string): string {
   return `${b.index}\n${b.date}\n${b.title}\n${prev}\n`
+}
+
+/** 候选区块头：在普通区块头后面再写上矿工 id，于是每个矿工算的是不同的题 */
+export function minerHeader(b: BlockInput, prev: string, miner: string): string {
+  return `${header(b, prev)}${miner}\n`
 }
 
 /** 哈希的前 bits 位是否全为 0（bits ≤ 32，只需看第一个字） */
@@ -83,12 +91,22 @@ export function targetPrefix(bits: number): string {
   return head.padEnd(16, 'f')
 }
 
-/** 一口气挖到底（快进、减弱动效时用）：从 startNonce 开始找，返回满足难度的 nonce 和哈希 */
-export function mineSync(head: string, bits: number, startNonce = 0): { nonce: number; hash: string } {
-  let nonce = startNonce
-  for (;;) {
-    const words = sha256(head + nonce)
-    if (meetsTarget(words, bits)) return { nonce, hash: toHex(words) }
-    nonce++
+export type RaceResult = {
+  /** 胜出的矿工序号 */
+  winner: number
+  /** 每个矿工停下时的 nonce；胜者的就是中奖的 nonce */
+  nonces: number[]
+  /** 每个矿工最后一次算出的哈希 */
+  hashes: string[]
+}
+
+/** 一口气比到底（快进、减弱动效时用）：各矿工轮流各试一次，谁先满足难度谁赢 */
+export function raceSync(heads: string[], bits: number): RaceResult {
+  const nonces = heads.map(() => 0)
+  const words = heads.map((h) => sha256(h + 0))
+  for (let k = 0; ; k = (k + 1) % heads.length) {
+    words[k] = sha256(heads[k] + nonces[k])
+    if (meetsTarget(words[k], bits)) return { winner: k, nonces, hashes: words.map(toHex) }
+    nonces[k]++
   }
 }

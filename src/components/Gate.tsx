@@ -9,25 +9,27 @@ import {
 import { sha256, toHex } from './sha256'
 import {
   buildHistory,
-  header,
   meetsTarget,
-  mineSync,
+  minerHeader,
   pickBits,
+  raceSync,
   targetPrefix,
   visitorInput,
   type Block,
 } from './chain'
-import { BLOCK_FROM, BLOCK_POS, WORLD, blockDelay, buildNetwork } from './network'
+import { blockDelay, buildWorld, type Point } from './network'
 import './Gate.css'
 
 /**
  * 开场：区块网络
  *   1. 左上角打出 ssh 命令
- *   2. 几十个 P2P 节点从四面八方飞入、交错连线；我的四个仓库作为区块散落其间，
- *      按 prev 关系连成一条折线（日期是各仓库的首次提交日期）
- *   3. 镜头推到第五块（访客自己）现场挖矿：nonce 飞速跳动，直到 SHA-256 前 N 位为 0
- *   4. 挖到后封存，镜头拉远，光点沿整条链从创世块流到访客块（全链校验），再推回定格在访客块
- *   5. 定格后可以翻看：点区块、← → 键、拖拽平移、滚轮缩放、底部的区块索引；按 Enter 进入主页
+ *   2. 几十个 P2P 节点从四面八方飞入、交错连线；我的四个仓库作为区块随机散落其间，
+ *      按 prev 关系连成一条折线（日期是各仓库的首次提交日期）。版面每次进站都不同
+ *   3. 镜头停在全景：散在各处的几个矿工同时挖访客块 #4，每个矿工把自己的 id 写进区块头，
+ *      各自的 nonce 和哈希都在跳，底部是实时的竞争读数
+ *   4. 谁先挖到谁胜出（真随机）：胜者封存、接上链、向邻居广播，其余候选块作废
+ *   5. 镜头推到胜者身上锁定；之后可以翻看：点区块、← → 键、拖拽平移、滚轮缩放、底部的区块索引；
+ *      按 Enter 进入主页
  *
  * 版面数据在 network.ts，区块与出块规则在 chain.ts，哈希在 sha256.ts。
  * 动画没播完时按任意键或点击屏幕会快进；右上角"直接进入"可以立刻离开；
@@ -36,10 +38,10 @@ import './Gate.css'
 
 const COMMAND = 'ssh guest@dbexy.me'
 
-// 期望出块时间（秒）
-const MINE_SECONDS = 1.9
+// 期望出块时间（秒）：所有矿工合计的期望尝试次数是 2^bits，所以比赛时长和矿工数无关
+const MINE_SECONDS = 2.6
 // 超过这么久还没挖到，每隔一段时间把难度下调 2 位
-const RETARGET_AFTER_MS = 3600
+const RETARGET_AFTER_MS = 4400
 const RETARGET_EVERY_MS = 700
 // 每帧挖矿最多占用的毫秒数，剩下的时间留给渲染
 const FRAME_BUDGET_MS = 9
@@ -49,10 +51,9 @@ const FAST_BITS = 12
 // step：0..COMMAND.length 是命令打到第几个字，之后每 +1 进入下一段
 const TYPED_END = COMMAND.length
 const STEP_NET = TYPED_END + 1 // 网络成形，历史区块落位
-const STEP_MINE = STEP_NET + 1 // 推到访客块挖矿（由挖矿循环推进到下一步）
-const STEP_SEALED = STEP_MINE + 1 // 封存，拉远看全链校验
-const STEP_SETTLE = STEP_SEALED + 1 // 推回访客块定格
-const STEP_READY = STEP_SETTLE + 1 // 可以翻看、可以进入
+const STEP_MINE = STEP_NET + 1 // 全景下多个矿工同时挖（由挖矿循环推进到下一步）
+const STEP_WON = STEP_MINE + 1 // 有人挖到：胜者封存、接上链、广播，其余候选块作废
+const STEP_READY = STEP_WON + 1 // 镜头推到胜者锁定；可以翻看、可以进入
 
 // 离场总时长，和 Gate.css 里幕布的过渡（延迟 + 时长）保持一致
 const LIFT_MS = 1100
@@ -67,8 +68,7 @@ function delayAfter(step: number): number {
   if (step < TYPED_END) return 30 + Math.random() * 30 // 打字节奏略有起伏，像人在敲
   if (step === TYPED_END) return 320 // 敲完命令后的"回车"
   if (step === STEP_NET) return 2500 // 等节点飞完、区块落完
-  if (step === STEP_SEALED) return 1800 // 等校验光点走完全链
-  return 1000 // 推回定格
+  return 1300 // 胜者揭晓后在全景里停一拍，看清是谁、接上链，再推进去
 }
 
 /** 某一段该不该露出来：没到时用 visibility 隐藏（仍占位，也不会被 Tab 聚焦到） */
@@ -96,11 +96,15 @@ function Hash({ value, short = false }: { value: string; short?: boolean }) {
 }
 
 type MineState = {
-  nonce: number
-  hash: string
+  /** 每个矿工当前的 nonce；胜者的就是中奖的 nonce */
+  nonces: number[]
+  /** 每个矿工最近一次算出的哈希 */
+  hashes: string[]
   bits: number
   rate: number
-  /** 找到时的用时（毫秒）；没找到为 null */
+  /** 胜出的矿工序号；还没人挖到为 null */
+  winner: number | null
+  /** 挖到时的用时（毫秒）；没挖到为 null */
   foundMs: number | null
 }
 
@@ -111,23 +115,23 @@ type Viewport = { w: number; h: number }
 
 const readViewport = (): Viewport => ({ w: window.innerWidth, h: window.innerHeight })
 
-/** 总览镜头：把整张网络装进屏幕 */
-const overview = (v: Viewport, ms: number, zoom = 1): Cam => ({
+/** 总览镜头：把所有卡片装进顶部元信息和底部面板之间的视窗里 */
+const overview = (v: Viewport, half: { w: number; h: number }, ms: number, zoom = 1): Cam => ({
   x: 0,
   y: 0,
-  s: Math.min(v.w / (WORLD.w * 2 + 240), v.h / (WORLD.h * 2 + 200)) * zoom,
+  s: Math.min(v.w / (half.w * 2 + 160), (v.h * 0.54) / (half.h * 2 + 60)) * zoom,
   ms,
 })
 
-/** 特写镜头：对准第 i 个区块 */
-const closeUp = (v: Viewport, i: number, ms: number): Cam => ({
-  ...BLOCK_POS[i],
+/** 特写镜头：对准世界里的某一点 */
+const closeUp = (v: Viewport, p: Point, ms: number): Cam => ({
+  ...p,
   s: Math.min(1.05, v.w / 440),
   ms,
 })
 
-/** 镜头在屏幕上的锚点：特写时略偏上，给底部的详情面板让位 */
-const anchorOf = (v: Viewport) => ({ x: v.w / 2, y: v.h * 0.4 })
+/** 镜头在屏幕上的锚点：略偏上，给底部的面板让位，同时避开左上角元信息 */
+const anchorOf = (v: Viewport) => ({ x: v.w / 2, y: v.h * 0.42 })
 
 type Props = {
   /** 幕布开始收起时调用：父组件在这里放开首屏动画、记下已入场 */
@@ -137,28 +141,31 @@ type Props = {
 }
 
 function Gate({ onLift, onDone }: Props) {
-  // 只算一次的数据：历史区块、访客块输入、网络版面
+  // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
-  const [net] = useState(() => buildNetwork())
-  const visitorHead = header(visitor, history[history.length - 1].hash)
+  const [world] = useState(() => buildWorld())
   const last = history.length // 访客块的序号
+  const tipHash = history[last - 1].hash
+  const [heads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
 
-  /** 以低难度一口气挖完访客块，返回最终状态（快进和减弱动效共用） */
+  /** 以低难度一口气比完，返回最终状态（快进和减弱动效共用） */
   const mineFast = useCallback((): MineState => {
     const t0 = performance.now()
-    const { nonce, hash } = mineSync(visitorHead, FAST_BITS)
-    return { nonce, hash, bits: FAST_BITS, rate: 0, foundMs: performance.now() - t0 }
-  }, [visitorHead])
+    const r = raceSync(heads, FAST_BITS)
+    return { ...r, bits: FAST_BITS, rate: 0, foundMs: performance.now() - t0 }
+  }, [heads])
 
   const [reduced] = useState(prefersReducedMotion)
   const [step, setStep] = useState(reduced ? STEP_READY : 0)
   const [mine, setMine] = useState<MineState | null>(() => (reduced ? mineFast() : null))
-  // 是否被快进过：快进时跳过封存闪光和校验光点，所有延迟动画立刻到位
+  // 是否被快进过：快进时跳过封存闪光，所有延迟动画立刻到位
   const [jumped, setJumped] = useState(false)
   const [viewport, setViewport] = useState(readViewport)
   const [cam, setCam] = useState<Cam>(() =>
-    reduced ? closeUp(readViewport(), last, 0) : overview(readViewport(), 0, 1.6),
+    reduced && mine?.winner != null
+      ? closeUp(readViewport(), world.miners[mine.winner], 0)
+      : overview(readViewport(), world.half, 0, 1.6),
   )
   // 正在查看的区块；默认是访客块。ref 版本给运镜 effect 读，避免它随翻看重跑
   const [focusIdx, setFocusIdx] = useState(last)
@@ -178,12 +185,20 @@ function Gate({ onLift, onDone }: Props) {
   const suppressClickRef = useRef(false)
 
   const ready = step >= STEP_READY
-  const found = mine?.foundMs != null
+  const winner = mine?.winner ?? null
+  const found = winner !== null
+  const total = last + 1 // 链上区块总数（含访客块）
 
-  /** 快进到最后一步：还没挖到就以低难度当场挖完 */
+  /** 第 i 个区块在世界里的位置；访客块就在胜出矿工那里 */
+  const posOf = useCallback(
+    (i: number): Point => (i < last ? world.blocks[i] : world.miners[winner ?? 0]),
+    [world, last, winner],
+  )
+
+  /** 快进到最后一步：还没人挖到就以低难度当场比完 */
   const skipToEnd = useCallback(() => {
     setJumped(true)
-    setMine((m) => (m?.foundMs != null ? m : mineFast()))
+    setMine((m) => (m?.winner != null ? m : mineFast()))
     focusRef.current = last
     setFocusIdx(last)
     setStep(STEP_READY)
@@ -192,12 +207,12 @@ function Gate({ onLift, onDone }: Props) {
   /** 翻看第 i 个区块：镜头飞过去，详情面板换成它 */
   const focusBlock = useCallback(
     (i: number) => {
-      const next = (i + BLOCK_POS.length) % BLOCK_POS.length
+      const next = (i + total) % total
       focusRef.current = next
       setFocusIdx(next)
-      setCam(closeUp(readViewport(), next, 800))
+      setCam(closeUp(readViewport(), posOf(next), 800))
     },
-    [],
+    [total, posOf],
   )
 
   /** 开始离场：量出裂缝位置，通知父组件，等过渡结束再通知卸载 */
@@ -220,18 +235,15 @@ function Gate({ onLift, onDone }: Props) {
     return () => window.clearTimeout(t)
   }, [step])
 
-  // 自动运镜：每进入一段，镜头换一个机位；READY 之后只在进入时和窗口变化时对准当前区块
+  // 自动运镜：网络成形后一直停在全景，直到胜者揭晓才推进去锁定；之后窗口变化时重新对准
   useEffect(() => {
     if (step >= STEP_READY) {
-      setCam(closeUp(viewport, focusRef.current, 600))
+      setCam(closeUp(viewport, posOf(focusRef.current), reduced ? 0 : jumped ? 600 : 1300))
       return
     }
-    if (jumped || reduced) return
-    if (step === STEP_NET) setCam(overview(viewport, 2600))
-    else if (step === STEP_MINE) setCam(closeUp(viewport, last, 1100))
-    else if (step === STEP_SEALED) setCam(overview(viewport, 1000))
-    else if (step === STEP_SETTLE) setCam(closeUp(viewport, last, 1000))
-  }, [step, viewport, jumped, reduced, last])
+    if (jumped || reduced || step < STEP_NET) return
+    setCam(overview(viewport, world.half, step === STEP_NET ? 2600 : 600))
+  }, [step, viewport, jumped, reduced, posOf, world])
 
   // 窗口尺寸变化：记下新尺寸，运镜按新尺寸重新取景
   useEffect(() => {
@@ -240,35 +252,50 @@ function Gate({ onLift, onDone }: Props) {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  // 挖矿：每帧在预算时间内尽量多算几次哈希，然后把最新一次的结果交给界面
+  // 挖矿比赛：每帧在预算时间内让各矿工轮流算哈希，谁先满足难度谁赢
   useEffect(() => {
     if (step !== STEP_MINE) return
+    const n = heads.length
+    const nonces = heads.map(() => 0)
+    const words = heads.map((h) => sha256(h + 0))
 
-    // 先花 30ms 测一下这台设备的算力，据此定难度
-    let nonce = 0
+    // 先花 30ms 测一下这台设备的算力（用一串不参赛的输入），据此定难度
+    let probes = 0
     const calStart = performance.now()
     while (performance.now() - calStart < 30) {
-      sha256(visitorHead + nonce)
-      nonce++
+      sha256(`${heads[0]}calibrate${probes}`)
+      probes++
     }
-    const rate = Math.round(nonce / ((performance.now() - calStart) / 1000))
+    const rate = Math.round(probes / ((performance.now() - calStart) / 1000))
     let bits = pickBits(rate, MINE_SECONDS)
     let lastRetarget = 0
+    let turn = Math.floor(Math.random() * n)
     const start = performance.now()
     let raf = 0
 
     const tick = () => {
       const t0 = performance.now()
-      let words = sha256(visitorHead + nonce)
-      while (!meetsTarget(words, bits) && performance.now() - t0 < FRAME_BUDGET_MS) {
-        nonce++
-        words = sha256(visitorHead + nonce)
-      }
+      let won = -1
+      outer: do {
+        const k = turn % n
+        // 每个矿工每轮随机试一小段，算力期望一致，但进度各自略有先后
+        const burst = 16 + Math.floor(Math.random() * 48)
+        for (let b = 0; b < burst; b++) {
+          words[k] = sha256(heads[k] + nonces[k])
+          if (meetsTarget(words[k], bits)) {
+            won = k
+            break outer
+          }
+          nonces[k]++
+        }
+        turn++
+      } while (performance.now() - t0 < FRAME_BUDGET_MS)
 
       const elapsed = performance.now() - start
-      if (meetsTarget(words, bits)) {
-        setMine({ nonce, hash: toHex(words), bits, rate, foundMs: elapsed })
-        setStep(STEP_SEALED)
+      const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
+      if (won >= 0) {
+        setMine({ ...snapshot, winner: won, foundMs: elapsed })
+        setStep(STEP_WON)
         return
       }
 
@@ -278,13 +305,12 @@ function Gate({ onLift, onDone }: Props) {
         lastRetarget = elapsed
       }
 
-      setMine({ nonce, hash: toHex(words), bits, rate, foundMs: null })
-      nonce++
+      setMine({ ...snapshot, winner: null, foundMs: null })
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [step, visitorHead])
+  }, [step, heads])
 
   // 停在最后一步时把焦点交给"进入"按钮，键盘用户直接回车即可
   useEffect(() => {
@@ -384,13 +410,21 @@ function Gate({ onLift, onDone }: Props) {
   const typed = COMMAND.slice(0, Math.min(step, TYPED_END))
   const netOn = step >= STEP_NET
   const mining = step >= STEP_MINE
-  const verifying = step === STEP_SEALED && !jumped
+  const tail = world.blocks[last - 1]
 
-  const visitorBlock: Block | null = mine
-    ? { ...visitor, prev: history[history.length - 1].hash, nonce: mine.nonce, hash: mine.hash }
-    : null
+  const visitorBlock: Block | null =
+    mine && winner !== null
+      ? {
+          ...visitor,
+          prev: tipHash,
+          nonce: mine.nonces[winner],
+          hash: mine.hashes[winner],
+          miner: world.miners[winner].id,
+        }
+      : null
   const blocks: (Block | null)[] = [...history, visitorBlock]
   const focused = found ? blocks[focusIdx] : null
+  const attempts = mine ? mine.nonces.reduce((sum, x) => sum + x, 0) : 0
 
   const a = anchorOf(viewport)
   const worldStyle: CSSProperties = {
@@ -404,9 +438,11 @@ function Gate({ onLift, onDone }: Props) {
     jumped || reduced ? 'gate--still' : '',
     ready ? 'gate--ready' : '',
     dragging ? 'gate--dragging' : '',
-    found ? 'gate--sealed' : '',
-    verifying ? 'gate--verifying' : '',
   ].join(' ')
+
+  // SVG 画布比卡片外框再大一圈，装得下外围的节点
+  const pad = 400
+  const svgBox = { x: -world.half.w - pad, y: -world.half.h - pad, w: world.half.w * 2 + pad * 2, h: world.half.h * 2 + pad * 2 }
 
   return (
     <div
@@ -433,74 +469,83 @@ function Gate({ onLift, onDone }: Props) {
           {netOn && (
             <svg
               className="net"
-              viewBox={`${-WORLD.w - 400} ${-WORLD.h - 400} ${WORLD.w * 2 + 800} ${WORLD.h * 2 + 800}`}
-              style={{
-                left: -WORLD.w - 400,
-                top: -WORLD.h - 400,
-                width: WORLD.w * 2 + 800,
-                height: WORLD.h * 2 + 800,
-              }}
+              viewBox={`${svgBox.x} ${svgBox.y} ${svgBox.w} ${svgBox.h}`}
+              style={{ left: svgBox.x, top: svgBox.y, width: svgBox.w, height: svgBox.h }}
               aria-hidden="true"
             >
-              {net.edges
-                .filter((e) => !e.late || mining)
-                .map((e, i) => (
-                  <g key={i}>
-                    <line
-                      className="net__edge"
-                      x1={e.a.x}
-                      y1={e.a.y}
-                      x2={e.b.x}
-                      y2={e.b.y}
-                      pathLength={1}
-                      style={{ animationDelay: `${e.delay}s` }}
-                    />
-                    {e.gossip && (
+              {world.edges
+                .filter((e) => e.miner === null || mining)
+                .map((e, i) => {
+                  const lost = found && e.miner !== null && e.miner !== winner
+                  const broadcast = found && e.miner !== null && e.miner === winner
+                  return (
+                    <g key={i} className={lost ? 'net__lost' : undefined}>
                       <line
-                        className="net__gossip"
+                        className="net__edge"
                         x1={e.a.x}
                         y1={e.a.y}
                         x2={e.b.x}
                         y2={e.b.y}
                         pathLength={1}
-                        style={{ animationDelay: `${e.delay + 0.5}s` }}
+                        style={{ animationDelay: `${e.delay}s` }}
                       />
-                    )}
-                  </g>
-                ))}
+                      {e.gossip && !found && (
+                        <line
+                          className="net__gossip"
+                          x1={e.a.x}
+                          y1={e.a.y}
+                          x2={e.b.x}
+                          y2={e.b.y}
+                          pathLength={1}
+                          style={{ animationDelay: `${e.delay + 0.5}s` }}
+                        />
+                      )}
+                      {/* 胜者把新块广播给邻居：光点从胜者（e.a）出发往外跑到邻居（e.b） */}
+                      {broadcast && (
+                        <line
+                          className="net__broadcast"
+                          x1={e.a.x}
+                          y1={e.a.y}
+                          x2={e.b.x}
+                          y2={e.b.y}
+                          pathLength={1}
+                          style={{ animationDelay: '0.2s' }}
+                        />
+                      )}
+                    </g>
+                  )
+                })}
 
               {/* 区块之间的 prev 链：比网络连线更亮，下一块落位时描出 */}
-              {BLOCK_POS.slice(1).map((p, i) => {
-                const from = BLOCK_POS[i]
-                const isLast = i + 1 === last
-                if (isLast && !mining) return null
+              {world.blocks.slice(1).map((p, i) => {
+                const from = world.blocks[i]
                 return (
-                  <g key={`link-${i}`}>
-                    <line
-                      className="net__link"
-                      x1={from.x}
-                      y1={from.y}
-                      x2={p.x}
-                      y2={p.y}
-                      pathLength={1}
-                      style={{ animationDelay: `${isLast ? 0.4 : blockDelay(i + 1) + 0.35}s` }}
-                    />
-                    {verifying && (
-                      <line
-                        className="net__verify"
-                        x1={from.x}
-                        y1={from.y}
-                        x2={p.x}
-                        y2={p.y}
-                        pathLength={1}
-                        style={{ animationDelay: `${0.5 + i * 0.28}s` }}
-                      />
-                    )}
-                  </g>
+                  <line
+                    key={`link-${i}`}
+                    className="net__link"
+                    x1={from.x}
+                    y1={from.y}
+                    x2={p.x}
+                    y2={p.y}
+                    pathLength={1}
+                    style={{ animationDelay: `${blockDelay(i + 1) + 0.35}s` }}
+                  />
                 )
               })}
+              {/* 胜者挖到后才接上链尾 */}
+              {winner !== null && (
+                <line
+                  className="net__link"
+                  x1={tail.x}
+                  y1={tail.y}
+                  x2={world.miners[winner].x}
+                  y2={world.miners[winner].y}
+                  pathLength={1}
+                  style={{ animationDelay: '0.15s' }}
+                />
+              )}
 
-              {net.peers.map((p, i) => (
+              {world.peers.map((p, i) => (
                 <g
                   key={i}
                   className="net__peer"
@@ -513,17 +558,17 @@ function Gate({ onLift, onDone }: Props) {
             </svg>
           )}
 
+          {/* 历史区块 #0..#3 */}
           {netOn &&
-            blocks.map((b, i) => {
-              if (i === last && !mining) return null
-              const pos = BLOCK_POS[i]
-              const from = BLOCK_FROM[i]
+            history.map((b, i) => {
+              const pos = world.blocks[i]
+              const from = world.from[i]
               const style = {
                 left: pos.x,
                 top: pos.y,
                 '--dx': `${from.x * 1100}px`,
                 '--dy': `${from.y * 800}px`,
-                animationDelay: `${i === last ? 0 : blockDelay(i)}s`,
+                animationDelay: `${blockDelay(i)}s`,
               } as CSSProperties
               return (
                 <button
@@ -532,30 +577,79 @@ function Gate({ onLift, onDone }: Props) {
                     blockRefs.current[i] = el
                   }}
                   type="button"
-                  className={[
-                    'block',
-                    i === last ? 'block--live' : '',
-                    ready && i === focusIdx ? 'block--focus' : '',
-                  ].join(' ')}
+                  className={['block', ready && i === focusIdx ? 'block--focus' : ''].join(' ')}
                   style={style}
                   tabIndex={-1}
-                  aria-label={b ? `区块 #${b.index} ${b.title}` : '区块 #4 挖矿中'}
+                  aria-label={`区块 #${b.index} ${b.title}`}
                   onClick={() => onBlockClick(i)}
                 >
                   <span className="block__top">
                     <span>#{i}</span>
-                    <span>{b?.date ?? visitor.date}</span>
+                    <span>{b.date}</span>
                   </span>
-                  <span className="block__title">{breakable(b?.title ?? visitor.title)}</span>
+                  <span className="block__title">{breakable(b.title)}</span>
                   <span className="block__meta">
                     <span>
-                      <em>prev</em> <Hash value={b?.prev ?? history[last - 1].hash} short />
+                      <em>prev</em> <Hash value={b.prev} short />
                     </span>
                     <span>
-                      <em>hash</em> {b ? <Hash value={b.hash} short /> : '…'}
+                      <em>hash</em> <Hash value={b.hash} short />
                     </span>
                     <span>
-                      <em>nonce</em> {b ? b.nonce.toLocaleString('en-US') : '…'}
+                      <em>nonce</em> {b.nonce.toLocaleString('en-US')}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+
+          {/* 候选区块 #4：每个矿工一张，同时在挖；胜者成为正式的 #4，其余作废 */}
+          {mining &&
+            world.miners.map((m, k) => {
+              const won = k === winner
+              const lost = found && !won
+              const hash = mine?.hashes[k]
+              return (
+                <button
+                  key={`miner-${m.id}`}
+                  ref={
+                    won
+                      ? (el) => {
+                          blockRefs.current[last] = el
+                        }
+                      : undefined
+                  }
+                  type="button"
+                  className={[
+                    'block',
+                    'block--live',
+                    won ? 'block--won' : '',
+                    lost ? 'block--lost' : '',
+                    ready && won && focusIdx === last ? 'block--focus' : '',
+                  ].join(' ')}
+                  style={{ left: m.x, top: m.y, animationDelay: `${k * 0.12}s` }}
+                  tabIndex={-1}
+                  aria-hidden={lost || undefined}
+                  aria-label={won ? `区块 #${last} ${visitor.title}` : `候选区块 #${last}，矿工 ${m.id} 挖矿中`}
+                  onClick={() => won && onBlockClick(last)}
+                >
+                  <span className="block__top">
+                    <span>#{last}</span>
+                    <span>{visitor.date}</span>
+                  </span>
+                  <span className="block__title">{visitor.title}</span>
+                  <span className="block__meta">
+                    <span>
+                      <em>prev</em> <Hash value={tipHash} short />
+                    </span>
+                    <span>
+                      <em>hash</em> {hash ? <Hash value={hash} short /> : '…'}
+                    </span>
+                    <span>
+                      <em>nonce</em> {(mine?.nonces[k] ?? 0).toLocaleString('en-US')}
+                    </span>
+                    <span>
+                      <em>miner</em> {m.id}
                     </span>
                   </span>
                 </button>
@@ -573,11 +667,11 @@ function Gate({ onLift, onDone }: Props) {
             {step < TYPED_END && <span className="gate__caret" aria-hidden="true" />}
           </p>
           <p className={`gate__line gate__line--soft ${reveal(netOn)}`}>
-            连接 {net.peers.length} 个节点，同步 {history.length} 个区块
+            连接 {world.peers.length} 个节点，同步 {history.length} 个区块
           </p>
         </div>
 
-        {/* ---------- 屏幕图层：底部面板（挖矿读数 / 区块详情 / 翻看与进入） ---------- */}
+        {/* ---------- 屏幕图层：底部面板（挖矿竞争读数 / 区块详情 / 翻看与进入） ---------- */}
         <div className={`container gate__hud ${reveal(mining)}`}>
           {focused ? (
             <div className="inspect" key={focusIdx}>
@@ -611,16 +705,37 @@ function Gate({ onLift, onDone }: Props) {
                     )}
                   </dd>
                 </div>
+                {focused.miner && (
+                  <div>
+                    <dt>miner</dt>
+                    <dd>
+                      {focused.miner}
+                      <span className="inspect__note">
+                        {'  '}first of {world.miners.length} peers
+                      </span>
+                    </dd>
+                  </div>
+                )}
               </dl>
             </div>
           ) : (
             <div className="inspect" aria-hidden="true">
               <div className="inspect__main">
-                <p className="inspect__label">mining #{last}，nonce</p>
-                <p className="inspect__nonce">{(mine?.nonce ?? 0).toLocaleString('en-US')}</p>
+                <p className="inspect__label">
+                  {world.miners.length} 个矿工在抢 #{last}，合计尝试
+                </p>
+                <p className="inspect__nonce">{attempts.toLocaleString('en-US')}</p>
               </div>
               <div className="inspect__meta">
-                <p className="inspect__hash">{mine ? mine.hash : '0'.repeat(64)}</p>
+                <ul className="race">
+                  {world.miners.map((m, k) => (
+                    <li key={m.id}>
+                      <span className="race__id">{m.id}</span>
+                      <span className="race__nonce">{(mine?.nonces[k] ?? 0).toLocaleString('en-US')}</span>
+                      <span className="race__hash">{mine ? <Hash value={mine.hashes[k]} /> : '…'}</span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="inspect__note">
                   {mine
                     ? `target < ${targetPrefix(mine.bits)}…   ${mine.rate.toLocaleString('en-US')} H/s`

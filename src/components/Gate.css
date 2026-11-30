@@ -1,14 +1,14 @@
 /* ============================================
-   开场：作品哈希链
-   层次从下到上：幕布两半 → 舞台（元信息 / 链 / 挖矿读数 / 欢迎语）→ 跳过按钮。
-   链是一行区块卡片，用 --focus 让镜头（整行平移）对准当前区块；
-   离场时幕布沿链的水平中线（--seam）裂开，上半向上、下半向下收走。
+   开场：区块网络
+   层次从下到上：幕布两半 → 世界图层（SVG 网络 + 区块卡片，镜头对它平移缩放）
+   → 屏幕图层（左上元信息、底部面板）→ 跳过按钮。
+   离场时幕布沿当前区块的水平中线（--seam）裂开，上半向上、下半向下收走。
    ============================================ */
 
 .gate {
   --gate-ink: var(--text);
   --gate-soft: rgb(233 236 241 / 56%);
-  --gate-faint: rgb(233 236 241 / 10%);
+  --gate-faint: rgb(233 236 241 / 11%);
   --glow: 169 189 255;
   --seam: 50vh;
 
@@ -18,6 +18,24 @@
   overflow: hidden;
   color: var(--gate-ink);
   font-family: var(--font-mono);
+  user-select: none;
+}
+
+/* 可以翻看时：整屏可拖拽，触屏上不让浏览器抢走拖动手势 */
+.gate--ready {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gate--dragging {
+  cursor: grabbing;
+}
+
+/* 快进或减弱动效：所有带延迟的入场动画立刻到位 */
+.gate--still *,
+.gate--still *::after {
+  animation-delay: 0s !important;
+  animation-duration: 1ms !important;
 }
 
 /* ---------- 幕布 ---------- */
@@ -64,7 +82,7 @@
 }
 
 .gate--lifting .gate__seam {
-  animation: seam-flash 900ms ease-out both;
+  animation: seam-flash 900ms ease-out both !important;
 }
 
 /* ---------- 舞台 ---------- */
@@ -72,11 +90,6 @@
 .gate__stage {
   position: absolute;
   inset: 0;
-  display: grid;
-  /* 列宽钉死为舞台宽度：链那一行比屏幕宽得多，不能让它把整列撑开 */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  padding-block: clamp(56px, 8vh, 80px) clamp(24px, 5vh, 48px);
 }
 
 /* 文字层在幕布分开前先退场 */
@@ -84,6 +97,198 @@
 .gate--lifting .gate__skip {
   opacity: 0;
   transition: opacity 200ms ease;
+}
+
+/* ---------- 世界图层：镜头 ---------- */
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+  will-change: transform;
+}
+
+.gate--dragging .world {
+  transition: none;
+}
+
+/* ---------- 网络 ---------- */
+
+.net {
+  position: absolute;
+  /* 全局 reset 里 svg 有 max-width: 100%，而世界图层宽度为 0，这里必须解除 */
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 线宽不随镜头缩放变化，拉远时依然是细线 */
+.net line {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+.net__edge {
+  stroke: rgb(233 236 241 / 16%);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: line-draw 700ms ease-out both;
+}
+
+/* 消息转发：一小段光沿连线跑过去，跑两趟 */
+.net__gossip {
+  stroke: rgb(var(--glow));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 1;
+  stroke-dashoffset: 0.1;
+  opacity: 0;
+  animation: line-run 900ms linear 2 both;
+}
+
+/* 区块之间的 prev 链 */
+.net__link {
+  stroke: rgb(var(--glow) / 70%);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: line-draw 800ms ease-out both;
+}
+
+/* 全链校验：白色光段沿每一段链依次跑过 */
+.net__verify {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 1;
+  stroke-dashoffset: 0.16;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgb(var(--glow)));
+  animation: line-run 420ms linear both;
+}
+
+.net__peer {
+  animation: peer-in 1100ms var(--ease) both;
+}
+
+.net__dot {
+  fill: rgb(233 236 241 / 78%);
+}
+
+.net__halo {
+  fill: rgb(var(--glow) / 9%);
+}
+
+/* ---------- 区块卡片（世界坐标里的按钮） ---------- */
+
+.block {
+  position: absolute;
+  width: 300px;
+  padding: 18px 20px 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--gate-faint);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(22 28 39 / 96%), rgb(14 18 26 / 96%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 30px 60px -30px rgb(0 0 0 / 80%);
+  color: var(--gate-ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  text-align: left;
+  cursor: inherit;
+  animation: block-in 1000ms var(--ease) both;
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.gate--ready .block {
+  cursor: pointer;
+}
+
+.gate--ready .block:hover {
+  border-color: rgb(233 236 241 / 28%);
+}
+
+/* 正在查看的那一块 */
+.block--focus,
+.gate--ready .block--focus:hover {
+  border-color: rgb(var(--glow) / 80%);
+  box-shadow:
+    0 0 0 1px rgb(var(--glow) / 35%),
+    0 0 80px -10px rgb(var(--glow) / 55%);
+}
+
+.block__top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gate-soft);
+}
+
+.block__title {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.block__meta {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gate-faint);
+  white-space: nowrap;
+}
+
+.block__meta em {
+  display: inline-block;
+  width: 4em;
+  font-style: normal;
+  color: var(--gate-soft);
+}
+
+.hash__zeros {
+  color: rgb(var(--glow));
+}
+
+/* 访客块：挖矿时虚线框，封存后变实，并闪一下 */
+.block--live {
+  border-style: dashed;
+  border-color: rgb(var(--glow) / 50%);
+}
+
+.gate--sealed .block--live {
+  border-style: solid;
+}
+
+.gate--sealed .block--live::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: seal-flash 900ms ease-out both;
+}
+
+/* ---------- 屏幕图层：左上元信息 ---------- */
+
+.gate__meta {
+  position: absolute;
+  top: clamp(52px, 8vh, 76px);
+  left: 0;
+  right: 0;
+  pointer-events: none;
 }
 
 .gate__line {
@@ -106,244 +311,151 @@
   visibility: hidden;
 }
 
-/* ---------- 链 ---------- */
+/* ---------- 屏幕图层：底部面板 ---------- */
 
-.chain {
-  --card: clamp(250px, 26vw, 380px);
-  --gap: clamp(36px, 5vw, 88px);
-
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
+.gate__hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(18px, 4vh, 40px);
+  cursor: auto;
 }
 
-/* 链尾背后的一团光：挖矿时亮起，封存后更亮 */
-.chain::before {
+/* 面板背后压一层渐暗，网络从后面穿过时文字依然清楚 */
+.gate__hud::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(900px, 120vw);
-  height: 520px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgb(var(--glow) / 16%), transparent);
-  opacity: 0;
-  transition: opacity 600ms ease;
+  inset: -160px -50vw calc(-1 * clamp(18px, 4vh, 40px));
+  z-index: -1;
+  background: linear-gradient(transparent, rgb(10 13 19 / 88%) 35%, rgb(10 13 19 / 97%) 60%);
   pointer-events: none;
 }
 
-.chain--sealed::before {
-  opacity: 1;
-}
-
-/* 整行区块；镜头 = 平移这一行，让第 --focus 块落在屏幕正中 */
-.chain__row {
-  display: flex;
-  gap: var(--gap);
-  width: max-content;
-  transform: translateX(
-    calc(50vw - var(--focus) * (var(--card) + var(--gap)) - var(--card) / 2)
-  );
-  transition: transform 700ms var(--ease);
-}
-
-/* ---------- 区块卡片 ---------- */
-
-.block {
-  position: relative;
-  flex: none;
-  width: var(--card);
-  padding: clamp(16px, 1.6vw, 22px) clamp(18px, 1.8vw, 26px) clamp(14px, 1.4vw, 20px);
-  border: 1px solid var(--gate-faint);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgb(233 236 241 / 5%), rgb(233 236 241 / 2%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
-  font-size: clamp(0.72rem, 0.85vw, 0.82rem);
-  line-height: 1.65;
-  animation: block-drop 520ms var(--ease) both;
-}
-
-/* 链：从上一块的右边连到这一块的左边，创世块没有 */
-.block + .block::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 100%;
-  width: var(--gap);
-  height: 2px;
-  margin-top: -1px;
-  background: linear-gradient(90deg, rgb(var(--glow) / 30%), rgb(var(--glow) / 75%));
-  box-shadow: 0 0 10px rgb(var(--glow) / 35%);
-}
-
-/* 链上流动的光点：只在全链校验时出现 */
-.block + .block::after {
-  content: '';
-  position: absolute;
-  top: calc(50% - 3px);
-  right: 100%;
-  width: 28px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, transparent, #fff);
-  box-shadow: 0 0 18px 4px rgb(var(--glow) / 85%);
-  opacity: 0;
-}
-
-.block__top {
-  display: flex;
-  justify-content: space-between;
-  color: var(--gate-soft);
-}
-
-.block__title {
-  margin-top: 10px;
-  font-family: var(--font-sans);
-  font-size: clamp(1rem, 1.35vw, 1.3rem);
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.block__meta {
-  display: grid;
-  gap: 2px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--gate-faint);
-}
-
-.block__meta > div {
-  display: grid;
-  grid-template-columns: 3.6em minmax(0, 1fr);
-}
-
-.block__meta dt {
-  color: var(--gate-soft);
-}
-
-.block__meta dd {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-}
-
-.hash__zeros {
-  color: rgb(var(--glow));
-}
-
-/* 访客块：挖矿时虚线框、呼吸的边，封存后变实并发光 */
-.block--live {
-  border-style: dashed;
-  border-color: rgb(var(--glow) / 45%);
-}
-
-.block--empty {
-  min-height: 160px;
-}
-
-.chain--sealed .block--live {
-  border-style: solid;
-  border-color: rgb(var(--glow) / 70%);
-  background: linear-gradient(180deg, rgb(var(--glow) / 14%), rgb(var(--glow) / 4%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 12%),
-    0 0 60px -10px rgb(var(--glow) / 60%);
-}
-
-/* 封存的一下：访客块闪白 */
-.chain--verified .block.block--live {
-  animation: block-seal 700ms ease-out both;
-  animation-delay: calc(var(--i) * 140ms);
-}
-
-/* 全链校验：光点沿每一段链依次流过，经过的区块边框亮一下 */
-.chain--verified .block {
-  animation: block-verify 600ms ease-out both;
-  animation-delay: calc(var(--i) * 140ms);
-}
-
-.chain--verified .block + .block::after {
-  animation: link-pulse 260ms linear both;
-  animation-delay: calc(var(--i) * 140ms - 120ms);
-}
-
-/* ---------- 挖矿读数 ---------- */
-
-.mine {
+.inspect {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 12px clamp(24px, 4vw, 64px);
+  gap: 12px clamp(24px, 4vw, 56px);
   align-items: end;
-  padding-bottom: clamp(16px, 3vh, 32px);
+  animation: gate-in 320ms ease-out both;
 }
 
-.mine__label {
+.inspect__label {
   font-size: 0.78rem;
   color: var(--gate-soft);
 }
 
-.mine__nonce {
-  font-size: clamp(2.4rem, 6.4vw, 6rem);
+.inspect__title {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.8vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.inspect__nonce {
+  font-size: clamp(2.4rem, 6vw, 5.6rem);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  color: rgb(233 236 241 / 82%);
 }
 
-.mine__hash {
-  margin-top: 4px;
-  font-size: clamp(0.78rem, 1.35vw, 1.2rem);
+.inspect__meta {
+  display: grid;
+  gap: 4px;
+  font-size: clamp(0.72rem, 0.95vw, 0.88rem);
+  line-height: 1.55;
+}
+
+.inspect__meta > div {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+}
+
+.inspect__meta dt {
+  color: var(--gate-soft);
+}
+
+.inspect__meta dd {
+  word-break: break-all;
+}
+
+.inspect__hash {
+  font-size: clamp(0.78rem, 1.3vw, 1.15rem);
   line-height: 1.5;
   word-break: break-all;
-  color: rgb(233 236 241 / 40%);
+  color: rgb(233 236 241 / 45%);
 }
 
-.mine__stats {
-  margin-top: 8px;
-  font-size: 0.78rem;
+.inspect__note {
   color: var(--gate-soft);
   white-space: pre-wrap;
 }
 
-/* 找到的那一刻：nonce 和哈希都亮起来，前导 0 发光 */
-.mine__nonce.is-found,
-.mine__hash.is-found {
-  color: #fff;
-  transition: color 300ms ease;
-}
+/* ---------- 翻看与进入 ---------- */
 
-.mine__hash.is-found .hash__zeros {
-  text-shadow: 0 0 14px rgb(var(--glow) / 90%);
-}
-
-/* ---------- 欢迎与进入 ---------- */
-
-.gate__end {
+.gate__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding-top: clamp(16px, 3vh, 28px);
+  gap: 12px 24px;
+  margin-top: clamp(16px, 3vh, 28px);
+  padding-top: 16px;
   border-top: 1px solid var(--gate-faint);
 }
 
-.gate__welcome {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(1.25rem, 2.4vw, 2rem);
-  line-height: 1.4;
+.gate__index {
+  display: flex;
+  gap: 6px;
 }
 
-.gate__ready {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 24px;
+.gate__chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--gate-faint);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--gate-soft);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.gate__chip:hover {
+  color: var(--gate-ink);
+  border-color: rgb(233 236 241 / 30%);
+}
+
+.gate__chip[aria-current='true'] {
+  color: #fff;
+  border-color: rgb(var(--glow) / 70%);
+  background: rgb(var(--glow) / 12%);
+}
+
+.gate__hint {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--gate-soft);
+}
+
+.gate__hint-touch {
+  display: none;
+}
+
+/* 没有鼠标键盘的设备换一句提示 */
+@media (hover: none) {
+  .gate__hint-keys {
+    display: none;
+  }
+  .gate__hint-touch {
+    display: inline;
+  }
 }
 
 .gate__enter {
@@ -357,22 +469,7 @@
   box-shadow: 0 8px 32px -8px rgb(var(--glow) / 60%);
 }
 
-.gate__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  color: var(--gate-soft);
-}
-
-/* 没有实体键盘的设备不提示 Enter */
-@media (hover: none) {
-  .gate__hint {
-    display: none;
-  }
-}
-
-/* 块状光标：打字时常亮，停下等输入时慢闪 */
+/* 块状光标：打字时常亮 */
 .gate__caret {
   display: inline-block;
   width: 0.6em;
@@ -380,10 +477,6 @@
   margin-left: 2px;
   vertical-align: -0.15em;
   background: currentColor;
-}
-
-.gate__caret--idle {
-  animation: gate-blink 1.2s step-end infinite;
 }
 
 .gate__skip {
@@ -416,33 +509,39 @@
   to   { opacity: 1; transform: none; }
 }
 
-@keyframes gate-blink {
-  0%, 55% { opacity: 1; }
-  56%, 100% { opacity: 0; }
+@keyframes line-draw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
 }
 
-@keyframes block-drop {
-  from { opacity: 0; transform: translateY(-18px) scale(0.96); filter: blur(6px); }
-  to   { opacity: 1; transform: none; filter: none; }
+/* 光段从起点外侧出发，跑到终点外侧消失 */
+@keyframes line-run {
+  0%   { stroke-dashoffset: 0.16; opacity: 1; }
+  100% { stroke-dashoffset: -1; opacity: 1; }
 }
 
-@keyframes block-seal {
-  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); background-color: rgb(255 255 255 / 0%); }
-  20%  { box-shadow: 0 0 120px 20px rgb(var(--glow) / 70%); background-color: rgb(255 255 255 / 22%); }
-  100% { box-shadow: 0 0 60px -10px rgb(var(--glow) / 60%); background-color: rgb(255 255 255 / 0%); }
+@keyframes peer-in {
+  from { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  to   { transform: none; opacity: 1; }
 }
 
-@keyframes block-verify {
-  0%   { border-color: var(--gate-faint); }
-  30%  { border-color: rgb(255 255 255 / 85%); }
-  100% { border-color: var(--gate-faint); }
+@keyframes block-in {
+  from {
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.9);
+    opacity: 0;
+    filter: blur(8px);
+  }
+  to {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    filter: none;
+  }
 }
 
-/* 光点从上一块的右边出发，走到这一块的左边后熄灭 */
-@keyframes link-pulse {
-  0%   { opacity: 1; transform: translateX(calc(28px - var(--gap))); }
-  90%  { opacity: 1; transform: translateX(0); }
-  100% { opacity: 0; transform: translateX(0); }
+@keyframes seal-flash {
+  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); background: rgb(255 255 255 / 0%); }
+  20%  { box-shadow: 0 0 140px 24px rgb(var(--glow) / 75%); background: rgb(255 255 255 / 20%); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--glow) / 0%); background: rgb(255 255 255 / 0%); }
 }
 
 @keyframes seam-flash {
@@ -454,18 +553,13 @@
 /* ---------- 窄屏 ---------- */
 
 @media (max-width: 720px) {
-  .mine {
+  .inspect {
     grid-template-columns: 1fr;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .gate__in,
-  .gate__caret--idle,
-  .block,
-  .chain--verified .block,
-  .chain--verified .block.block--live,
-  .chain--verified .block + .block::after {
-    animation: none;
+  .gate__hint {
+    margin-left: 0;
+    flex-basis: 100%;
+    order: 3;
   }
 }

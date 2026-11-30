@@ -1,6 +1,6 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏开场动画：一条真实的 SHA-256 哈希链，前四块是我的仓库（按首次提交日期），第五块由访客现场挖矿，按 Enter 确认后幕布沿链裂开（可随时跳过），进入后展示项目、关于和联系方式。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏开场动画：P2P 节点从四面八方汇成网络，我的四个仓库作为区块散落其中、用真实 SHA-256 串成链，访客块现场挖矿后定格；之后可点击、方向键、拖拽、滚轮翻看各区块，按 Enter 进入（可随时跳过），进入后展示项目、关于和联系方式。
 
 **在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
@@ -27,7 +27,8 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 开场动画：哈希链的时间线、挖矿循环与画面（不是安全门禁）
+│   ├── Gate.tsx        # 开场动画：时间线、运镜、挖矿循环、翻看交互（不是安全门禁）
+│   ├── network.ts      # 开场网络版面：区块位置、P2P 节点与连线（固定种子生成）
 │   ├── chain.ts        # 区块数据（真实日期、预挖 nonce）与出块规则
 │   ├── sha256.ts       # 手写同步 SHA-256（不依赖 crypto.subtle，http 下也能用）
 │   ├── Nav.tsx         # 顶部导航

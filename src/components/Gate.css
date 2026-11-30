@@ -1,21 +1,21 @@
 /* ============================================
-   开场：四路竞速（整屏）
-   层次从下到上：幕布两半 → 画面层（Canvas 彗星与火花）→ 文字层 → 跳过按钮。
-   四条赛道平分屏幕高度、左右贯穿；撞线后输家收拢，胜者展开放欢迎语。
-   离场时幕布沿胜者赛道（--seam）裂开，上半向上、下半向下收走。
+   开场：作品哈希链
+   层次从下到上：幕布两半 → 舞台（元信息 / 链 / 挖矿读数 / 欢迎语）→ 跳过按钮。
+   链是一行区块卡片，用 --focus 让镜头（整行平移）对准当前区块；
+   离场时幕布沿链的水平中线（--seam）裂开，上半向上、下半向下收走。
    ============================================ */
 
 .gate {
   --gate-ink: var(--text);
   --gate-soft: rgb(233 236 241 / 56%);
-  --gate-faint: rgb(233 236 241 / 9%);
-  --win: 169 189 255;
-  --fail: 236 122 112;
+  --gate-faint: rgb(233 236 241 / 10%);
+  --glow: 169 189 255;
   --seam: 50vh;
 
   position: fixed;
   inset: 0;
   z-index: 100;
+  overflow: hidden;
   color: var(--gate-ink);
   font-family: var(--font-mono);
 }
@@ -56,8 +56,8 @@
   right: 0;
   top: calc(var(--seam) - 1px);
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgb(var(--win)), #fff, rgb(var(--win)), transparent);
-  box-shadow: 0 0 24px 4px rgb(var(--win) / 60%);
+  background: linear-gradient(90deg, transparent, rgb(var(--glow)), #fff, rgb(var(--glow)), transparent);
+  box-shadow: 0 0 24px 4px rgb(var(--glow) / 60%);
   opacity: 0;
   transform: scaleX(0.2);
   pointer-events: none;
@@ -67,19 +67,16 @@
   animation: seam-flash 900ms ease-out both;
 }
 
-/* ---------- 舞台：画面层 + 文字层 ---------- */
+/* ---------- 舞台 ---------- */
 
 .gate__stage {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding-block: clamp(60px, 9vh, 88px) clamp(20px, 4vh, 40px);
-}
-
-/* 撞线的一下：整个舞台轻震，振幅逐次衰减 */
-.gate__stage--hit {
-  animation: stage-hit 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  display: grid;
+  /* 列宽钉死为舞台宽度：链那一行比屏幕宽得多，不能让它把整列撑开 */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding-block: clamp(56px, 8vh, 80px) clamp(24px, 5vh, 48px);
 }
 
 /* 文字层在幕布分开前先退场 */
@@ -88,21 +85,6 @@
   opacity: 0;
   transition: opacity 200ms ease;
 }
-
-.gate__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.gate__meta,
-.race {
-  position: relative;
-}
-
-/* ---------- 左上角的元信息：刻意保持小字，和下面的大场面形成对比 ---------- */
 
 .gate__line {
   font-size: clamp(0.8rem, 1.1vw, 0.95rem);
@@ -124,114 +106,237 @@
   visibility: hidden;
 }
 
-/* ---------- 赛道 ---------- */
+/* ---------- 链 ---------- */
 
-.race {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-rows: 1fr 1fr 1fr 1fr;
-  margin-top: clamp(20px, 4vh, 40px);
-  transition: grid-template-rows 700ms var(--ease);
-}
+.chain {
+  --card: clamp(250px, 26vw, 380px);
+  --gap: clamp(36px, 5vw, 88px);
 
-/* 撞线后：输家的行高收到 0，胜者吃掉全部空间 */
-.race--collapsed {
-  grid-template-rows: 1fr 0fr 0fr 0fr;
-}
-
-.race__lane {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  border-top: 1px solid var(--gate-faint);
-  transition:
-    opacity 500ms ease,
-    border-color 500ms ease;
+  align-items: center;
+  min-width: 0;
 }
 
-.race__lane:last-child {
-  border-bottom: 1px solid var(--gate-faint);
-}
-
-.race--collapsed .race__lane:not(:first-child) {
+/* 链尾背后的一团光：挖矿时亮起，封存后更亮 */
+.chain::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(900px, 120vw);
+  height: 520px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(var(--glow) / 16%), transparent);
   opacity: 0;
-  border-color: transparent;
+  transition: opacity 600ms ease;
+  pointer-events: none;
 }
 
-.race__head {
+.chain--sealed::before {
+  opacity: 1;
+}
+
+/* 整行区块；镜头 = 平移这一行，让第 --focus 块落在屏幕正中 */
+.chain__row {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  transform: translateX(
+    calc(50vw - var(--focus) * (var(--card) + var(--gap)) - var(--card) / 2)
+  );
+  transition: transform 700ms var(--ease);
+}
+
+/* ---------- 区块卡片 ---------- */
+
+.block {
+  position: relative;
+  flex: none;
+  width: var(--card);
+  padding: clamp(16px, 1.6vw, 22px) clamp(18px, 1.8vw, 26px) clamp(14px, 1.4vw, 20px);
+  border: 1px solid var(--gate-faint);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(233 236 241 / 5%), rgb(233 236 241 / 2%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  font-size: clamp(0.72rem, 0.85vw, 0.82rem);
+  line-height: 1.65;
+  animation: block-drop 520ms var(--ease) both;
+}
+
+/* 链：从上一块的右边连到这一块的左边，创世块没有 */
+.block + .block::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: var(--gap);
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, rgb(var(--glow) / 30%), rgb(var(--glow) / 75%));
+  box-shadow: 0 0 10px rgb(var(--glow) / 35%);
+}
+
+/* 链上流动的光点：只在全链校验时出现 */
+.block + .block::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 3px);
+  right: 100%;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #fff);
+  box-shadow: 0 0 18px 4px rgb(var(--glow) / 85%);
+  opacity: 0;
+}
+
+.block__top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  padding-top: clamp(10px, 2.2vh, 22px);
-  font-size: clamp(1rem, 2.6vw, 2.3rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.race__status {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  transition: color 300ms ease;
-}
-
-.race__lane--failed .race__name,
-.race__lane--cancelled .race__name,
-.race__lane--cancelled .race__status {
   color: var(--gate-soft);
 }
 
-.race__lane--failed .race__status {
-  color: rgb(var(--fail));
+.block__title {
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-.race__lane--won .race__head {
+.block__meta {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gate-faint);
+}
+
+.block__meta > div {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr);
+}
+
+.block__meta dt {
+  color: var(--gate-soft);
+}
+
+.block__meta dd {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.hash__zeros {
+  color: rgb(var(--glow));
+}
+
+/* 访客块：挖矿时虚线框、呼吸的边，封存后变实并发光 */
+.block--live {
+  border-style: dashed;
+  border-color: rgb(var(--glow) / 45%);
+}
+
+.block--empty {
+  min-height: 160px;
+}
+
+.chain--sealed .block--live {
+  border-style: solid;
+  border-color: rgb(var(--glow) / 70%);
+  background: linear-gradient(180deg, rgb(var(--glow) / 14%), rgb(var(--glow) / 4%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 0 60px -10px rgb(var(--glow) / 60%);
+}
+
+/* 封存的一下：访客块闪白 */
+.chain--verified .block.block--live {
+  animation: block-seal 700ms ease-out both;
+  animation-delay: calc(var(--i) * 140ms);
+}
+
+/* 全链校验：光点沿每一段链依次流过，经过的区块边框亮一下 */
+.chain--verified .block {
+  animation: block-verify 600ms ease-out both;
+  animation-delay: calc(var(--i) * 140ms);
+}
+
+.chain--verified .block + .block::after {
+  animation: link-pulse 260ms linear both;
+  animation-delay: calc(var(--i) * 140ms - 120ms);
+}
+
+/* ---------- 挖矿读数 ---------- */
+
+.mine {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px clamp(24px, 4vw, 64px);
+  align-items: end;
+  padding-bottom: clamp(16px, 3vh, 32px);
+}
+
+.mine__label {
+  font-size: 0.78rem;
+  color: var(--gate-soft);
+}
+
+.mine__nonce {
+  font-size: clamp(2.4rem, 6.4vw, 6rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(233 236 241 / 82%);
+}
+
+.mine__hash {
+  margin-top: 4px;
+  font-size: clamp(0.78rem, 1.35vw, 1.2rem);
+  line-height: 1.5;
+  word-break: break-all;
+  color: rgb(233 236 241 / 40%);
+}
+
+.mine__stats {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--gate-soft);
+  white-space: pre-wrap;
+}
+
+/* 找到的那一刻：nonce 和哈希都亮起来，前导 0 发光 */
+.mine__nonce.is-found,
+.mine__hash.is-found {
   color: #fff;
+  transition: color 300ms ease;
 }
 
-/* 赛道本体：Canvas 在它的垂直中线上画彗星；这里只画一条底线 */
-.race__track {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 24px;
+.mine__hash.is-found .hash__zeros {
+  text-shadow: 0 0 14px rgb(var(--glow) / 90%);
 }
 
-.race__track::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--gate-faint);
-}
+/* ---------- 欢迎与进入 ---------- */
 
-/* 胜者展开后，赛道收成一条固定高度的带，下面让给欢迎语 */
-.race--collapsed .race__lane:first-child .race__track {
-  flex: 0 0 clamp(48px, 10vh, 104px);
-}
-
-.race__result {
-  flex: 1 1 auto;
+.gate__end {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(20px, 4vh, 40px);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-top: clamp(16px, 3vh, 28px);
+  border-top: 1px solid var(--gate-faint);
 }
 
 .gate__welcome {
   font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(4.2rem, 13vw, 12rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  background: linear-gradient(180deg, #fff 30%, #a3abba 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-weight: 600;
+  font-size: clamp(1.25rem, 2.4vw, 2rem);
+  line-height: 1.4;
 }
 
 .gate__ready {
@@ -249,7 +354,7 @@
 
 .gate__enter:hover {
   background: #fff;
-  box-shadow: 0 8px 32px -8px rgb(var(--win) / 60%);
+  box-shadow: 0 8px 32px -8px rgb(var(--glow) / 60%);
 }
 
 .gate__hint {
@@ -316,14 +421,28 @@
   56%, 100% { opacity: 0; }
 }
 
-@keyframes stage-hit {
-  0%   { transform: translate(0, 0); }
-  15%  { transform: translate(-3px, 2px); }
-  30%  { transform: translate(3px, -2px); }
-  45%  { transform: translate(-2px, 1px); }
-  60%  { transform: translate(2px, -1px); }
-  80%  { transform: translate(-1px, 0); }
-  100% { transform: translate(0, 0); }
+@keyframes block-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(0.96); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes block-seal {
+  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); background-color: rgb(255 255 255 / 0%); }
+  20%  { box-shadow: 0 0 120px 20px rgb(var(--glow) / 70%); background-color: rgb(255 255 255 / 22%); }
+  100% { box-shadow: 0 0 60px -10px rgb(var(--glow) / 60%); background-color: rgb(255 255 255 / 0%); }
+}
+
+@keyframes block-verify {
+  0%   { border-color: var(--gate-faint); }
+  30%  { border-color: rgb(255 255 255 / 85%); }
+  100% { border-color: var(--gate-faint); }
+}
+
+/* 光点从上一块的右边出发，走到这一块的左边后熄灭 */
+@keyframes link-pulse {
+  0%   { opacity: 1; transform: translateX(calc(28px - var(--gap))); }
+  90%  { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(0); }
 }
 
 @keyframes seam-flash {
@@ -332,10 +451,21 @@
   100% { opacity: 0; transform: scaleX(1); }
 }
 
+/* ---------- 窄屏 ---------- */
+
+@media (max-width: 720px) {
+  .mine {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gate__in,
   .gate__caret--idle,
-  .gate__stage--hit {
+  .block,
+  .chain--verified .block,
+  .chain--verified .block.block--live,
+  .chain--verified .block + .block::after {
     animation: none;
   }
 }

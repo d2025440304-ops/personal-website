@@ -12,4 +12,4 @@
 - 暗场展厅风格：色板、作品环境光（`--hue-*`）、字体、按钮、链接、章节网格都在 `src/index.css`，新组件复用它们。
 - 页面本身几乎不用颜色，颜色留给作品；首屏是跟随鼠标的光场，项目截图用 CSS 滚动驱动动画（`animation-timeline: view()`）亮起。
 - 标题用思源宋体（`@fontsource/noto-serif-sc`，只引 600 和 900），不用 Google Fonts CDN。
-- 开场 `Gate.tsx` 盖在主页上方，重演 QuickTranslate `RaceProvider` 的竞速（端点名、60s 冷却取自其源码）；入场状态存在 sessionStorage 的 `dai.entered`。
+- 开场 `Gate.tsx` 盖在主页上方：真实 SHA-256 哈希链（`chain.ts` + `sha256.ts`），前四块 nonce 预挖写死、改了区块内容必须重新挖；访客块按实测算力定难度现场挖矿。入场状态存在 sessionStorage 的 `dai.entered`。

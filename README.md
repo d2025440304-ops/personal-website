@@ -1,6 +1,6 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏开场动画：重演 QuickTranslate 的四路翻译端点竞速，按 Enter 确认后幕布沿胜者赛道裂开（可随时跳过），进入后展示项目、关于和联系方式。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一段全屏开场动画：一条真实的 SHA-256 哈希链，前四块是我的仓库（按首次提交日期），第五块由访客现场挖矿，按 Enter 确认后幕布沿链裂开（可随时跳过），进入后展示项目、关于和联系方式。
 
 **在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
@@ -27,9 +27,9 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 开场动画：四路竞速的时间线与文字层（不是安全门禁）
-│   ├── RaceCanvas.tsx  # 开场画面层：Canvas 彗星、火花、撞线闪光
-│   ├── race.ts         # 开场剧本与赛道状态纯函数（两层共用）
+│   ├── Gate.tsx        # 开场动画：哈希链的时间线、挖矿循环与画面（不是安全门禁）
+│   ├── chain.ts        # 区块数据（真实日期、预挖 nonce）与出块规则
+│   ├── sha256.ts       # 手写同步 SHA-256（不依赖 crypto.subtle，http 下也能用）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
 │   ├── Projects.tsx    # 项目展厅（三个展台，带环境光与滚动亮起）

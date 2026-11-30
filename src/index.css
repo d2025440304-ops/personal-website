@@ -1,33 +1,33 @@
 /* ============================================
    全局样式与设计系统
-   整套配色分两层：
-   · 登录门的深色终端（--gate-*）
-   · 进门后的浅色页面（定义在 App.css 的 .site 上）
+   一套色板，两种用法：
+   · 主页：纸底墨字
+   · 登录门：墨底纸字（同一套颜色的明暗反转）
+   标题统一用思源宋体粗字重，正文用系统黑体。
    字号用 clamp 做流式，不写死断点。
    ============================================ */
 
 :root {
-  /* --- 登录门：深色 --- */
-  --gate-bg: #0c0f0d;
-  --gate-surface: #111614;
-  --gate-bar: #161c19;
-  --gate-border: #232b27;
-  --gate-ink: #b8c4bc;
-  --gate-muted: #5f6b64;
-  --gate-green: #4ade80;
-  --gate-green-bright: #86efac;
+  /* --- 色板：偏冷的纸与墨 --- */
+  --paper: #eef0f2;
+  --paper-raised: #f6f7f8;
+  --ink: #1b2230;
+  --ink-soft: #5a6170;
+  --line: #cdd2d9;
+  --accent: #24466f;
 
   /* --- 字体 --- */
-  --font-text: 'Chivo', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-display: 'Chivo', var(--font-text);
-  --font-mono: 'Chivo Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* --- 版式节奏 --- */
-  --wrap: 1080px;
-  --gutter: clamp(20px, 5vw, 48px);
-  --section-pad: clamp(72px, 11vh, 148px);
-  --radius: 4px;
+  --wrap: 1200px;
+  --gutter: clamp(20px, 5vw, 56px);
+  --section-pad: clamp(80px, 13vh, 140px);
+  --radius: 6px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* 现代 reset：只清零必要项 */
@@ -42,12 +42,16 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* 锚点跳转时给固定导航让出位置 */
+  scroll-padding-top: 72px;
 }
 
 body {
-  font-family: var(--font-text);
+  font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.75;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -68,13 +72,18 @@ a {
   text-decoration: none;
 }
 
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
@@ -94,8 +103,26 @@ h3 {
 
 /* 键盘焦点：看得见、统一 */
 :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* 跳到正文：只在键盘聚焦时出现 */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 50;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
 }
 
 /* ---------- 共用版式 ---------- */
@@ -107,28 +134,87 @@ h3 {
   padding-inline: var(--gutter);
 }
 
-.section {
+/* 章节：左栏放章节名，右栏放内容 */
+.chapter {
   padding-block: var(--section-pad);
-}
-
-.section + .section {
   border-top: 1px solid var(--line);
 }
 
-.section-title {
-  font-size: clamp(1.6rem, 3.6vw, 2.5rem);
-  color: var(--ink);
-  margin-bottom: clamp(28px, 4.5vh, 52px);
+.chapter__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: clamp(24px, 4vw, 64px);
 }
 
-/* 章节序号：一个克制的系统标记 */
-.section-title::before {
-  content: attr(data-index);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  color: var(--ink-muted);
-  margin-bottom: 14px;
+.chapter__title {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  line-height: 1.1;
+}
+
+@media (max-width: 820px) {
+  .chapter__grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+/* ---------- 按钮：全站唯一一套 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  /* 悬停抬起，按下回落 */
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: none;
+}
+
+.btn--solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn--solid:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn--ghost:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---------- 链接：下划线从左画出 ---------- */
+
+.link {
+  color: var(--accent);
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 240ms var(--ease);
+}
+
+.link:hover {
+  background-size: 100% 1px;
 }

@@ -1,6 +1,6 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是模拟 SSH 登录门，进入后展示关于、技能、项目和联系方式。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。入口是一道问名字的登录门（可跳过），进入后展示项目、关于和联系方式。
 
 **在线地址**：https://dbexy.me/（备用：https://d2025440304-ops.github.io/personal-website/）
 
@@ -9,6 +9,7 @@
 - React 19 + TypeScript
 - Vite（构建工具）
 - 手写 CSS（CSS 变量设计系统，无 UI 框架）
+- 思源宋体（@fontsource/noto-serif-sc，随站点自托管，不依赖 Google Fonts）
 - GitHub Actions → GitHub Pages（CI/CD 自动部署）
 
 ## 本地开发
@@ -26,17 +27,17 @@ npm run lint   # oxlint 静态检查
 ```
 src/
 ├── components/     # 各页面板块，一个板块一个组件
-│   ├── Gate.tsx        # 入场终端（仪式性登录，不是安全门禁）
+│   ├── Gate.tsx        # 登录门（仪式性入场，不是安全门禁）
 │   ├── Nav.tsx         # 顶部导航
 │   ├── Hero.tsx        # 首屏
-│   ├── About.tsx       # 关于我
-│   ├── Skills.tsx      # 技能树
-│   ├── Projects.tsx    # 项目卡片
+│   ├── Projects.tsx    # 项目（含真实截图）
+│   ├── About.tsx       # 关于我 + 语言/工具/在学
 │   └── Contact.tsx     # 联系方式 + 页脚
+├── assets/         # 项目截图（webp）
 ├── App.tsx         # 根组件，控制登录门与主页切换
-├── App.css         # 主页浅色设计系统变量
-├── main.tsx        # 应用入口
-└── index.css       # 全局样式 + 登录门深色变量
+├── App.css         # 主页容器
+├── main.tsx        # 应用入口，引入字体
+└── index.css       # 全局样式 + 设计系统变量（色板、字体、按钮、链接、章节网格）
 ```
 
 ## 部署

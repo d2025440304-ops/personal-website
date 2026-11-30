@@ -1,19 +1,7 @@
-/* 进门后的主页容器：这里定义整套浅色系统，
-   和登录门的深色终端形成明暗反转。 */
+/* 主页容器：颜色变量都在 :root，这里只管整体底色和最小高度 */
 
 .site {
-  --ink: #17181a;
-  --ink-soft: #4a4d52;
-  --ink-muted: #7c8088;
-  --paper: #faf9f6;
-  --paper-raised: #ffffff;
-  --line: #e3e1da;
-  --line-strong: #c9c6bc;
-  --accent: #1f6f5c;
-  --accent-soft: #e8f1ee;
-
+  min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-text);
-  min-height: 100svh;
 }

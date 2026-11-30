@@ -2,14 +2,14 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
+  border-bottom: 1px solid transparent;
   transition:
     background-color 240ms ease,
     border-color 240ms ease;
-  border-bottom: 1px solid transparent;
 }
 
 .nav--scrolled {
-  background: rgb(250 249 246 / 82%);
+  background: rgb(238 240 242 / 86%);
   backdrop-filter: blur(12px);
   border-bottom-color: var(--line);
 }
@@ -23,47 +23,46 @@
 }
 
 .nav__logo {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 900;
 }
 
 .nav__links {
   display: flex;
-  gap: clamp(16px, 3vw, 32px);
-  font-size: 0.9rem;
+  gap: clamp(8px, 2.4vw, 28px);
+  font-size: 0.95rem;
 }
 
-.nav__links a {
-  display: inline-block;
-  padding: 6px 0;
-  min-height: 32px;
-  color: var(--ink-soft);
-  transition: color 160ms ease;
-}
-
-.nav__links a:hover {
-  color: var(--ink);
-}
-
-/* 下划线从中间画出来 */
+/* 链接点击区域至少 44px 高，下划线从左画出 */
 .nav__links a {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+  color: var(--ink-soft);
+  transition: color 160ms ease;
 }
 
 .nav__links a::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 6px;
+  right: 6px;
+  bottom: 10px;
   height: 1px;
-  background: var(--accent);
+  background: var(--ink);
   transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left;
+  transition: transform 240ms var(--ease);
+}
+
+.nav__links a:hover {
+  color: var(--ink);
 }
 
 .nav__links a:hover::after {
@@ -71,10 +70,6 @@
 }
 
 @media (max-width: 560px) {
-  .nav__links {
-    gap: 14px;
-    font-size: 0.84rem;
-  }
   .nav__inner {
     height: 58px;
   }

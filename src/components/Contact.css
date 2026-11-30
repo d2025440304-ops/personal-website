@@ -1,62 +1,47 @@
 .contact {
-  background: var(--paper-raised);
+  padding-bottom: 40px;
 }
 
 .contact__lede {
-  max-width: 46ch;
-  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  font-size: 1.05rem;
   color: var(--ink-soft);
-  margin-bottom: clamp(28px, 4vh, 44px);
 }
 
-.contact__links {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--line);
-  margin-bottom: clamp(48px, 8vh, 96px);
+/* 邮箱就是这一段的标题级元素：宋体大字，下划线从左画出 */
+.contact__email {
+  display: inline-block;
+  margin-top: 16px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(1.45rem, 4.4vw, 3.4rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 2px no-repeat;
+  transition:
+    background-size 320ms var(--ease),
+    color 160ms ease;
 }
 
-.contact__links > li {
-  border-bottom: 1px solid var(--line);
+.contact__email:hover {
+  color: var(--accent);
+  background-size: 100% 2px;
 }
 
-.contact__link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 20px;
-  padding: 22px 0;
+.contact__github {
+  margin-top: 20px;
+  font-size: 1.05rem;
+}
+
+.contact__github .link {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  transition: transform 160ms ease;
-}
-
-.contact__link:hover {
-  transform: translateX(4px);
-}
-
-.contact__key {
-  min-width: 90px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-.contact__value {
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  color: var(--ink);
-  border-bottom: 1px solid var(--line-strong);
-  padding-bottom: 2px;
-  transition: border-color 160ms ease;
-}
-
-.contact__link:hover .contact__value {
-  border-color: var(--accent);
 }
 
 .contact__copy {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-muted);
+  margin-top: clamp(80px, 14vh, 140px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
 }

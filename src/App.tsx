@@ -3,7 +3,6 @@ import Gate from './components/Gate'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import About from './components/About'
-import Skills from './components/Skills'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
 import './App.css'
@@ -12,7 +11,7 @@ import './App.css'
  * 应用根组件
  *
  * 两段式：
- *   登录门（深色终端）→ 主页（浅色，明暗反转）
+ *   登录门（墨底）→ 主页（纸底），同一套色板的明暗反转
  * 入场状态存在 sessionStorage：同一个标签页重新打开不用再输一次，
  * 新开标签页则重新走一遍仪式。
  */
@@ -35,12 +34,14 @@ function App() {
 
   return (
     <div className="site">
+      <a className="skip-link" href="#main">
+        跳到正文
+      </a>
       <Nav />
-      <main>
+      <main id="main">
         <Hero />
-        <About />
-        <Skills />
         <Projects />
+        <About />
       </main>
       <Contact />
     </div>

@@ -1,59 +1,30 @@
-.about {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: clamp(32px, 6vw, 88px);
-  align-items: start;
-}
-
 .about__text p {
-  max-width: 56ch;
-  font-size: clamp(1rem, 1.5vw, 1.08rem);
-  line-height: 1.85;
-  color: var(--ink-soft);
+  max-width: 36em;
+  font-size: clamp(1.02rem, 1.4vw, 1.125rem);
+  line-height: 1.9;
 }
 
 .about__text p + p {
-  margin-top: 1.25em;
+  margin-top: 1.2em;
 }
 
-/* 关键信息卡：没有边框盒子，靠小标题和留白 */
+/* 三组事实横排，窄屏自动折成一列 */
 .about__facts {
   display: grid;
-  gap: 22px;
-  padding-left: clamp(0px, 2vw, 24px);
-  border-left: 1px solid var(--line);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 28px clamp(24px, 3vw, 48px);
+  margin-top: clamp(48px, 8vh, 72px);
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
 }
 
 .about__facts dt {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
   margin-bottom: 6px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
 }
 
 .about__facts dd {
   font-size: 1rem;
-  color: var(--ink);
-}
-
-@media (max-width: 760px) {
-  .about {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-  .about__facts {
-    padding-left: 0;
-    border-left: 0;
-    padding-top: 28px;
-    border-top: 1px solid var(--line);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 420px) {
-  .about__facts {
-    grid-template-columns: 1fr;
-  }
+  line-height: 1.7;
 }

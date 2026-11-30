@@ -1,88 +1,51 @@
-.projects {
-  display: grid;
-  gap: 0;
+/* 项目之间用一条细线断开，第一个项目贴着章节标题的顶线 */
+.project + .project {
+  margin-top: clamp(56px, 9vh, 96px);
+  padding-top: clamp(56px, 9vh, 96px);
   border-top: 1px solid var(--line);
 }
 
-.projects > li {
-  border-bottom: 1px solid var(--line);
-}
-
-/* 整行可点：悬停时整块抬起 2px，内边距右移暗示方向 */
-.project {
-  display: block;
-  padding: clamp(26px, 4vw, 40px) clamp(0px, 1.5vw, 20px);
-  transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 200ms ease;
-}
-
-.project:hover {
-  transform: translateY(-2px);
-  background: var(--paper-raised);
-}
-
-.project__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 16px;
-  margin-bottom: 12px;
-}
-
 .project__name {
-  font-size: clamp(1.25rem, 2.6vw, 1.7rem);
-  color: var(--ink);
-  letter-spacing: -0.025em;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-.project__lang {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 4px 10px;
-  border-radius: 999px;
+.project__tech {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
 }
 
 .project__what {
-  max-width: 62ch;
-  font-size: 1rem;
-  line-height: 1.7;
+  max-width: 36em;
+  margin-top: 24px;
+  font-size: 1.05rem;
   color: var(--ink-soft);
-  margin-bottom: 10px;
 }
 
+/* 工程难点：用宋体单独成段，是每个项目里最该被读到的一句 */
 .project__detail {
-  max-width: 62ch;
-  font-size: 0.92rem;
+  max-width: 28em;
+  margin-top: 20px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
   line-height: 1.7;
-  color: var(--ink-muted);
-  margin-bottom: 18px;
-  padding-left: 14px;
-  border-left: 2px solid var(--accent-soft);
+  color: var(--ink);
 }
 
 .project__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
+  display: inline-block;
+  margin-top: 24px;
   font-weight: 500;
-  color: var(--accent);
 }
 
-/* 下划线画出来，而不是悬停变色 */
-.project__link::after {
-  content: '';
-  position: absolute;
-}
-
-.project:hover .project__link span[aria-hidden] {
-  transform: translateX(3px);
-}
-
-.project__link span[aria-hidden] {
-  transition: transform 180ms ease;
+.project__shot {
+  width: 100%;
+  height: auto;
+  margin-top: clamp(32px, 5vh, 48px);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--ink);
 }

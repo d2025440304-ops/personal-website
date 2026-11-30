@@ -3,8 +3,7 @@ import './Nav.css'
 
 /**
  * 顶部导航
- * 浅色页面上的窄条：滚过一段距离才出现底色和细线，
- * 平时透明，不与首屏抢版面。
+ * 平时透明，滚过首屏一小段后才出现纸色底和细线，不与首屏抢版面。
  */
 function Nav() {
   const [scrolled, setScrolled] = useState(false)
@@ -17,7 +16,7 @@ function Nav() {
   }, [])
 
   return (
-    <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
+    <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
       <div className="container nav__inner">
         <a className="nav__logo" href="#top">
           Dai
@@ -25,13 +24,10 @@ function Nav() {
 
         <ul className="nav__links">
           <li>
-            <a href="#about">关于</a>
-          </li>
-          <li>
-            <a href="#skills">技能</a>
-          </li>
-          <li>
             <a href="#projects">项目</a>
+          </li>
+          <li>
+            <a href="#about">关于</a>
           </li>
           <li>
             <a href="#contact">联系</a>

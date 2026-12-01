@@ -40,10 +40,6 @@
   --tilt-from: -7deg;
 }
 
-.stage--code {
-  --tilt-from: 7deg;
-}
-
 .stage__inner {
   display: grid;
   gap: clamp(40px, 6vw, 80px);
@@ -1009,15 +1005,25 @@
   to   { opacity: 1; }
 }
 
-/* ---------- 滚动时刻：展品大幅度 3D 放平、环境光绽放、说明视差抬升 ----------
+/* ---------- 滚动时刻：截图展台 3D 放平点亮；代码面板与互动试玩保持平面 ----------
    优先用 CSS 滚动驱动动画；不支持的浏览器由 JS 加 data-reveal 渐亮兜底。 */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .stage__motion {
+    .stage:not(.stage--code):not(.stage--demo) .stage__motion {
       animation: frame-in linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 52%;
+    }
+
+    .stage--code .stage__motion {
+      animation: code-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    .stage--demo .stage__motion {
+      animation: none;
     }
 
     .stage__glow {
@@ -1034,10 +1040,15 @@
   }
 }
 
-.stage[data-reveal='wait'] .stage__motion {
+.stage:not(.stage--code):not(.stage--demo)[data-reveal='wait'] .stage__motion {
   opacity: 0.12;
   transform: perspective(1000px) rotateX(26deg) rotateY(var(--tilt-from, 0deg)) translateY(110px) scale(0.84);
   filter: brightness(0.28) saturate(0.45);
+}
+
+.stage--code[data-reveal='wait'] .stage__motion {
+  opacity: 0.35;
+  transform: translateY(24px);
 }
 
 .stage[data-reveal='wait'] .stage__glow {
@@ -1086,6 +1097,17 @@
     opacity: 1;
     transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
     filter: none;
+  }
+}
+
+@keyframes code-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

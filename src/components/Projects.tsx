@@ -130,6 +130,8 @@ function StageVisual({
     raf: 0,
   })
 
+  const flat = demoActive || !project.shot
+
   if (demoActive && !mountedDemo) {
     setMountedDemo(true)
   }
@@ -162,17 +164,17 @@ function StageVisual({
 
   // 切换到互动面板时把倾角归零，避免输入或点击时面板晃动
   useEffect(() => {
-    if (!demoActive) return
+    if (!flat) return
     const st = stateRef.current
     st.tx = 0
     st.ty = 0
     st.active = false
     tiltRef.current?.classList.remove('stage__tilt--active')
     scheduleTilt()
-  }, [demoActive])
+  }, [flat])
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (demoActive || e.pointerType !== 'mouse') return
+    if (flat || e.pointerType !== 'mouse') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const el = tiltRef.current
     if (!el) return
@@ -207,7 +209,7 @@ function StageVisual({
       <div className="stage__motion">
         <div
           ref={tiltRef}
-          className={`stage__tilt ${demoActive ? 'stage__tilt--flat' : ''}`}
+          className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
         >
@@ -355,7 +357,7 @@ function Projects() {
 
       {projects.map((p, idx) => (
         <article
-          className={`stage stage--${p.layout}`}
+          className={`stage stage--${p.layout} ${demoOpen[p.key] ? 'stage--demo' : ''}`}
           key={p.key}
           ref={(el) => {
             stageRefs.current[idx] = el

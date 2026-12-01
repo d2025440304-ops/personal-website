@@ -7,3 +7,8 @@
   /* 首屏光场和作品光晕会溢出各自区块，横向裁掉 */
   overflow-x: clip;
 }
+
+/* 开场幕布在场时隐藏底层主页，避免其大量环境光模糊层参与 GPU 合成 */
+.site[data-intro='hold'] {
+  visibility: hidden;
+}

@@ -108,91 +108,17 @@
   width: 0;
   height: 0;
   transform-origin: 0 0;
-  transition-property: transform;
-  transition-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
   will-change: transform;
 }
 
-.gate--dragging .world {
-  transition: none;
-}
+/* ---------- 网络（屏幕空间 Canvas） ---------- */
 
-/* ---------- 网络 ---------- */
-
-.net {
+.net-canvas {
   position: absolute;
-  /* 全局 reset 里 svg 有 max-width: 100%，而世界图层宽度为 0，这里必须解除 */
-  max-width: none;
-  overflow: visible;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-
-/* 线宽不随镜头缩放变化，拉远时依然是细线 */
-.net line {
-  vector-effect: non-scaling-stroke;
-  fill: none;
-}
-
-.net__edge {
-  stroke: rgb(233 236 241 / 16%);
-  stroke-width: 1;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: line-draw 700ms ease-out both;
-}
-
-/* 消息转发：一小段光沿连线跑过去，跑两趟 */
-.net__gossip {
-  stroke: rgb(var(--glow));
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 1;
-  stroke-dashoffset: 0.1;
-  opacity: 0;
-  animation: line-run 900ms linear 2 both;
-}
-
-/* 落选矿工的连线淡出 */
-.net__lost {
-  opacity: 0;
-  transition: opacity 600ms ease;
-}
-
-.gate--still .net__lost {
-  transition: none;
-}
-
-/* 区块之间的 prev 链 */
-.net__link {
-  stroke: rgb(var(--glow) / 70%);
-  stroke-width: 2;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: line-draw 800ms ease-out both;
-}
-
-/* 胜者广播：白色光段从胜出矿工向外跑到邻居节点 */
-.net__broadcast {
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 0.16 1;
-  stroke-dashoffset: 0.16;
-  opacity: 0;
-  filter: drop-shadow(0 0 6px rgb(var(--glow)));
-  animation: line-run 700ms linear 2 both;
-}
-
-.net__peer {
-  animation: peer-in 1100ms var(--ease) both;
-}
-
-.net__dot {
-  fill: rgb(233 236 241 / 78%);
-}
-
-.net__halo {
-  fill: rgb(var(--glow) / 9%);
 }
 
 /* ---------- 区块卡片（世界坐标里的按钮） ---------- */
@@ -288,6 +214,7 @@
   inset: -1px;
   border-radius: inherit;
   pointer-events: none;
+  box-shadow: 0 0 36px 4px rgb(var(--glow) / 30%);
   animation: mine-pulse 1.5s ease-in-out infinite;
 }
 
@@ -299,6 +226,8 @@
 }
 
 .block--won::after {
+  box-shadow: 0 0 96px 14px rgb(var(--glow) / 60%);
+  background: rgb(255 255 255 / 16%);
   animation: seal-flash 900ms ease-out both;
 }
 
@@ -565,32 +494,14 @@
   to   { opacity: 1; transform: none; }
 }
 
-@keyframes line-draw {
-  from { stroke-dashoffset: 1; }
-  to   { stroke-dashoffset: 0; }
-}
-
-/* 光段从起点外侧出发，跑到终点外侧消失 */
-@keyframes line-run {
-  0%   { stroke-dashoffset: 0.16; opacity: 1; }
-  100% { stroke-dashoffset: -1; opacity: 1; }
-}
-
-@keyframes peer-in {
-  from { transform: translate(var(--dx), var(--dy)); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-
 @keyframes block-in {
   from {
     transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.9);
     opacity: 0;
-    filter: blur(8px);
   }
   to {
     transform: translate(-50%, -50%);
     opacity: 1;
-    filter: none;
   }
 }
 
@@ -598,22 +509,20 @@
   from {
     transform: translate(-50%, -50%) scale(0.86);
     opacity: 0;
-    filter: blur(6px);
   }
   to {
     transform: translate(-50%, -50%);
     opacity: 1;
-    filter: none;
   }
 }
 
 @keyframes mine-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(var(--glow) / 10%);
+    opacity: 0.25;
   }
   50% {
-    box-shadow: 0 0 36px 4px rgb(var(--glow) / 30%);
+    opacity: 1;
   }
 }
 
@@ -629,9 +538,9 @@
 }
 
 @keyframes seal-flash {
-  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); background: rgb(255 255 255 / 0%); }
-  20%  { box-shadow: 0 0 140px 24px rgb(var(--glow) / 75%); background: rgb(255 255 255 / 20%); }
-  100% { box-shadow: 0 0 0 0 rgb(var(--glow) / 0%); background: rgb(255 255 255 / 0%); }
+  0%   { opacity: 0; transform: scale(0.96); }
+  20%  { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1); }
 }
 
 @keyframes seam-flash {

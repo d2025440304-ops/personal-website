@@ -1,4 +1,4 @@
-import { sha256, toHex } from './sha256'
+import { createPrefixHasher, sha256, toHex } from './sha256'
 
 /**
  * 开场"作品哈希链"的数据与规则（纯数据 + 纯函数，不碰 DOM）
@@ -111,10 +111,12 @@ export type RaceResult = {
 
 /** 一口气比到底（快进、减弱动效时用）：各矿工轮流各试一次，谁先满足难度谁赢 */
 export function raceSync(heads: string[], bits: number): RaceResult {
+  const hashers = heads.map(createPrefixHasher)
   const nonces = heads.map(() => 0)
-  const words = heads.map((h) => sha256(h + 0))
-  for (let k = 0; ; k = (k + 1) % heads.length) {
-    words[k] = sha256(heads[k] + nonces[k])
+  const words = heads.map(() => new Uint32Array(8))
+  for (let i = 0; i < heads.length; i++) hashers[i].hash(0, words[i])
+  for (let k = Math.floor(Math.random() * heads.length); ; k = (k + 1) % heads.length) {
+    hashers[k].hash(nonces[k], words[k])
     if (meetsTarget(words[k], bits)) return { winner: k, nonces, hashes: words.map(toHex) }
     nonces[k]++
   }

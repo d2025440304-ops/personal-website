@@ -4,7 +4,10 @@
  * 为什么不用浏览器自带的 crypto.subtle.digest：
  *   1. 它只在安全上下文（HTTPS / localhost）可用，用 http:// 打开站点时直接是 undefined；
  *   2. 它是异步的，挖矿要连算几十万次，每次都等一个 Promise 开销太大。
- * 这里输入 UTF-8 字节，输出 8 个 32 位字；需要显示时再转成十六进制。
+ *
+ * 针对挖矿场景提供 createPrefixHasher(prefix)：
+ *   - 预先压缩前缀里完整的 64 字节块（midstate 缓存），后续只需压缩尾部 1~2 个块；
+ *   - 复用字节缓冲与 8 字状态，每次哈希零堆分配，消除主线程/Worker GC 卡顿。
  */
 
 // 前 64 个质数立方根小数部分的前 32 位
@@ -20,70 +23,168 @@ const K = new Uint32Array([
 ])
 
 // 前 8 个质数平方根小数部分的前 32 位
-const H0 = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+const H0 = new Uint32Array([
+  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+  0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+])
 
 const encoder = new TextEncoder()
 // 消息调度表在多次调用间复用，挖矿时不必每次都分配
 const W = new Uint32Array(64)
 
-const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n))
+/** 压缩 buf[off..off+64) 这一个 64 字节块，原地更新 8 字状态 h */
+function compress(h: Uint32Array, buf: Uint8Array, off: number) {
+  for (let i = 0; i < 16; i++) {
+    const j = off + (i << 2)
+    W[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0
+  }
+  for (let i = 16; i < 64; i++) {
+    const w15 = W[i - 15]
+    const w2 = W[i - 2]
+    const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3)
+    const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10)
+    W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0
+  }
+
+  let a = h[0]
+  let b = h[1]
+  let c = h[2]
+  let d = h[3]
+  let e = h[4]
+  let f = h[5]
+  let g = h[6]
+  let hh = h[7]
+
+  for (let i = 0; i < 64; i++) {
+    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
+    const ch = (e & f) ^ (~e & g)
+    const t1 = (hh + S1 + ch + K[i] + W[i]) >>> 0
+    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
+    const maj = (a & b) ^ (a & c) ^ (b & c)
+    const t2 = (S0 + maj) >>> 0
+    hh = g
+    g = f
+    f = e
+    e = (d + t1) >>> 0
+    d = c
+    c = b
+    b = a
+    a = (t1 + t2) >>> 0
+  }
+
+  h[0] = (h[0] + a) >>> 0
+  h[1] = (h[1] + b) >>> 0
+  h[2] = (h[2] + c) >>> 0
+  h[3] = (h[3] + d) >>> 0
+  h[4] = (h[4] + e) >>> 0
+  h[5] = (h[5] + f) >>> 0
+  h[6] = (h[6] + g) >>> 0
+  h[7] = (h[7] + hh) >>> 0
+}
 
 /** 对字符串求 SHA-256，返回 8 个 32 位字（大端序） */
 export function sha256(message: string): Uint32Array {
   const bytes = encoder.encode(message)
   const bitLen = bytes.length * 8
-  // 填充：消息 + 0x80 + 若干 0 + 64 位长度，总长补到 64 字节的整数倍
   const total = Math.ceil((bytes.length + 9) / 64) * 64
   const buf = new Uint8Array(total)
   buf.set(bytes)
   buf[bytes.length] = 0x80
-  const view = new DataView(buf.buffer)
-  view.setUint32(total - 8, Math.floor(bitLen / 0x100000000))
-  view.setUint32(total - 4, bitLen >>> 0)
+  const hi = Math.floor(bitLen / 0x100000000)
+  const lo = bitLen >>> 0
+  buf[total - 8] = hi >>> 24
+  buf[total - 7] = hi >>> 16
+  buf[total - 6] = hi >>> 8
+  buf[total - 5] = hi
+  buf[total - 4] = lo >>> 24
+  buf[total - 3] = lo >>> 16
+  buf[total - 2] = lo >>> 8
+  buf[total - 1] = lo
 
-  const h = H0.slice()
-  for (let off = 0; off < total; off += 64) {
-    for (let i = 0; i < 16; i++) W[i] = view.getUint32(off + i * 4)
-    for (let i = 16; i < 64; i++) {
-      const w15 = W[i - 15]
-      const w2 = W[i - 2]
-      const s0 = rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3)
-      const s1 = rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10)
-      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0
-    }
+  const h = new Uint32Array(H0)
+  for (let off = 0; off < total; off += 64) compress(h, buf, off)
+  return h
+}
 
-    let [a, b, c, d, e, f, g, hh] = h
-    for (let i = 0; i < 64; i++) {
-      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)
-      const ch = (e & f) ^ (~e & g)
-      const t1 = (hh + S1 + ch + K[i] + W[i]) >>> 0
-      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)
-      const maj = (a & b) ^ (a & c) ^ (b & c)
-      const t2 = (S0 + maj) >>> 0
-      hh = g
-      g = f
-      f = e
-      e = (d + t1) >>> 0
-      d = c
-      c = b
-      b = a
-      a = (t1 + t2) >>> 0
-    }
-    h[0] = (h[0] + a) >>> 0
-    h[1] = (h[1] + b) >>> 0
-    h[2] = (h[2] + c) >>> 0
-    h[3] = (h[3] + d) >>> 0
-    h[4] = (h[4] + e) >>> 0
-    h[5] = (h[5] + f) >>> 0
-    h[6] = (h[6] + g) >>> 0
-    h[7] = (h[7] + hh) >>> 0
+export type PrefixHasher = {
+  /** 计算 prefix + String(nonce) 的 SHA-256，结果写入复用缓冲 out 并返回 */
+  hash: (nonce: number, out?: Uint32Array) => Uint32Array
+}
+
+// 非负整数转十进制 ASCII 字节的临时小数组（最多 16 位）
+const DIGITS = new Uint8Array(16)
+
+/**
+ * 为固定区块头创建零分配哈希器：
+ * 先把 prefix 中完整的 64 字节块压缩进 midstate，之后每次换 nonce 只补写十进制数字与尾部填充。
+ */
+export function createPrefixHasher(prefix: string): PrefixHasher {
+  const bytes = encoder.encode(prefix)
+  const fullBlocks = Math.floor(bytes.length / 64)
+  const consumed = fullBlocks * 64
+  const remLen = bytes.length - consumed
+
+  const mid = new Uint32Array(H0)
+  for (let off = 0; off < consumed; off += 64) compress(mid, bytes, off)
+
+  // 尾部最多需要 2 个 64 字节块（remLen < 64，nonce 最多 16 字节，加 9 字节填充 <= 88 <= 128）
+  const tail = new Uint8Array(128)
+  tail.set(bytes.subarray(consumed), 0)
+  const defaultOut = new Uint32Array(8)
+
+  return {
+    hash(nonce: number, out = defaultOut): Uint32Array {
+      let n = nonce
+      let dLen = 0
+      if (n === 0) {
+        DIGITS[0] = 48
+        dLen = 1
+      } else {
+        while (n > 0) {
+          const q = Math.floor(n / 10)
+          DIGITS[dLen++] = 48 + (n - q * 10)
+          n = q
+        }
+      }
+
+      let pos = remLen
+      for (let i = dLen - 1; i >= 0; i--) tail[pos++] = DIGITS[i]
+      tail[pos++] = 0x80
+
+      const totalTail = pos <= 56 ? 64 : 128
+      tail.fill(0, pos, totalTail - 8)
+
+      const bitLen = (consumed + remLen + dLen) * 8
+      const hi = Math.floor(bitLen / 0x100000000)
+      const lo = bitLen >>> 0
+      tail[totalTail - 8] = hi >>> 24
+      tail[totalTail - 7] = hi >>> 16
+      tail[totalTail - 6] = hi >>> 8
+      tail[totalTail - 5] = hi
+      tail[totalTail - 4] = lo >>> 24
+      tail[totalTail - 3] = lo >>> 16
+      tail[totalTail - 2] = lo >>> 8
+      tail[totalTail - 1] = lo
+
+      out[0] = mid[0]
+      out[1] = mid[1]
+      out[2] = mid[2]
+      out[3] = mid[3]
+      out[4] = mid[4]
+      out[5] = mid[5]
+      out[6] = mid[6]
+      out[7] = mid[7]
+
+      compress(out, tail, 0)
+      if (totalTail === 128) compress(out, tail, 64)
+      return out
+    },
   }
-  return Uint32Array.from(h)
 }
 
 /** 把 8 个 32 位字转成 64 位十六进制字符串 */
 export function toHex(words: Uint32Array): string {
   let out = ''
-  for (const w of words) out += w.toString(16).padStart(8, '0')
+  for (let i = 0; i < 8; i++) out += words[i].toString(16).padStart(8, '0')
   return out
 }

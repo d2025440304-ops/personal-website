@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 /**
- * 代码面板
+ * 代码面板 + 三路快排交互演示
  * 原样展示 DataStructure_Employment 仓库里三路快排的划分循环（Sort.c 第 264–288 行，只去掉了函数体的一层缩进），
- * 用一个极简的正则做语法着色：注释、关键字、函数名三类就够了，不引入高亮库。
+ * 用极简正则做语法着色；下方附一条含重复元素的数组，可以单步或自动运行，同步高亮对应的 C 代码行。
  */
 
 const FILE = 'C_Data_Structures/7.Sort/Sort.c'
@@ -59,23 +59,227 @@ function highlight(line: string): ReactNode[] {
   return out
 }
 
+type TraceStep = {
+  arr: number[]
+  lt: number
+  i: number
+  gt: number
+  /** 当前步骤对应的源码行号（264–288） */
+  lines: number[]
+  /** 这一步刚发生交换的两个下标 */
+  swapped: [number, number] | null
+  note: string
+  done: boolean
+}
+
+const INITIAL = [4, 6, 2, 4, 7, 4, 1, 4, 3]
+const KEY = INITIAL[0]
+
+/** 按上面展示的同一段三路快排逻辑，预先生成每一步状态 */
+function buildSteps(): TraceStep[] {
+  const a = [...INITIAL]
+  let lt = 0
+  let i = 0
+  let gt = a.length - 1
+  const out: TraceStep[] = [
+    {
+      arr: [...a],
+      lt,
+      i,
+      gt,
+      lines: [],
+      swapped: null,
+      note: `key = ${KEY}，点「运行」或「单步」看三路划分`,
+      done: false,
+    },
+  ]
+
+  while (i <= gt) {
+    const val = a[i]
+    if (val < KEY) {
+      const pair: [number, number] = [i, lt]
+      ;[a[i], a[lt]] = [a[lt], a[i]]
+      lt++
+      i++
+      out.push({
+        arr: [...a],
+        lt,
+        i,
+        gt,
+        lines: [266, 269, 270, 271],
+        swapped: pair[0] === pair[1] ? null : pair,
+        note: `${val} < ${KEY}，换到左侧区间，lt 与 i 同步右移`,
+        done: false,
+      })
+    } else if (val > KEY) {
+      const pair: [number, number] = [i, gt]
+      ;[a[i], a[gt]] = [a[gt], a[i]]
+      gt--
+      out.push({
+        arr: [...a],
+        lt,
+        i,
+        gt,
+        lines: [273, 277, 278],
+        swapped: pair[0] === pair[1] ? null : pair,
+        note: `${val} > ${KEY}，换到右侧区间，gt 左移、i 留原位复查`,
+        done: false,
+      })
+    } else {
+      i++
+      out.push({
+        arr: [...a],
+        lt,
+        i,
+        gt,
+        lines: [280, 282],
+        swapped: null,
+        note: `${val} == ${KEY}，留在中间区间，i 右移`,
+        done: false,
+      })
+    }
+  }
+
+  out.push({
+    arr: [...a],
+    lt,
+    i,
+    gt,
+    lines: [287, 288],
+    swapped: null,
+    note: `划分完成：中间 ${gt - lt + 1} 个等于 ${KEY} 的元素不再递归`,
+    done: true,
+  })
+  return out
+}
+
+const STEPS = buildSteps()
+const PLAY_INTERVAL_MS = 850
+
+function zoneOf(idx: number, s: TraceStep): 'lt' | 'eq' | 'gt' | 'raw' {
+  if (idx < s.lt) return 'lt'
+  if (idx > s.gt) return 'gt'
+  if (idx < s.i) return 'eq'
+  return 'raw'
+}
+
+function pointersAt(idx: number, s: TraceStep): string[] {
+  const tags: string[] = []
+  if (idx === s.lt) tags.push('lt')
+  if (!s.done && idx === s.i) tags.push('i')
+  if (idx === s.gt) tags.push('gt')
+  return tags
+}
+
 function CodePanel() {
+  const [stepIdx, setStepIdx] = useState(0)
+  const [playing, setPlaying] = useState(false)
+
+  const current = STEPS[stepIdx]
+  const atEnd = stepIdx >= STEPS.length - 1
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      setStepIdx((prev) => {
+        if (prev >= STEPS.length - 1) {
+          setPlaying(false)
+          return prev
+        }
+        return prev + 1
+      })
+    }, PLAY_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [playing])
+
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false)
+      return
+    }
+    if (atEnd) setStepIdx(0)
+    setPlaying(true)
+  }
+
+  const nextStep = () => {
+    setPlaying(false)
+    setStepIdx((prev) => (prev >= STEPS.length - 1 ? 0 : prev + 1))
+  }
+
+  const reset = () => {
+    setPlaying(false)
+    setStepIdx(0)
+  }
+
   return (
     <figure className="frame code">
-      <figcaption className="code__file">{FILE}</figcaption>
+      <figcaption className="code__head">
+        <span className="code__file">{FILE}</span>
+        <div className="code__controls" role="group" aria-label="三路快排演示控制">
+          <button
+            type="button"
+            className={`code__btn ${playing ? 'code__btn--active' : ''}`}
+            onClick={togglePlay}
+          >
+            {playing ? '暂停' : atEnd ? '重播' : '运行'}
+          </button>
+          <button type="button" className="code__btn" onClick={nextStep}>
+            单步
+          </button>
+          <button
+            type="button"
+            className="code__btn"
+            onClick={reset}
+            disabled={stepIdx === 0 && !playing}
+          >
+            重置
+          </button>
+        </div>
+      </figcaption>
+
       <pre className="code__body">
         <code>
-          {LINES.map((line, i) => (
-            <span className="code__line" key={i}>
-              <span className="code__no" aria-hidden="true">
-                {FIRST_LINE + i}
+          {LINES.map((line, idx) => {
+            const lineNo = FIRST_LINE + idx
+            const active = current.lines.includes(lineNo)
+            return (
+              <span className={`code__line ${active ? 'code__line--active' : ''}`} key={lineNo}>
+                <span className="code__no" aria-hidden="true">
+                  {lineNo}
+                </span>
+                {highlight(line)}
+                {'\n'}
               </span>
-              {highlight(line)}
-              {'\n'}
-            </span>
-          ))}
+            )
+          })}
         </code>
       </pre>
+
+      <div className="code__viz" aria-live="polite">
+        <div className="code__cells">
+          {current.arr.map((val, idx) => {
+            const zone = zoneOf(idx, current)
+            const ptrs = pointersAt(idx, current)
+            const swapped = current.swapped?.includes(idx) ?? false
+            return (
+              <div
+                className={`code__cell code__cell--${zone} ${swapped ? 'code__cell--swap' : ''}`}
+                key={idx}
+              >
+                <span className="code__val">{val}</span>
+                <span className="code__ptrs">{ptrs.join('/')}</span>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="code__status">
+          <span className="code__note">{current.note}</span>
+          <span className="code__vars">
+            lt={current.lt} i={current.i} gt={current.gt}
+          </span>
+        </div>
+      </div>
     </figure>
   )
 }

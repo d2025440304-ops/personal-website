@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import CodePanel from './CodePanel'
@@ -7,7 +7,7 @@ import './Projects.css'
 /**
  * 项目板块 —— 三个展台
  * 每个项目单独占一段，构图各不相同，背后的环境光取自它自己的截图色调。
- * 文字写三件事：它是什么、用了什么、最难的那一处工程细节，全部来自仓库代码。
+ * 截图点击可放大检视原图；文字写三件事：它是什么、用了什么、最难的那一处工程细节。
  */
 
 type Shot = {
@@ -30,6 +30,12 @@ type Project = {
   hue: string
   /** 没有截图的项目用代码面板代替 */
   shot?: Shot
+}
+
+type LightboxItem = {
+  name: string
+  hue: string
+  shot: Shot
 }
 
 const projects: Project[] = [
@@ -74,7 +80,79 @@ const projects: Project[] = [
   },
 ]
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
 function Projects() {
+  const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
+  const stageRefs = useRef<(HTMLElement | null)[]>([])
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+
+  // 不支持 CSS 滚动驱动动画的浏览器（如部分 Safari / Firefox）：用轻量 Observer 做渐亮兜底
+  useEffect(() => {
+    if (
+      typeof CSS !== 'undefined' &&
+      CSS.supports('animation-timeline', 'view()')
+    ) {
+      return
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const els = stageRefs.current.filter((el): el is HTMLElement => el !== null)
+    if (!els.length || typeof IntersectionObserver === 'undefined') return
+
+    for (const el of els) {
+      const rect = el.getBoundingClientRect()
+      if (rect.top > window.innerHeight * 0.92) {
+        el.dataset.reveal = 'wait'
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const target = entry.target as HTMLElement
+            target.dataset.reveal = 'in'
+            observer.unobserve(target)
+          }
+        }
+      },
+      { threshold: 0.14 },
+    )
+
+    for (const el of els) {
+      if (el.dataset.reveal === 'wait') observer.observe(el)
+    }
+
+    return () => observer.disconnect()
+  }, [])
+
+  // 大图检视打开时锁滚动、聚焦关闭按钮、支持 Esc 退出，关闭后归还焦点
+  useEffect(() => {
+    if (!lightbox) return
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+    closeRef.current?.focus()
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      root.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+      triggerRef.current?.focus()
+    }
+  }, [lightbox])
+
+  const openLightbox = (p: Project, trigger: HTMLButtonElement) => {
+    if (!p.shot) return
+    triggerRef.current = trigger
+    setLightbox({ name: p.name, hue: p.hue, shot: p.shot })
+  }
+
   return (
     <section className="works" id="projects">
       <div className="container works__head">
@@ -82,25 +160,38 @@ function Projects() {
         <p className="works__lede">三个仓库，三种语言。每个都写了我在里面解决的那个难点。</p>
       </div>
 
-      {projects.map((p) => (
+      {projects.map((p, idx) => (
         <article
           className={`stage stage--${p.layout}`}
           key={p.name}
+          ref={(el) => {
+            stageRefs.current[idx] = el
+          }}
           style={{ '--hue': p.hue } as CSSProperties}
         >
           <div className="container stage__inner">
             <div className="stage__visual">
               <div className="stage__glow" aria-hidden="true" />
               {p.shot ? (
-                <img
-                  className="frame"
-                  src={p.shot.src}
-                  alt={p.shot.alt}
-                  width={p.shot.width}
-                  height={p.shot.height}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <button
+                  type="button"
+                  className="frame frame-btn"
+                  aria-label={`放大查看 ${p.name} 截图`}
+                  onClick={(e) => openLightbox(p, e.currentTarget)}
+                >
+                  <img
+                    className="frame-btn__img"
+                    src={p.shot.src}
+                    alt={p.shot.alt}
+                    width={p.shot.width}
+                    height={p.shot.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="frame-btn__hint" aria-hidden="true">
+                    放大查看
+                  </span>
+                </button>
               ) : (
                 <CodePanel />
               )}
@@ -108,6 +199,9 @@ function Projects() {
 
             <div className="stage__text">
               <div className="stage__title">
+                <p className="stage__index" aria-hidden="true">
+                  {pad2(idx + 1)} / {pad2(projects.length)}
+                </p>
                 {/* 下划线后插零宽空格，长名字窄栏里只在下划线处换行 */}
                 <h3 className="stage__name text-sheen">{p.name.replace('_', '_\u200b')}</h3>
                 <p className="stage__tech">{p.tech.join('、')}</p>
@@ -123,6 +217,39 @@ function Projects() {
           </div>
         </article>
       ))}
+
+      {lightbox && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightbox.name} 原图预览`}
+          style={{ '--hue': lightbox.hue } as CSSProperties}
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            ref={closeRef}
+            type="button"
+            className="lightbox__close"
+            onClick={() => setLightbox(null)}
+          >
+            关闭
+          </button>
+          <figure className="lightbox__figure" onClick={(e) => e.stopPropagation()}>
+            <img
+              className="lightbox__img"
+              src={lightbox.shot.src}
+              alt={lightbox.shot.alt}
+              width={lightbox.shot.width}
+              height={lightbox.shot.height}
+            />
+            <figcaption className="lightbox__cap">
+              <span className="lightbox__name">{lightbox.name}</span>
+              <span className="lightbox__alt">{lightbox.shot.alt}</span>
+            </figcaption>
+          </figure>
+        </div>
+      )}
     </section>
   )
 }

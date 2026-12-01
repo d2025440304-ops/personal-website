@@ -16,6 +16,7 @@ import {
   targetPrefix,
   visitorInput,
   type Block,
+  type GuestReceipt,
 } from './chain'
 import { blockDelay, buildWorld, type Point } from './network'
 import './Gate.css'
@@ -134,8 +135,8 @@ const closeUp = (v: Viewport, p: Point, ms: number): Cam => ({
 const anchorOf = (v: Viewport) => ({ x: v.w / 2, y: v.h * 0.42 })
 
 type Props = {
-  /** 幕布开始收起时调用：父组件在这里放开首屏动画、记下已入场 */
-  onLift: () => void
+  /** 幕布开始收起时调用：父组件在这里放开首屏动画、记下已入场与本次挖出的区块凭证 */
+  onLift: (receipt: GuestReceipt | null) => void
   /** 幕布完全收起后调用：父组件在这里卸载本组件 */
   onDone: () => void
 }
@@ -224,9 +225,19 @@ function Gate({ onLift, onDone }: Props) {
     const y = r ? r.top + r.height / 2 : h / 2
     setSeam(Math.min(h * 0.8, Math.max(h * 0.2, y)))
     setLifting(true)
-    onLift()
+    const receipt: GuestReceipt | null =
+      mine && winner !== null
+        ? {
+            index: last,
+            hash: mine.hashes[winner],
+            nonce: mine.nonces[winner],
+            miner: world.miners[winner].id,
+            bits: mine.bits,
+          }
+        : null
+    onLift(receipt)
     window.setTimeout(onDone, LIFT_MS)
-  }, [focusIdx, onLift, onDone])
+  }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {

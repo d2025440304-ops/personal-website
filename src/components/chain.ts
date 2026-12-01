@@ -25,6 +25,15 @@ export type Block = BlockInput & {
   miner?: string
 }
 
+/** 访客进站挖出 #4 后留下的轻量凭证，供主页页脚展示与回连 */
+export type GuestReceipt = {
+  index: number
+  hash: string
+  nonce: number
+  miner: string
+  bits: number
+}
+
 /** 前四块：我的仓库，按首次提交日期排列；nonce 是用同一套 sha256 离线挖出来的，满足 PREMINED_BITS */
 const HISTORY: (BlockInput & { nonce: number })[] = [
   { index: 0, date: '2025-12-16', title: 'DataStructure_Employment', nonce: 44426 },

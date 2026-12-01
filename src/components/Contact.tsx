@@ -1,15 +1,72 @@
+import { useEffect, useRef, useState } from 'react'
+import type { GuestReceipt } from './chain'
 import './Contact.css'
 
 // 年份在模块级算一次，渲染过程保持纯净
 const CURRENT_YEAR = new Date().getFullYear()
 
 const EMAIL = 'd2025440304@gmail.com'
+const SITE_REPO = 'https://github.com/d2025440304-ops/personal-website'
+
+type Props = {
+  /** 本次进站挖出的访客区块凭证；若跳过或无记录则为 null */
+  receipt: GuestReceipt | null
+  /** 重新播放开场网络与挖矿 */
+  onReplay: () => void
+}
 
 /**
  * 联系板块 + 页脚
- * 只放真实存在的两个入口：邮箱用宋体大字收尾，GitHub 跟在下面。
+ * 保留真实存在的入口：宋体大字邮箱 + 一键复制 + GitHub；
+ * 页脚附上本站源码链接，以及本次进站挖出的区块凭证与重看入口。
  */
-function Contact() {
+function Contact({ receipt, onReplay }: Props) {
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const copyEmail = async () => {
+    let ok = false
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(EMAIL)
+        ok = true
+      }
+    } catch {
+      ok = false
+    }
+
+    if (!ok) {
+      const el = document.createElement('textarea')
+      el.value = EMAIL
+      el.setAttribute('readonly', '')
+      el.style.position = 'fixed'
+      el.style.opacity = '0'
+      document.body.appendChild(el)
+      el.select()
+      try {
+        ok = document.execCommand('copy')
+      } catch {
+        ok = false
+      }
+      document.body.removeChild(el)
+    }
+
+    if (ok) {
+      setCopied(true)
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => setCopied(false), 2200)
+    }
+  }
+
+  const zeros = receipt ? (receipt.hash.match(/^0*/)?.[0] ?? '') : ''
+  const shortRest = receipt ? receipt.hash.slice(zeros.length, zeros.length + 6) : ''
+
   return (
     <footer className="chapter contact" id="contact">
       <div className="container chapter__grid">
@@ -22,24 +79,60 @@ function Contact() {
             <span className="text-sheen">{EMAIL}</span>
           </a>
 
-          <p className="contact__github">
-            GitHub：
-            <a
-              className="link"
-              href="https://github.com/d2025440304-ops"
-              target="_blank"
-              rel="noopener noreferrer"
+          <div className="contact__meta">
+            <button
+              type="button"
+              className={`contact__copy-btn ${copied ? 'contact__copy-btn--done' : ''}`}
+              onClick={copyEmail}
+              aria-live="polite"
             >
-              @d2025440304-ops
-            </a>
-          </p>
+              {copied ? '已复制邮箱' : '复制邮箱'}
+            </button>
+
+            <p className="contact__github">
+              GitHub：
+              <a
+                className="link"
+                href="https://github.com/d2025440304-ops"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                @d2025440304-ops
+              </a>
+            </p>
+          </div>
         </div>
       </div>
 
       <div className="container">
-        <p className="contact__copy">
-          © {CURRENT_YEAR} Dai。用 React 和 Vite 构建，部署在 GitHub Pages。
-        </p>
+        <div className="contact__foot">
+          <p className="contact__copy">
+            © {CURRENT_YEAR} Dai。用 React 和 Vite 构建，
+            <a className="link" href={SITE_REPO} target="_blank" rel="noopener noreferrer">
+              本站源码在 GitHub
+            </a>
+            。
+          </p>
+
+          <div className="contact__gate">
+            {receipt && (
+              <span
+                className="contact__receipt"
+                title={`block #${receipt.index}  hash ${receipt.hash}  nonce ${receipt.nonce}  miner ${receipt.miner}`}
+              >
+                <span>#{receipt.index}</span>
+                <span>
+                  <span className="contact__zeros">{zeros}</span>
+                  {shortRest}…
+                </span>
+                <span className="contact__miner">miner {receipt.miner}</span>
+              </span>
+            )}
+            <button type="button" className="contact__replay" onClick={onReplay}>
+              重看开场
+            </button>
+          </div>
+        </div>
       </div>
     </footer>
   )

@@ -1,6 +1,6 @@
 /* ============================================
    项目展厅
-   每个展台 = 一团环境光 + 一件展品（截图或代码面板）+ 一段说明。
+   每个展台 = 一团环境光 + 一件展品（可放大截图或交互代码面板）+ 一段说明。
    --hue 由组件按项目注入，光晕、投影都从它取色。
    ============================================ */
 
@@ -26,6 +26,10 @@
 
 .stage {
   padding-block: clamp(72px, 13vh, 140px);
+}
+
+.stage + .stage {
+  border-top: 1px solid var(--line);
 }
 
 .stage__inner {
@@ -63,12 +67,73 @@
     0 30px 90px -40px rgb(var(--hue) / 70%);
 }
 
+/* 截图放大按钮：复刻 .frame 外观，悬停/聚焦露出角标 */
+.frame-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  transition:
+    border-color 200ms ease,
+    box-shadow 240ms ease;
+}
+
+.frame-btn:hover,
+.frame-btn:focus-visible {
+  border-color: rgb(255 255 255 / 28%);
+}
+
+.frame-btn__img {
+  width: 100%;
+  height: auto;
+  transition: transform 320ms var(--ease);
+}
+
+.frame-btn:hover .frame-btn__img {
+  transform: scale(1.012);
+}
+
+.frame-btn__hint {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(10 13 19 / 82%);
+  backdrop-filter: blur(8px);
+  font-size: 0.8rem;
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms var(--ease);
+  pointer-events: none;
+}
+
+.frame-btn:hover .frame-btn__hint,
+.frame-btn:focus-visible .frame-btn__hint {
+  opacity: 1;
+  transform: none;
+}
+
 /* ---------- 文字 ---------- */
+
+.stage__index {
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
 
 .stage__name {
   font-size: clamp(1.8rem, 3.4vw, 2.8rem);
   line-height: 1.12;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .stage__tech {
@@ -140,34 +205,89 @@
   margin-top: 24px;
 }
 
-/* ---------- 代码面板 ---------- */
+/* ---------- 代码面板 + 三路快排演示 ---------- */
 
 .code {
   overflow: hidden;
-  background: #0b0f16;
+  background: var(--bg-deep);
+}
+
+.code__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .code__file {
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text-soft);
 }
 
+.code__controls {
+  display: flex;
+  gap: 6px;
+}
+
+.code__btn {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.code__btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgb(233 236 241 / 34%);
+  background: rgb(233 236 241 / 6%);
+}
+
+.code__btn--active {
+  color: var(--text);
+  border-color: rgb(var(--hue-ds) / 70%);
+  background: rgb(var(--hue-ds) / 14%);
+}
+
+.code__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .code__body {
-  padding: 16px 0;
+  padding: 14px 0;
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: clamp(0.72rem, 1vw, 0.85rem);
-  line-height: 1.75;
+  line-height: 1.72;
   tab-size: 2;
 }
 
 .code__line {
   display: block;
   padding-right: 18px;
+  border-left: 2px solid transparent;
   white-space: pre;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.code__line--active {
+  background: rgb(var(--hue-ds) / 12%);
+  border-left-color: rgb(var(--hue-ds));
 }
 
 .code__no {
@@ -179,12 +299,190 @@
   user-select: none;
 }
 
+.code__line--active .code__no {
+  color: rgb(var(--hue-ds));
+}
+
 .code__comment { color: #7d8696; }
 .code__keyword { color: rgb(var(--hue-ds)); }
 .code__fn      { color: var(--accent); }
 
+/* 底部数组演示条 */
+.code__viz {
+  padding: 14px 16px 15px;
+  border-top: 1px solid var(--line);
+  background: rgb(233 236 241 / 2%);
+}
+
+.code__cells {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.code__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.code__val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgb(233 236 241 / 3%);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 220ms var(--ease);
+}
+
+.code__cell--lt .code__val {
+  border-color: rgb(var(--hue-ds) / 55%);
+  background: rgb(var(--hue-ds) / 14%);
+  color: var(--text);
+}
+
+.code__cell--eq .code__val {
+  border-color: rgb(233 236 241 / 34%);
+  background: rgb(233 236 241 / 12%);
+  color: var(--text);
+}
+
+.code__cell--gt .code__val {
+  border-color: rgb(var(--hue-cc) / 55%);
+  background: rgb(var(--hue-cc) / 14%);
+  color: var(--text);
+}
+
+.code__cell--swap .code__val {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgb(var(--hue-ds) / 60%);
+}
+
+.code__ptrs {
+  min-height: 1.2em;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: rgb(var(--hue-ds));
+}
+
+.code__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+}
+
+.code__note {
+  color: var(--text-soft);
+}
+
+.code__vars {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: rgb(233 236 241 / 52%);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 截图原图预览（Lightbox） ---------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 5vw, 56px);
+  background: rgb(10 13 19 / 90%);
+  backdrop-filter: blur(16px);
+  animation: lightbox-in 220ms var(--ease) both;
+}
+
+.lightbox__close {
+  position: fixed;
+  top: clamp(14px, 2.5vh, 24px);
+  right: var(--gutter);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(14 18 26 / 84%);
+  color: var(--text);
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.lightbox__close:hover {
+  background: var(--bg-raised);
+  border-color: rgb(233 236 241 / 36%);
+}
+
+.lightbox__figure {
+  max-width: min(1280px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.lightbox__img {
+  max-width: 100%;
+  max-height: calc(100svh - 150px);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow:
+    0 40px 100px -20px rgb(0 0 0 / 85%),
+    0 24px 90px -30px rgb(var(--hue) / 45%);
+}
+
+.lightbox__cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  max-width: 56em;
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.lightbox__name {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lightbox__alt {
+  color: var(--text-soft);
+}
+
+@keyframes lightbox-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 /* ---------- 滚动时刻：展品从倾斜、昏暗到放平、点亮 ----------
-   用 CSS 滚动驱动动画实现，不支持的浏览器直接显示最终状态。 */
+   优先用 CSS 滚动驱动动画；不支持的浏览器由 JS 加 data-reveal 渐亮兜底。 */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -200,6 +498,32 @@
       animation-range: entry 0% cover 50%;
     }
   }
+}
+
+.stage[data-reveal='wait'] .stage__visual > .frame {
+  opacity: 0;
+  transform: translateY(28px) scale(0.97);
+}
+
+.stage[data-reveal='wait'] .stage__glow {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.stage[data-reveal='in'] .stage__visual > .frame {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 620ms var(--ease),
+    transform 620ms var(--ease);
+}
+
+.stage[data-reveal='in'] .stage__glow {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 720ms var(--ease),
+    transform 720ms var(--ease);
 }
 
 @keyframes frame-in {
@@ -229,5 +553,14 @@
 
   .stage--center .stage__text {
     grid-template-columns: 1fr;
+  }
+
+  .code__cells {
+    gap: 4px;
+  }
+
+  .code__val {
+    min-height: 30px;
+    font-size: 0.78rem;
   }
 }

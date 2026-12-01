@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
+import ClaudeGuiDemo from './ClaudeGuiDemo'
 import CodePanel from './CodePanel'
+import QuickTranslateDemo from './QuickTranslateDemo'
 import './Projects.css'
 
 /**
  * 项目板块 —— 三个展台
  * 每个项目单独占一段，构图各不相同，背后的环境光取自它自己的截图色调。
- * 截图点击可放大检视原图；文字写三件事：它是什么、用了什么、最难的那一处工程细节。
+ * 展品支持大幅度的滚动 3D 进场亮起、桌面端跟手 3D 倾角；
+ * 截图可点击放大看原图，也可直接切换成迷你互动演示体验核心机制。
  */
 
 type Shot = {
@@ -17,7 +20,10 @@ type Shot = {
   height: number
 }
 
+type ProjectKey = 'quicktranslate' | 'claude-gui' | 'datastructure'
+
 type Project = {
+  key: ProjectKey
   name: string
   tech: string[]
   what: string
@@ -30,6 +36,8 @@ type Project = {
   hue: string
   /** 没有截图的项目用代码面板代替 */
   shot?: Shot
+  /** 互动试玩提示语 */
+  demoHint?: string
 }
 
 type LightboxItem = {
@@ -40,6 +48,7 @@ type LightboxItem = {
 
 const projects: Project[] = [
   {
+    key: 'quicktranslate',
     name: 'QuickTranslate',
     tech: ['Swift', 'macOS', 'Swift Testing'],
     what: '按一下热键就弹出的即时翻译面板，不切应用，也不抢走当前窗口的焦点。',
@@ -47,6 +56,7 @@ const projects: Project[] = [
     link: 'https://github.com/d2025440304-ops/QuickTrans_macOS',
     layout: 'center',
     hue: 'var(--hue-qt)',
+    demoHint: '体验四端点并发竞速与 60s 冷却',
     shot: {
       src: quickTranslate,
       alt: 'QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是"快速翻译"，背景是半透明的毛玻璃',
@@ -55,6 +65,7 @@ const projects: Project[] = [
     },
   },
   {
+    key: 'claude-gui',
     name: 'Claude Code GUI',
     tech: ['TypeScript', 'Electron', 'React', 'SQLite'],
     what: '给 Claude Code 命令行工具做的 macOS 桌面界面：多窗口会话、本地持久化、流式响应，右侧直接看改动的 diff。',
@@ -62,6 +73,7 @@ const projects: Project[] = [
     link: 'https://github.com/d2025440304-ops/Claude-code-GUI',
     layout: 'split',
     hue: 'var(--hue-cc)',
+    demoHint: '体验流式落盘与崩溃断点续写',
     shot: {
       src: claudeCodeGui,
       alt: 'Claude Code GUI 的主窗口：左侧是按项目分组的会话列表，中间是对话区，右侧面板显示代码改动的 diff',
@@ -70,6 +82,7 @@ const projects: Project[] = [
     },
   },
   {
+    key: 'datastructure',
     name: 'DataStructure_Employment',
     tech: ['C', 'CMake'],
     what: '从顺序表一路手写到堆、二叉树和排序，每个结构配一个自己的测试驱动。',
@@ -82,8 +95,184 @@ const projects: Project[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
+type TiltState = {
+  rx: number
+  ry: number
+  tx: number
+  ty: number
+  gx: number
+  gy: number
+  active: boolean
+  raf: number
+}
+
+function StageVisual({
+  project,
+  demoActive,
+  onOpenLightbox,
+  onToggleDemo,
+}: {
+  project: Project
+  demoActive: boolean
+  onOpenLightbox: (trigger: HTMLButtonElement) => void
+  onToggleDemo: () => void
+}) {
+  const [mountedDemo, setMountedDemo] = useState(false)
+  const tiltRef = useRef<HTMLDivElement>(null)
+  const stateRef = useRef<TiltState>({
+    rx: 0,
+    ry: 0,
+    tx: 0,
+    ty: 0,
+    gx: 50,
+    gy: 35,
+    active: false,
+    raf: 0,
+  })
+
+  if (demoActive && !mountedDemo) {
+    setMountedDemo(true)
+  }
+
+  useEffect(() => {
+    const st = stateRef.current
+    return () => cancelAnimationFrame(st.raf)
+  }, [])
+
+  const scheduleTilt = () => {
+    const st = stateRef.current
+    if (st.raf) return
+    const tick = () => {
+      st.raf = 0
+      const el = tiltRef.current
+      if (!el) return
+      st.rx += (st.tx - st.rx) * 0.16
+      st.ry += (st.ty - st.ry) * 0.16
+      el.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`)
+      el.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`)
+      el.style.setProperty('--gx', `${st.gx.toFixed(1)}%`)
+      el.style.setProperty('--gy', `${st.gy.toFixed(1)}%`)
+
+      if (Math.abs(st.tx - st.rx) > 0.03 || Math.abs(st.ty - st.ry) > 0.03) {
+        st.raf = requestAnimationFrame(tick)
+      }
+    }
+    st.raf = requestAnimationFrame(tick)
+  }
+
+  // 切换到互动面板时把倾角归零，避免输入或点击时面板晃动
+  useEffect(() => {
+    if (!demoActive) return
+    const st = stateRef.current
+    st.tx = 0
+    st.ty = 0
+    st.active = false
+    tiltRef.current?.classList.remove('stage__tilt--active')
+    scheduleTilt()
+  }, [demoActive])
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (demoActive || e.pointerType !== 'mouse') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = tiltRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    const nx = (e.clientX - r.left) / r.width
+    const ny = (e.clientY - r.top) / r.height
+    const st = stateRef.current
+    st.tx = (0.5 - ny) * 8.5
+    st.ty = (nx - 0.5) * 10
+    st.gx = nx * 100
+    st.gy = ny * 100
+    if (!st.active) {
+      st.active = true
+      el.classList.add('stage__tilt--active')
+    }
+    scheduleTilt()
+  }
+
+  const onPointerLeave = () => {
+    const st = stateRef.current
+    st.tx = 0
+    st.ty = 0
+    st.active = false
+    tiltRef.current?.classList.remove('stage__tilt--active')
+    scheduleTilt()
+  }
+
+  return (
+    <div className="stage__visual">
+      <div className="stage__glow" aria-hidden="true" />
+      <div className="stage__motion">
+        <div
+          ref={tiltRef}
+          className={`stage__tilt ${demoActive ? 'stage__tilt--flat' : ''}`}
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+        >
+          {project.shot ? (
+            <>
+              <div hidden={demoActive}>
+                <button
+                  type="button"
+                  className="frame frame-btn"
+                  aria-label={`放大查看 ${project.name} 截图`}
+                  onClick={(e) => onOpenLightbox(e.currentTarget)}
+                >
+                  <img
+                    className="frame-btn__img"
+                    src={project.shot.src}
+                    alt={project.shot.alt}
+                    width={project.shot.width}
+                    height={project.shot.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="frame-btn__hint" aria-hidden="true">
+                    放大查看
+                  </span>
+                </button>
+              </div>
+
+              {mountedDemo && (
+                <div hidden={!demoActive}>
+                  {project.key === 'quicktranslate' ? (
+                    <QuickTranslateDemo />
+                  ) : (
+                    <ClaudeGuiDemo />
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <CodePanel />
+          )}
+        </div>
+      </div>
+
+      {project.shot && (
+        <div className="stage__bar">
+          <button
+            type="button"
+            className={`stage__toggle ${demoActive ? 'stage__toggle--active' : ''}`}
+            aria-pressed={demoActive}
+            onClick={onToggleDemo}
+          >
+            {demoActive ? '返回截图' : '在线试玩'}
+          </button>
+          <span className="stage__bar-note">
+            {demoActive ? '可直接在面板里操作体验' : project.demoHint}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Projects() {
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
+  const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
   const stageRefs = useRef<(HTMLElement | null)[]>([])
   const closeRef = useRef<HTMLButtonElement>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -153,49 +342,33 @@ function Projects() {
     setLightbox({ name: p.name, hue: p.hue, shot: p.shot })
   }
 
+  const toggleDemo = (key: ProjectKey) => {
+    setDemoOpen((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
   return (
     <section className="works" id="projects">
       <div className="container works__head">
         <h2 className="works__title text-sheen">项目</h2>
-        <p className="works__lede">三个仓库，三种语言。每个都写了我在里面解决的那个难点。</p>
+        <p className="works__lede">三个仓库，三种语言。每个都写了我在里面解决的那个难点，也能直接点开试玩。</p>
       </div>
 
       {projects.map((p, idx) => (
         <article
           className={`stage stage--${p.layout}`}
-          key={p.name}
+          key={p.key}
           ref={(el) => {
             stageRefs.current[idx] = el
           }}
           style={{ '--hue': p.hue } as CSSProperties}
         >
           <div className="container stage__inner">
-            <div className="stage__visual">
-              <div className="stage__glow" aria-hidden="true" />
-              {p.shot ? (
-                <button
-                  type="button"
-                  className="frame frame-btn"
-                  aria-label={`放大查看 ${p.name} 截图`}
-                  onClick={(e) => openLightbox(p, e.currentTarget)}
-                >
-                  <img
-                    className="frame-btn__img"
-                    src={p.shot.src}
-                    alt={p.shot.alt}
-                    width={p.shot.width}
-                    height={p.shot.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className="frame-btn__hint" aria-hidden="true">
-                    放大查看
-                  </span>
-                </button>
-              ) : (
-                <CodePanel />
-              )}
-            </div>
+            <StageVisual
+              project={p}
+              demoActive={Boolean(demoOpen[p.key])}
+              onOpenLightbox={(trigger) => openLightbox(p, trigger)}
+              onToggleDemo={() => toggleDemo(p.key)}
+            />
 
             <div className="stage__text">
               <div className="stage__title">

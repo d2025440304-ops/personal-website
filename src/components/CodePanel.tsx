@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
  * 代码面板 + 三路快排交互演示
  * 原样展示 DataStructure_Employment 仓库里三路快排的划分循环（Sort.c 第 264–288 行，只去掉了函数体的一层缩进），
- * 用极简正则做语法着色；下方附一条含重复元素的数组，可以单步或自动运行，同步高亮对应的 C 代码行。
+ * 用极简正则做语法着色；下方附一条含重复元素的数组，可以运行、单步或随机生成新数组，同步高亮对应的 C 代码行。
  */
 
 const FILE = 'C_Data_Structures/7.Sort/Sort.c'
@@ -72,12 +72,30 @@ type TraceStep = {
   done: boolean
 }
 
-const INITIAL = [4, 6, 2, 4, 7, 4, 1, 4, 3]
-const KEY = INITIAL[0]
+const DEFAULT_ARRAY = [4, 6, 2, 4, 7, 4, 1, 4, 3]
+
+/** 生成含 3~4 个与 key 相等重复元素的 9 位随机数组 */
+function makeRandomArray(): number[] {
+  const key = 3 + Math.floor(Math.random() * 4) // 3..6
+  const dupCount = 2 + Math.floor(Math.random() * 2) // 再放 2~3 个等于 key 的元素（加上首元素共 3~4 个）
+  const rest: number[] = []
+  for (let k = 0; k < dupCount; k++) rest.push(key)
+  while (rest.length < 8) {
+    const v = 1 + Math.floor(Math.random() * 9)
+    if (v !== key) rest.push(v)
+  }
+  // Fisher-Yates 洗牌
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j], rest[i]]
+  }
+  return [key, ...rest]
+}
 
 /** 按上面展示的同一段三路快排逻辑，预先生成每一步状态 */
-function buildSteps(): TraceStep[] {
-  const a = [...INITIAL]
+function buildSteps(initial: number[]): TraceStep[] {
+  const a = [...initial]
+  const key = a[0]
   let lt = 0
   let i = 0
   let gt = a.length - 1
@@ -89,14 +107,14 @@ function buildSteps(): TraceStep[] {
       gt,
       lines: [],
       swapped: null,
-      note: `key = ${KEY}，点「运行」或「单步」看三路划分`,
+      note: `key = ${key}，点「运行」或「单步」看三路划分`,
       done: false,
     },
   ]
 
   while (i <= gt) {
     const val = a[i]
-    if (val < KEY) {
+    if (val < key) {
       const pair: [number, number] = [i, lt]
       ;[a[i], a[lt]] = [a[lt], a[i]]
       lt++
@@ -108,10 +126,10 @@ function buildSteps(): TraceStep[] {
         gt,
         lines: [266, 269, 270, 271],
         swapped: pair[0] === pair[1] ? null : pair,
-        note: `${val} < ${KEY}，换到左侧区间，lt 与 i 同步右移`,
+        note: `${val} < ${key}，换到左侧区间，lt 与 i 同步右移`,
         done: false,
       })
-    } else if (val > KEY) {
+    } else if (val > key) {
       const pair: [number, number] = [i, gt]
       ;[a[i], a[gt]] = [a[gt], a[i]]
       gt--
@@ -122,7 +140,7 @@ function buildSteps(): TraceStep[] {
         gt,
         lines: [273, 277, 278],
         swapped: pair[0] === pair[1] ? null : pair,
-        note: `${val} > ${KEY}，换到右侧区间，gt 左移、i 留原位复查`,
+        note: `${val} > ${key}，换到右侧区间，gt 左移、i 留原位复查`,
         done: false,
       })
     } else {
@@ -134,7 +152,7 @@ function buildSteps(): TraceStep[] {
         gt,
         lines: [280, 282],
         swapped: null,
-        note: `${val} == ${KEY}，留在中间区间，i 右移`,
+        note: `${val} == ${key}，留在中间区间，i 右移`,
         done: false,
       })
     }
@@ -147,13 +165,12 @@ function buildSteps(): TraceStep[] {
     gt,
     lines: [287, 288],
     swapped: null,
-    note: `划分完成：中间 ${gt - lt + 1} 个等于 ${KEY} 的元素不再递归`,
+    note: `划分完成：中间 ${gt - lt + 1} 个等于 ${key} 的元素不再递归`,
     done: true,
   })
   return out
 }
 
-const STEPS = buildSteps()
 const PLAY_INTERVAL_MS = 850
 
 function zoneOf(idx: number, s: TraceStep): 'lt' | 'eq' | 'gt' | 'raw' {
@@ -172,17 +189,19 @@ function pointersAt(idx: number, s: TraceStep): string[] {
 }
 
 function CodePanel() {
+  const [seedArr, setSeedArr] = useState<number[]>(DEFAULT_ARRAY)
+  const steps = useMemo(() => buildSteps(seedArr), [seedArr])
   const [stepIdx, setStepIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
 
-  const current = STEPS[stepIdx]
-  const atEnd = stepIdx >= STEPS.length - 1
+  const current = steps[stepIdx] ?? steps[0]
+  const atEnd = stepIdx >= steps.length - 1
 
   useEffect(() => {
     if (!playing) return
     const timer = window.setInterval(() => {
       setStepIdx((prev) => {
-        if (prev >= STEPS.length - 1) {
+        if (prev >= steps.length - 1) {
           setPlaying(false)
           return prev
         }
@@ -190,7 +209,7 @@ function CodePanel() {
       })
     }, PLAY_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [playing])
+  }, [playing, steps.length])
 
   const togglePlay = () => {
     if (playing) {
@@ -203,11 +222,17 @@ function CodePanel() {
 
   const nextStep = () => {
     setPlaying(false)
-    setStepIdx((prev) => (prev >= STEPS.length - 1 ? 0 : prev + 1))
+    setStepIdx((prev) => (prev >= steps.length - 1 ? 0 : prev + 1))
   }
 
   const reset = () => {
     setPlaying(false)
+    setStepIdx(0)
+  }
+
+  const randomize = () => {
+    setPlaying(false)
+    setSeedArr(makeRandomArray())
     setStepIdx(0)
   }
 
@@ -225,6 +250,9 @@ function CodePanel() {
           </button>
           <button type="button" className="code__btn" onClick={nextStep}>
             单步
+          </button>
+          <button type="button" className="code__btn" onClick={randomize}>
+            随机数组
           </button>
           <button
             type="button"

@@ -71,6 +71,43 @@
   will-change: transform, opacity;
 }
 
+.stage__tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 35%;
+  position: relative;
+  border-radius: 14px;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* 桌面端悬停在产品截图上时的玻璃表面扫光 */
+.stage__tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--gx) var(--gy),
+    rgb(255 255 255 / 12%),
+    rgb(var(--hue) / 8%) 42%,
+    transparent 70%
+  );
+  transition: opacity 260ms ease;
+}
+
+.stage__tilt--active::after {
+  opacity: 1;
+}
+
+.stage__tilt--flat::after {
+  opacity: 0;
+}
+
 /* 展品外框：细描边 + 顶部高光 + 两层投影（一层黑、一层带项目色） */
 .frame {
   width: 100%;
@@ -1034,6 +1071,12 @@
       animation-timeline: view();
       animation-range: entry 0% cover 58%;
     }
+
+    .stage:not(.stage--code) .stage__text {
+      animation: text-in linear both;
+      animation-timeline: view();
+      animation-range: entry 4% cover 44%;
+    }
   }
 }
 
@@ -1053,6 +1096,11 @@
   transform: scale(0.45) translateY(48px);
 }
 
+.stage:not(.stage--code)[data-reveal='wait'] .stage__text {
+  opacity: 0.15;
+  transform: translateY(42px);
+}
+
 .stage[data-reveal='in'] .stage__motion {
   opacity: 1;
   transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
@@ -1069,6 +1117,14 @@
   transition:
     opacity 920ms var(--ease),
     transform 920ms var(--ease);
+}
+
+.stage:not(.stage--code)[data-reveal='in'] .stage__text {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 760ms var(--ease) 80ms,
+    transform 760ms var(--ease) 80ms;
 }
 
 @keyframes frame-in {
@@ -1098,6 +1154,11 @@
 @keyframes glow-in {
   from { opacity: 0; transform: scale(0.45) translateY(48px); }
   to   { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes text-in {
+  from { opacity: 0.15; transform: translateY(42px); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* ---------- 窄屏：全部单栏，文字在展品下方 ---------- */

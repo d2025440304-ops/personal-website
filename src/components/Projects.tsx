@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -95,6 +95,17 @@ const projects: Project[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
+type TiltState = {
+  rx: number
+  ry: number
+  tx: number
+  ty: number
+  gx: number
+  gy: number
+  active: boolean
+  raf: number
+}
+
 function StageVisual({
   project,
   demoActive,
@@ -107,52 +118,138 @@ function StageVisual({
   onToggleDemo: () => void
 }) {
   const [mountedDemo, setMountedDemo] = useState(false)
+  const tiltRef = useRef<HTMLDivElement>(null)
+  const stateRef = useRef<TiltState>({
+    rx: 0,
+    ry: 0,
+    tx: 0,
+    ty: 0,
+    gx: 50,
+    gy: 35,
+    active: false,
+    raf: 0,
+  })
+  const flat = demoActive || !project.shot
 
   if (demoActive && !mountedDemo) {
     setMountedDemo(true)
+  }
+
+  useEffect(() => {
+    const st = stateRef.current
+    return () => cancelAnimationFrame(st.raf)
+  }, [])
+
+  const scheduleTilt = () => {
+    const st = stateRef.current
+    if (st.raf) return
+    const tick = () => {
+      st.raf = 0
+      const el = tiltRef.current
+      if (!el) return
+      st.rx += (st.tx - st.rx) * 0.16
+      st.ry += (st.ty - st.ry) * 0.16
+      el.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`)
+      el.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`)
+      el.style.setProperty('--gx', `${st.gx.toFixed(1)}%`)
+      el.style.setProperty('--gy', `${st.gy.toFixed(1)}%`)
+
+      if (Math.abs(st.tx - st.rx) > 0.03 || Math.abs(st.ty - st.ry) > 0.03) {
+        st.raf = requestAnimationFrame(tick)
+      }
+    }
+    st.raf = requestAnimationFrame(tick)
+  }
+
+  // 代码面板或切换到互动面板时把倾角归零，避免操作时面板晃动
+  useEffect(() => {
+    if (!flat) return
+    const st = stateRef.current
+    st.tx = 0
+    st.ty = 0
+    st.active = false
+    tiltRef.current?.classList.remove('stage__tilt--active')
+    scheduleTilt()
+  }, [flat])
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (flat || e.pointerType !== 'mouse') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = tiltRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    const nx = (e.clientX - r.left) / r.width
+    const ny = (e.clientY - r.top) / r.height
+    const st = stateRef.current
+    st.tx = (0.5 - ny) * 8.5
+    st.ty = (nx - 0.5) * 10
+    st.gx = nx * 100
+    st.gy = ny * 100
+    if (!st.active) {
+      st.active = true
+      el.classList.add('stage__tilt--active')
+    }
+    scheduleTilt()
+  }
+
+  const onPointerLeave = () => {
+    const st = stateRef.current
+    st.tx = 0
+    st.ty = 0
+    st.active = false
+    tiltRef.current?.classList.remove('stage__tilt--active')
+    scheduleTilt()
   }
 
   return (
     <div className="stage__visual">
       <div className="stage__glow" aria-hidden="true" />
       <div className="stage__motion">
-        {project.shot ? (
-          <>
-            <div hidden={demoActive}>
-              <button
-                type="button"
-                className="frame frame-btn"
-                aria-label={`放大查看 ${project.name} 截图`}
-                onClick={(e) => onOpenLightbox(e.currentTarget)}
-              >
-                <img
-                  className="frame-btn__img"
-                  src={project.shot.src}
-                  alt={project.shot.alt}
-                  width={project.shot.width}
-                  height={project.shot.height}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="frame-btn__hint" aria-hidden="true">
-                  放大查看
-                </span>
-              </button>
-            </div>
-
-            {mountedDemo && (
-              <div hidden={!demoActive}>
-                {project.key === 'quicktranslate' ? (
-                  <QuickTranslateDemo />
-                ) : (
-                  <ClaudeGuiDemo />
-                )}
+        <div
+          ref={tiltRef}
+          className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+        >
+          {project.shot ? (
+            <>
+              <div hidden={demoActive}>
+                <button
+                  type="button"
+                  className="frame frame-btn"
+                  aria-label={`放大查看 ${project.name} 截图`}
+                  onClick={(e) => onOpenLightbox(e.currentTarget)}
+                >
+                  <img
+                    className="frame-btn__img"
+                    src={project.shot.src}
+                    alt={project.shot.alt}
+                    width={project.shot.width}
+                    height={project.shot.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="frame-btn__hint" aria-hidden="true">
+                    放大查看
+                  </span>
+                </button>
               </div>
-            )}
-          </>
-        ) : (
-          <CodePanel />
-        )}
+
+              {mountedDemo && (
+                <div hidden={!demoActive}>
+                  {project.key === 'quicktranslate' ? (
+                    <QuickTranslateDemo />
+                  ) : (
+                    <ClaudeGuiDemo />
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <CodePanel />
+          )}
+        </div>
       </div>
 
       {project.shot && (

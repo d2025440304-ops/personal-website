@@ -4,7 +4,7 @@
  *   - 四个历史区块随机游走着散开，按 prev 关系连成一条不自交的折线
  *   - 几个矿工散在别处，各自托着一张候选区块 #4，挖矿时同时竞争
  *   - 几十个 P2P 节点从四面八方飞入，彼此连线，区块和矿工也接入附近的节点
- * 每次进站换一个随机种子，所以每次的版面都不一样。
+ * 每次进站换一个随机种子，并根据横屏/竖屏自动切换散布比例。
  */
 
 export type Point = { x: number; y: number }
@@ -52,10 +52,65 @@ export const MINER_COUNT = 4
 
 /** 卡片在世界里的大致半宽、半高 */
 const CARD_HALF = { w: 150, h: 105 }
-/** 两张卡片中心至少隔开这么远（横向或纵向满足其一即可），卡片之间留出空隙 */
-const GAP = { w: CARD_HALF.w * 2 + 70, h: CARD_HALF.h * 2 + 60 }
-/** 卡片中心可以落的范围（重新居中之前） */
-const BOUND = { w: 980, h: 500 }
+
+type LayoutProfile = {
+  bound: { w: number; h: number }
+  gap: { w: number; h: number }
+  stepMin: number
+  stepSpan: number
+  minerMin: number
+  minerMax: number
+  peerCount: number
+  fallback: { blocks: Point[]; miners: Point[] }
+}
+
+const LANDSCAPE: LayoutProfile = {
+  bound: { w: 980, h: 500 },
+  gap: { w: CARD_HALF.w * 2 + 70, h: CARD_HALF.h * 2 + 60 },
+  stepMin: 400,
+  stepSpan: 280,
+  minerMin: 380,
+  minerMax: 1150,
+  peerCount: 64,
+  fallback: {
+    blocks: [
+      { x: -720, y: 260 },
+      { x: -380, y: -230 },
+      { x: 60, y: 120 },
+      { x: 330, y: -300 },
+    ],
+    miners: [
+      { x: 780, y: -40 },
+      { x: 480, y: 330 },
+      { x: -820, y: -300 },
+      { x: -60, y: -470 },
+    ],
+  },
+}
+
+const PORTRAIT: LayoutProfile = {
+  bound: { w: 460, h: 720 },
+  gap: { w: CARD_HALF.w * 2 + 40, h: CARD_HALF.h * 2 + 36 },
+  stepMin: 320,
+  stepSpan: 240,
+  minerMin: 320,
+  minerMax: 980,
+  peerCount: 44,
+  fallback: {
+    blocks: [
+      { x: -260, y: -620 },
+      { x: 220, y: -470 },
+      { x: -240, y: -160 },
+      { x: 180, y: 80 },
+    ],
+    miners: [
+      { x: -260, y: 260 },
+      { x: 260, y: 420 },
+      { x: -160, y: 600 },
+      { x: 320, y: -190 },
+    ],
+  },
+}
 
 /** mulberry32：极小的种子伪随机数，返回 [0, 1) */
 function mulberry32(seed: number) {
@@ -70,9 +125,6 @@ function mulberry32(seed: number) {
 
 const dist2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 
-/** 两张卡片是否挤在一起 */
-const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < GAP.w && Math.abs(a.y - b.y) < GAP.h
-
 /** 线段 p1p2 与 p3p4 是否真正相交（只碰到端点不算） */
 function crosses(p1: Point, p2: Point, p3: Point, p4: Point): boolean {
   const side = (a: Point, b: Point, c: Point) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
@@ -83,17 +135,19 @@ function crosses(p1: Point, p2: Point, p3: Point, p4: Point): boolean {
 export const blockDelay = (i: number) => 0.45 + i * 0.32
 
 /** 摆一次卡片：历史区块随机游走，矿工随机撒在空处；摆不下返回 null，由调用方重来 */
-function placeCards(rand: () => number): { blocks: Point[]; miners: Point[] } | null {
-  const inBounds = (p: Point) => Math.abs(p.x) <= BOUND.w && Math.abs(p.y) <= BOUND.h
-  const anywhere = () => ({ x: (rand() * 2 - 1) * BOUND.w, y: (rand() * 2 - 1) * BOUND.h })
+function placeCards(rand: () => number, profile: LayoutProfile): { blocks: Point[]; miners: Point[] } | null {
+  const { bound, gap, stepMin, stepSpan, minerMin, minerMax } = profile
+  const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < gap.w && Math.abs(a.y - b.y) < gap.h
+  const inBounds = (p: Point) => Math.abs(p.x) <= bound.w && Math.abs(p.y) <= bound.h
+  const anywhere = () => ({ x: (rand() * 2 - 1) * bound.w, y: (rand() * 2 - 1) * bound.h })
 
   const blocks: Point[] = [anywhere()]
   for (let i = 1; i < 4; i++) {
     const prev = blocks[i - 1]
     let placed = false
-    for (let t = 0; t < 120 && !placed; t++) {
+    for (let t = 0; t < 140 && !placed; t++) {
       const angle = rand() * Math.PI * 2
-      const d = 400 + rand() * 280
+      const d = stepMin + rand() * stepSpan
       const p = { x: prev.x + Math.cos(angle) * d, y: prev.y + Math.sin(angle) * d }
       if (!inBounds(p) || blocks.some((b) => overlaps(b, p))) continue
       // 新的一段不能和更早的段相交（紧挨着的上一段共享端点，不用查）
@@ -107,40 +161,28 @@ function placeCards(rand: () => number): { blocks: Point[]; miners: Point[] } | 
   // 矿工：离链尾不远不近，胜出后接上去的那一段也不和已有的链相交
   const tail = blocks[3]
   const miners: Point[] = []
-  for (let t = 0; t < 600 && miners.length < MINER_COUNT; t++) {
+  for (let t = 0; t < 700 && miners.length < MINER_COUNT; t++) {
     const p = anywhere()
     if ([...blocks, ...miners].some((b) => overlaps(b, p))) continue
     const d = Math.sqrt(dist2(p, tail))
-    if (d < 380 || d > 1150) continue
+    if (d < minerMin || d > minerMax) continue
     if (blocks.slice(0, -2).some((b, j) => crosses(b, blocks[j + 1], tail, p))) continue
     miners.push(p)
   }
   return miners.length === MINER_COUNT ? { blocks, miners } : null
 }
 
-/** 万一随机摆了很多次都摆不下，用这套手摆的散布兜底 */
-const FALLBACK = {
-  blocks: [
-    { x: -720, y: 260 },
-    { x: -380, y: -230 },
-    { x: 60, y: 120 },
-    { x: 330, y: -300 },
-  ],
-  miners: [
-    { x: 780, y: -40 },
-    { x: 480, y: 330 },
-    { x: -820, y: -300 },
-    { x: -60, y: -470 },
-  ],
-}
-
 /** 生成一张新的网络：卡片位置、矿工、P2P 节点和连线 */
-export function buildWorld(seed = (Math.random() * 2 ** 32) >>> 0, peerCount = 64): World {
+export function buildWorld(
+  portrait = false,
+  seed = (Math.random() * 2 ** 32) >>> 0,
+): World {
+  const profile = portrait ? PORTRAIT : LANDSCAPE
   const rand = mulberry32(seed)
 
-  let cards = placeCards(rand)
-  for (let tries = 0; !cards && tries < 60; tries++) cards = placeCards(rand)
-  cards ??= FALLBACK
+  let cards = placeCards(rand, profile)
+  for (let tries = 0; !cards && tries < 80; tries++) cards = placeCards(rand, profile)
+  cards ??= profile.fallback
 
   // 把整组卡片挪到原点中心，算出外框
   const all = [...cards.blocks, ...cards.miners]
@@ -176,7 +218,7 @@ export function buildWorld(seed = (Math.random() * 2 ** 32) >>> 0, peerCount = 6
   const cardsNow: Point[] = [...blocks, ...miners]
   const peers: Peer[] = []
   let guard = 0
-  while (peers.length < peerCount && guard++ < peerCount * 40) {
+  while (peers.length < profile.peerCount && guard++ < profile.peerCount * 40) {
     const x = (rand() * 2 - 1) * spread.w
     const y = (rand() * 2 - 1) * spread.h
     const nearCard = cardsNow.some((b) => Math.abs(b.x - x) < CARD_HALF.w + 40 && Math.abs(b.y - y) < CARD_HALF.h + 30)

@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
+  padding-top: env(safe-area-inset-top);
   border-bottom: 1px solid transparent;
   transition:
     background-color 240ms ease,
@@ -73,6 +74,11 @@
 
 @media (max-width: 560px) {
   .nav__inner {
-    height: 58px;
+    height: 56px;
+  }
+
+  .nav__links {
+    gap: 10px;
+    font-size: 0.9rem;
   }
 }

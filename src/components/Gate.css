@@ -315,7 +315,7 @@
 
 .gate__meta {
   position: absolute;
-  top: clamp(52px, 8vh, 76px);
+  top: calc(clamp(52px, 8vh, 76px) + env(safe-area-inset-top));
   left: 0;
   right: 0;
   pointer-events: none;
@@ -347,7 +347,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: clamp(18px, 4vh, 40px);
+  bottom: calc(clamp(18px, 4vh, 40px) + env(safe-area-inset-bottom));
   cursor: auto;
 }
 
@@ -355,7 +355,7 @@
 .gate__hud::before {
   content: '';
   position: absolute;
-  inset: -160px -50vw calc(-1 * clamp(18px, 4vh, 40px));
+  inset: -140px -50vw calc(-1 * (clamp(18px, 4vh, 40px) + env(safe-area-inset-bottom)));
   z-index: -1;
   background: linear-gradient(transparent, rgb(10 13 19 / 88%) 35%, rgb(10 13 19 / 97%) 60%);
   pointer-events: none;
@@ -537,7 +537,7 @@
 
 .gate__skip {
   position: absolute;
-  top: 10px;
+  top: calc(10px + env(safe-area-inset-top));
   right: var(--gutter);
   min-height: 44px;
   padding: 0 4px;
@@ -640,16 +640,121 @@
   100% { opacity: 0; transform: scaleX(1); }
 }
 
-/* ---------- 窄屏 ---------- */
+/* ---------- 窄屏（手机端） ---------- */
 
 @media (max-width: 720px) {
+  .gate__meta {
+    top: calc(14px + env(safe-area-inset-top));
+    padding-right: 92px;
+  }
+
+  .gate__line {
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+
+  .gate__hud {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .gate__hud::before {
+    inset: -84px -50vw calc(-1 * (14px + env(safe-area-inset-bottom)));
+  }
+
   .inspect {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .inspect__main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+
+  .inspect__title {
+    margin-top: 0;
+    font-size: 1.15rem;
+    order: -1;
+  }
+
+  .inspect__label {
+    font-size: 0.74rem;
+  }
+
+  .inspect--mining .inspect__main {
+    align-items: baseline;
+  }
+
+  .inspect--mining .inspect__label {
+    order: 0;
+  }
+
+  .inspect__nonce {
+    font-size: clamp(1.55rem, 7.2vw, 2.2rem);
+    line-height: 1;
+  }
+
+  .inspect__meta {
+    gap: 2px;
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .inspect__meta > div {
+    grid-template-columns: 3.8em minmax(0, 1fr);
+  }
+
+  /* 手机端卡片本身已展示 prev，底部面板省掉重复行并单行截断长哈希，避免压住卡片 */
+  .inspect__prev {
+    display: none !important;
+  }
+
+  .inspect__meta dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: normal;
+  }
+
+  .race {
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
+  .race li {
+    grid-template-columns: 3.2em 5.2em minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .gate__bar {
+    gap: 10px 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .gate__index {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .gate__chip {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0;
+    font-size: 0.8rem;
+  }
+
+  .gate__enter {
+    width: 100%;
+    min-height: 46px;
   }
 
   .gate__hint {
-    margin-left: 0;
-    flex-basis: 100%;
-    order: 3;
+    display: none;
   }
 }

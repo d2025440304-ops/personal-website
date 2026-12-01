@@ -39,3 +39,14 @@
   font-size: 1rem;
   line-height: 1.7;
 }
+
+@media (max-width: 720px) {
+  .about__facts {
+    grid-template-columns: 1fr;
+    margin-top: 32px;
+  }
+
+  .about__facts > div {
+    padding: 18px;
+  }
+}

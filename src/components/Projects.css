@@ -119,6 +119,16 @@
   transform: none;
 }
 
+/* 触屏没有悬停态，常显轻提示让访客知道点图可放大 */
+@media (hover: none), (pointer: coarse) {
+  .frame-btn__hint {
+    opacity: 0.88;
+    transform: none;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+}
+
 /* ---------- 文字 ---------- */
 
 .stage__index {
@@ -414,7 +424,7 @@
 
 .lightbox__close {
   position: fixed;
-  top: clamp(14px, 2.5vh, 24px);
+  top: calc(clamp(14px, 2.5vh, 24px) + env(safe-area-inset-top));
   right: var(--gutter);
   min-width: 44px;
   min-height: 44px;
@@ -562,5 +572,64 @@
   .code__val {
     min-height: 30px;
     font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .works__head {
+    margin-bottom: 12px;
+  }
+
+  .stage {
+    padding-block: clamp(44px, 7vh, 64px);
+  }
+
+  .stage__inner {
+    gap: 28px;
+  }
+
+  .stage--split .stage__body,
+  .stage--code .stage__body {
+    margin-top: 16px;
+  }
+
+  .stage__name {
+    font-size: clamp(1.65rem, 7vw, 2.2rem);
+  }
+
+  .stage__detail {
+    margin-top: 14px;
+    font-size: 1.12rem;
+    line-height: 1.65;
+  }
+
+  .code__head {
+    padding: 10px 12px;
+  }
+
+  .code__btn {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+
+  .code__no {
+    width: 2.8em;
+    padding-right: 0.8em;
+  }
+
+  .code__viz {
+    padding: 12px 10px 14px;
+  }
+
+  .code__ptrs {
+    font-size: 0.64rem;
+  }
+
+  .lightbox {
+    padding: calc(64px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .lightbox__cap {
+    font-size: 0.82rem;
   }
 }

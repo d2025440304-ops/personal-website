@@ -116,23 +116,42 @@ type Viewport = { w: number; h: number }
 
 const readViewport = (): Viewport => ({ w: window.innerWidth, h: window.innerHeight })
 
-/** 总览镜头：把所有卡片装进顶部元信息和底部面板之间的视窗里 */
-const overview = (v: Viewport, half: { w: number; h: number }, ms: number, zoom = 1): Cam => ({
-  x: 0,
-  y: 0,
-  s: Math.min(v.w / (half.w * 2 + 160), (v.h * 0.54) / (half.h * 2 + 60)) * zoom,
-  ms,
+const isCompact = (v: Viewport) => v.w <= 720
+
+/** 镜头在屏幕上的锚点：移动端偏上避开底部面板，桌面端居中略偏上 */
+const anchorOf = (v: Viewport) => ({
+  x: v.w / 2,
+  y: isCompact(v) ? v.h * 0.36 : v.h * 0.42,
 })
+
+/** 总览镜头：把所有卡片装进顶部元信息和底部面板之间的视窗里 */
+const overview = (v: Viewport, half: { w: number; h: number }, ms: number, zoom = 1): Cam => {
+  if (isCompact(v)) {
+    const availW = Math.max(240, v.w - 32)
+    const availH = Math.max(220, v.h - 320)
+    return {
+      x: 0,
+      y: 0,
+      s: Math.min(availW / (half.w * 2 + 40), availH / (half.h * 2 + 40)) * zoom,
+      ms,
+    }
+  }
+  return {
+    x: 0,
+    y: 0,
+    s: Math.min(v.w / (half.w * 2 + 160), (v.h * 0.54) / (half.h * 2 + 60)) * zoom,
+    ms,
+  }
+}
 
 /** 特写镜头：对准世界里的某一点 */
 const closeUp = (v: Viewport, p: Point, ms: number): Cam => ({
   ...p,
-  s: Math.min(1.05, v.w / 440),
+  s: isCompact(v)
+    ? Math.min(0.94, (v.w - 40) / 300, Math.max(180, v.h - 330) / 215)
+    : Math.min(1.05, v.w / 440),
   ms,
 })
-
-/** 镜头在屏幕上的锚点：略偏上，给底部的面板让位，同时避开左上角元信息 */
-const anchorOf = (v: Viewport) => ({ x: v.w / 2, y: v.h * 0.42 })
 
 type Props = {
   /** 幕布开始收起时调用：父组件在这里放开首屏动画、记下已入场与本次挖出的区块凭证 */
@@ -145,7 +164,7 @@ function Gate({ onLift, onDone }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
-  const [world] = useState(() => buildWorld())
+  const [world] = useState(() => buildWorld(window.innerWidth < window.innerHeight))
   const last = history.length // 访客块的序号
   const tipHash = history[last - 1].hash
   const [heads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
@@ -181,8 +200,10 @@ function Gate({ onLift, onDone }: Props) {
   const enterRef = useRef<HTMLButtonElement>(null)
   // 用 ref 防重入：按钮的原生回车和全局 keydown 可能在同一次按键里各触发一次
   const liftingRef = useRef(false)
-  // 拖拽：按下时的指针与镜头位置；moved 用来区分"拖了一下"和"点了一下"
+  // 拖拽与双指缩放：记录当前所有按下的指针；单指平移，双指捏合缩放
+  const pointersRef = useRef<Map<number, Point>>(new Map())
   const dragRef = useRef<{ px: number; py: number; cx: number; cy: number; moved: boolean } | null>(null)
+  const pinchRef = useRef<{ dist: number; cx: number; cy: number; s: number; wx: number; wy: number } | null>(null)
   const suppressClickRef = useRef(false)
 
   const ready = step >= STEP_READY
@@ -381,15 +402,50 @@ function Gate({ onLift, onDone }: Props) {
     }
   }, [])
 
-  /** 拖拽平移：按下记起点，移动超过 4px 才算拖，松开后吞掉随之而来的 click */
+  /** 拖拽平移 + 双指捏合缩放：单指移动超过 4px 算拖拽，双指以两指中点为不动点缩放 */
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
-    // 新的一次按下：上一次拖拽留下的"吞掉 click"标记作废
-    suppressClickRef.current = false
-    dragRef.current = { px: e.clientX, py: e.clientY, cx: cam.x, cy: cam.y, moved: false }
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (pointersRef.current.size === 1) {
+      suppressClickRef.current = false
+      pinchRef.current = null
+      dragRef.current = { px: e.clientX, py: e.clientY, cx: cam.x, cy: cam.y, moved: false }
+    } else if (pointersRef.current.size === 2) {
+      const [p1, p2] = [...pointersRef.current.values()]
+      const mx = (p1.x + p2.x) / 2
+      const my = (p1.y + p2.y) / 2
+      const a = anchorOf(readViewport())
+      dragRef.current = null
+      pinchRef.current = {
+        dist: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        cx: cam.x,
+        cy: cam.y,
+        s: cam.s,
+        wx: cam.x + (mx - a.x) / cam.s,
+        wy: cam.y + (my - a.y) / cam.s,
+      }
+      suppressClickRef.current = true
+      setDragging(true)
+    }
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (pointersRef.current.size >= 2 && pinchRef.current) {
+      const [p1, p2] = [...pointersRef.current.values()]
+      const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y))
+      const mx = (p1.x + p2.x) / 2
+      const my = (p1.y + p2.y) / 2
+      const a = anchorOf(readViewport())
+      const pin = pinchRef.current
+      const s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pin.s * (dist / pin.dist)))
+      setCam({ x: pin.wx - (mx - a.x) / s, y: pin.wy - (my - a.y) / s, s, ms: 0 })
+      return
+    }
+
     const d = dragRef.current
     if (!d) return
     const dx = e.clientX - d.px
@@ -398,14 +454,27 @@ function Gate({ onLift, onDone }: Props) {
     if (!d.moved) {
       d.moved = true
       setDragging(true)
-      e.currentTarget.setPointerCapture(e.pointerId)
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // 某些触摸场景下指针已释放则忽略
+      }
     }
     setCam((c) => ({ ...c, x: d.cx - dx / c.s, y: d.cy - dy / c.s, ms: 0 }))
   }
 
-  const onPointerUp = () => {
-    if (dragRef.current?.moved) suppressClickRef.current = true
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId)
+    if (pointersRef.current.size === 1) {
+      // 双指变单指：用剩下那根手指续接平移，避免画面跳动
+      const [rem] = [...pointersRef.current.values()]
+      pinchRef.current = null
+      dragRef.current = { px: rem.x, py: rem.y, cx: cam.x, cy: cam.y, moved: true }
+      return
+    }
+    if (dragRef.current?.moved || pinchRef.current) suppressClickRef.current = true
     dragRef.current = null
+    pinchRef.current = null
     setDragging(false)
   }
 
@@ -699,7 +768,7 @@ function Gate({ onLift, onDone }: Props) {
                     <Hash value={focused.hash} />
                   </dd>
                 </div>
-                <div>
+                <div className="inspect__prev">
                   <dt>prev</dt>
                   <dd>
                     <Hash value={focused.prev} />
@@ -730,7 +799,7 @@ function Gate({ onLift, onDone }: Props) {
               </dl>
             </div>
           ) : (
-            <div className="inspect" aria-hidden="true">
+            <div className="inspect inspect--mining" aria-hidden="true">
               <div className="inspect__main">
                 <p className="inspect__label">
                   {world.miners.length} 个矿工在抢 #{last}，合计尝试
@@ -773,7 +842,7 @@ function Gate({ onLift, onDone }: Props) {
             </nav>
             <p className="gate__hint" aria-hidden="true">
               <span className="gate__hint-keys">← → 翻看，拖拽平移，滚轮缩放</span>
-              <span className="gate__hint-touch">拖动平移，点区块查看</span>
+              <span className="gate__hint-touch">拖动平移，双指缩放，点区块查看</span>
             </p>
             <button ref={enterRef} className="btn gate__enter" type="button" onClick={lift}>
               进入主页

@@ -109,6 +109,25 @@
   }
 }
 
+@media (max-width: 720px) {
+  .hero {
+    min-height: min(100svh, 720px);
+    align-items: center;
+    padding-block: calc(92px + env(safe-area-inset-top)) 48px;
+  }
+
+  .hero__title {
+    font-size: clamp(2.15rem, 8.8vw, 3.2rem);
+    line-height: 1.18;
+    margin-bottom: 32px;
+  }
+
+  .hero__foot {
+    padding-top: 22px;
+    gap: 20px;
+  }
+}
+
 @media (max-width: 560px) {
   .hero__actions {
     width: 100%;

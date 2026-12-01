@@ -162,7 +162,7 @@ function ClaudeGuiDemo() {
 
         <div className="demo__actions">
           <span className={`cc__sqlite ${flashSaved ? 'cc__sqlite--flush' : ''}`}>
-            SQLite {savedLen}/{totalLen} 字 · #{checkpoints}
+            SQLite {savedLen}/{totalLen} 字  #{checkpoints}
           </span>
           {status === 'streaming' ? (
             <button type="button" className="demo__pill demo__pill--warn" onClick={simulateCrash}>

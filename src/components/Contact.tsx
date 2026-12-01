@@ -17,7 +17,7 @@ type Props = {
 
 /**
  * 联系板块 + 页脚
- * 保留真实存在的入口：宋体大字邮箱 + 一键复制 + GitHub；
+ * 右栏用暗场玻璃展卡收束大号邮箱与胶囊操作按钮；
  * 页脚附上本站源码链接，以及本次进站挖出的区块凭证与重看入口。
  */
 function Contact({ receipt, onReplay }: Props) {
@@ -72,34 +72,35 @@ function Contact({ receipt, onReplay }: Props) {
       <div className="container chapter__grid">
         <h2 className="chapter__title text-sheen">联系</h2>
 
-        <div>
+        <div className="contact__card">
           <p className="contact__lede">想聊技术、看代码，或者只是打个招呼，写邮件最快。</p>
 
           <a className="contact__email" href={`mailto:${EMAIL}`}>
             <span className="text-sheen">{EMAIL}</span>
           </a>
 
-          <div className="contact__meta">
+          <div className="contact__actions">
             <button
               type="button"
-              className={`contact__copy-btn ${copied ? 'contact__copy-btn--done' : ''}`}
+              className={`contact__pill contact__pill--primary ${copied ? 'contact__pill--done' : ''}`}
               onClick={copyEmail}
               aria-live="polite"
             >
               {copied ? '已复制邮箱' : '复制邮箱'}
             </button>
 
-            <p className="contact__github">
-              GitHub：
-              <a
-                className="link"
-                href="https://github.com/d2025440304-ops"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                @d2025440304-ops
-              </a>
-            </p>
+            <a className="contact__pill" href={`mailto:${EMAIL}`}>
+              写邮件
+            </a>
+
+            <a
+              className="contact__pill"
+              href="https://github.com/d2025440304-ops"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub @d2025440304-ops
+            </a>
           </div>
         </div>
       </div>

@@ -60,47 +60,15 @@
   background: radial-gradient(closest-side, rgb(var(--hue) / 48%), rgb(var(--hue) / 14%) 58%, transparent);
   filter: blur(48px);
   pointer-events: none;
+  transition: opacity 280ms ease, transform 360ms var(--ease);
+}
+
+.stage__visual:hover .stage__glow {
+  transform: scale(1.08);
 }
 
 .stage__motion {
   will-change: transform, opacity;
-}
-
-.stage__tilt {
-  --rx: 0deg;
-  --ry: 0deg;
-  --gx: 50%;
-  --gy: 35%;
-  position: relative;
-  border-radius: 14px;
-  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-/* 桌面端悬停时的玻璃表面扫光 */
-.stage__tilt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    420px circle at var(--gx) var(--gy),
-    rgb(255 255 255 / 12%),
-    rgb(var(--hue) / 8%) 42%,
-    transparent 70%
-  );
-  transition: opacity 260ms ease;
-}
-
-.stage__tilt--active::after {
-  opacity: 1;
-}
-
-.stage__tilt--flat::after {
-  opacity: 0;
 }
 
 /* 展品外框：细描边 + 顶部高光 + 两层投影（一层黑、一层带项目色） */
@@ -109,7 +77,7 @@
   height: auto;
   border-radius: 14px;
   border: 1px solid rgb(255 255 255 / 12%);
-  background: #05070b;
+  background: var(--bg-frame);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 10%),
     0 50px 100px -30px rgb(0 0 0 / 75%),
@@ -140,7 +108,7 @@
 }
 
 .frame-btn:hover .frame-btn__img {
-  transform: scale(1.015);
+  transform: scale(1.025);
 }
 
 .frame-btn__hint {
@@ -191,12 +159,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 20px;
   border-radius: 999px;
   border: 1px solid rgb(var(--hue) / 48%);
   background: rgb(var(--hue) / 12%);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--text);
   cursor: pointer;
@@ -209,7 +177,11 @@
 .stage__toggle:hover {
   background: rgb(var(--hue) / 22%);
   border-color: rgb(var(--hue) / 78%);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.stage__toggle:active {
+  transform: none;
 }
 
 .stage__toggle--active {
@@ -221,11 +193,6 @@
 .stage__toggle--active:hover {
   background: #fff;
   border-color: #fff;
-}
-
-.stage__bar-note {
-  font-size: 0.84rem;
-  color: var(--text-soft);
 }
 
 /* ---------- 迷你功能互动面板（QuickTranslate & Claude Code GUI） ---------- */
@@ -633,8 +600,8 @@
 }
 
 .cc__diff-line--del {
-  background: rgb(226 110 110 / 12%);
-  color: #f3a4a4;
+  background: var(--diff-del-bg);
+  color: var(--diff-del);
 }
 
 .cc__diff-line--add {
@@ -827,9 +794,35 @@
   color: rgb(var(--hue-ds));
 }
 
-.code__comment { color: #7d8696; }
+.code__comment { color: var(--code-comment); }
 .code__keyword { color: rgb(var(--hue-ds)); }
 .code__fn      { color: var(--accent); }
+
+/* 窄屏下的源码折叠栏：桌面端隐藏，窄屏显示 */
+.code__fold {
+  display: none;
+  border-top: 1px solid var(--line);
+}
+
+.code__fold-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.code__fold-btn:hover {
+  color: var(--text);
+  background: rgb(233 236 241 / 4%);
+}
 
 /* 底部数组演示条 */
 .code__viz {
@@ -916,10 +909,20 @@
 }
 
 .code__vars {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: rgb(233 236 241 / 52%);
+  font-size: 0.74rem;
   font-variant-numeric: tabular-nums;
+}
+
+.code__var {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgb(233 236 241 / 3%);
+  color: var(--text-soft);
 }
 
 /* ---------- 截图原图预览（Lightbox） ---------- */
@@ -1031,12 +1034,6 @@
       animation-timeline: view();
       animation-range: entry 0% cover 58%;
     }
-
-    .stage__text {
-      animation: text-in linear both;
-      animation-timeline: view();
-      animation-range: entry 4% cover 44%;
-    }
   }
 }
 
@@ -1056,11 +1053,6 @@
   transform: scale(0.45) translateY(48px);
 }
 
-.stage[data-reveal='wait'] .stage__text {
-  opacity: 0.15;
-  transform: translateY(42px);
-}
-
 .stage[data-reveal='in'] .stage__motion {
   opacity: 1;
   transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
@@ -1077,14 +1069,6 @@
   transition:
     opacity 920ms var(--ease),
     transform 920ms var(--ease);
-}
-
-.stage[data-reveal='in'] .stage__text {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 760ms var(--ease) 80ms,
-    transform 760ms var(--ease) 80ms;
 }
 
 @keyframes frame-in {
@@ -1114,11 +1098,6 @@
 @keyframes glow-in {
   from { opacity: 0; transform: scale(0.45) translateY(48px); }
   to   { opacity: 1; transform: scale(1.06); }
-}
-
-@keyframes text-in {
-  from { opacity: 0.15; transform: translateY(42px); }
-  to   { opacity: 1; transform: none; }
 }
 
 /* ---------- 窄屏：全部单栏，文字在展品下方 ---------- */
@@ -1186,22 +1165,58 @@
     text-align: left;
   }
 
+  .code {
+    display: flex;
+    flex-direction: column;
+  }
+
   .code__head {
+    order: 1;
     padding: 10px 12px;
   }
 
+  .code__controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
   .code__btn {
-    min-height: 36px;
-    padding: 0 12px;
+    min-height: 40px;
+    padding: 0 4px;
+    font-size: 0.78rem;
+  }
+
+  /* 窄屏把数组可视化前置紧贴控制栏，点单步时一屏同时看指针与高亮分支 */
+  .code__viz {
+    order: 2;
+    padding: 12px 10px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .code__body {
+    order: 3;
+    padding: 10px 0;
+  }
+
+  .code:not(.code--expanded):not(.code--stepping) .code__line:not([data-preview='true']) {
+    display: none;
+  }
+
+  .code:not(.code--expanded).code--stepping .code__line:not(.code__line--active) {
+    display: none;
+  }
+
+  .code__fold {
+    order: 4;
+    display: flex;
   }
 
   .code__no {
     width: 2.8em;
     padding-right: 0.8em;
-  }
-
-  .code__viz {
-    padding: 12px 10px 14px;
   }
 
   .code__ptrs {

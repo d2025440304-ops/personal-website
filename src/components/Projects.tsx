@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -9,8 +9,8 @@ import './Projects.css'
 /**
  * 项目板块 —— 三个展台
  * 每个项目单独占一段，构图各不相同，背后的环境光取自它自己的截图色调。
- * 展品支持大幅度的滚动 3D 进场亮起、桌面端跟手 3D 倾角；
- * 截图可点击放大看原图，也可直接切换成迷你互动演示体验核心机制。
+ * 截图展台带有明显的 3D 滚动进场亮起与克制悬停反馈；
+ * 点击截图可放大看原图，也可直接切换成迷你互动演示体验核心机制。
  */
 
 type Shot = {
@@ -36,8 +36,8 @@ type Project = {
   hue: string
   /** 没有截图的项目用代码面板代替 */
   shot?: Shot
-  /** 互动试玩提示语 */
-  demoHint?: string
+  /** 试玩按钮文案（动宾结构） */
+  demoLabel?: string
 }
 
 type LightboxItem = {
@@ -56,7 +56,7 @@ const projects: Project[] = [
     link: 'https://github.com/d2025440304-ops/QuickTrans_macOS',
     layout: 'center',
     hue: 'var(--hue-qt)',
-    demoHint: '体验四端点并发竞速与 60s 冷却',
+    demoLabel: '试玩四路竞速',
     shot: {
       src: quickTranslate,
       alt: 'QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是"快速翻译"，背景是半透明的毛玻璃',
@@ -73,7 +73,7 @@ const projects: Project[] = [
     link: 'https://github.com/d2025440304-ops/Claude-code-GUI',
     layout: 'split',
     hue: 'var(--hue-cc)',
-    demoHint: '体验流式落盘与崩溃断点续写',
+    demoLabel: '试玩断点续写',
     shot: {
       src: claudeCodeGui,
       alt: 'Claude Code GUI 的主窗口：左侧是按项目分组的会话列表，中间是对话区，右侧面板显示代码改动的 diff',
@@ -95,17 +95,6 @@ const projects: Project[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-type TiltState = {
-  rx: number
-  ry: number
-  tx: number
-  ty: number
-  gx: number
-  gy: number
-  active: boolean
-  raf: number
-}
-
 function StageVisual({
   project,
   demoActive,
@@ -118,139 +107,52 @@ function StageVisual({
   onToggleDemo: () => void
 }) {
   const [mountedDemo, setMountedDemo] = useState(false)
-  const tiltRef = useRef<HTMLDivElement>(null)
-  const stateRef = useRef<TiltState>({
-    rx: 0,
-    ry: 0,
-    tx: 0,
-    ty: 0,
-    gx: 50,
-    gy: 35,
-    active: false,
-    raf: 0,
-  })
-
-  const flat = demoActive || !project.shot
 
   if (demoActive && !mountedDemo) {
     setMountedDemo(true)
-  }
-
-  useEffect(() => {
-    const st = stateRef.current
-    return () => cancelAnimationFrame(st.raf)
-  }, [])
-
-  const scheduleTilt = () => {
-    const st = stateRef.current
-    if (st.raf) return
-    const tick = () => {
-      st.raf = 0
-      const el = tiltRef.current
-      if (!el) return
-      st.rx += (st.tx - st.rx) * 0.16
-      st.ry += (st.ty - st.ry) * 0.16
-      el.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`)
-      el.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`)
-      el.style.setProperty('--gx', `${st.gx.toFixed(1)}%`)
-      el.style.setProperty('--gy', `${st.gy.toFixed(1)}%`)
-
-      if (Math.abs(st.tx - st.rx) > 0.03 || Math.abs(st.ty - st.ry) > 0.03) {
-        st.raf = requestAnimationFrame(tick)
-      }
-    }
-    st.raf = requestAnimationFrame(tick)
-  }
-
-  // 切换到互动面板时把倾角归零，避免输入或点击时面板晃动
-  useEffect(() => {
-    if (!flat) return
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
-  }, [flat])
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (flat || e.pointerType !== 'mouse') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const el = tiltRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    if (!r.width || !r.height) return
-    const nx = (e.clientX - r.left) / r.width
-    const ny = (e.clientY - r.top) / r.height
-    const st = stateRef.current
-    st.tx = (0.5 - ny) * 8.5
-    st.ty = (nx - 0.5) * 10
-    st.gx = nx * 100
-    st.gy = ny * 100
-    if (!st.active) {
-      st.active = true
-      el.classList.add('stage__tilt--active')
-    }
-    scheduleTilt()
-  }
-
-  const onPointerLeave = () => {
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
   }
 
   return (
     <div className="stage__visual">
       <div className="stage__glow" aria-hidden="true" />
       <div className="stage__motion">
-        <div
-          ref={tiltRef}
-          className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
-          onPointerMove={onPointerMove}
-          onPointerLeave={onPointerLeave}
-        >
-          {project.shot ? (
-            <>
-              <div hidden={demoActive}>
-                <button
-                  type="button"
-                  className="frame frame-btn"
-                  aria-label={`放大查看 ${project.name} 截图`}
-                  onClick={(e) => onOpenLightbox(e.currentTarget)}
-                >
-                  <img
-                    className="frame-btn__img"
-                    src={project.shot.src}
-                    alt={project.shot.alt}
-                    width={project.shot.width}
-                    height={project.shot.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className="frame-btn__hint" aria-hidden="true">
-                    放大查看
-                  </span>
-                </button>
-              </div>
+        {project.shot ? (
+          <>
+            <div hidden={demoActive}>
+              <button
+                type="button"
+                className="frame frame-btn"
+                aria-label={`放大查看 ${project.name} 截图`}
+                onClick={(e) => onOpenLightbox(e.currentTarget)}
+              >
+                <img
+                  className="frame-btn__img"
+                  src={project.shot.src}
+                  alt={project.shot.alt}
+                  width={project.shot.width}
+                  height={project.shot.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="frame-btn__hint" aria-hidden="true">
+                  放大查看
+                </span>
+              </button>
+            </div>
 
-              {mountedDemo && (
-                <div hidden={!demoActive}>
-                  {project.key === 'quicktranslate' ? (
-                    <QuickTranslateDemo />
-                  ) : (
-                    <ClaudeGuiDemo />
-                  )}
-                </div>
-              )}
-            </>
-          ) : (
-            <CodePanel />
-          )}
-        </div>
+            {mountedDemo && (
+              <div hidden={!demoActive}>
+                {project.key === 'quicktranslate' ? (
+                  <QuickTranslateDemo />
+                ) : (
+                  <ClaudeGuiDemo />
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <CodePanel />
+        )}
       </div>
 
       {project.shot && (
@@ -261,11 +163,8 @@ function StageVisual({
             aria-pressed={demoActive}
             onClick={onToggleDemo}
           >
-            {demoActive ? '返回截图' : '在线试玩'}
+            {demoActive ? '返回截图' : project.demoLabel}
           </button>
-          <span className="stage__bar-note">
-            {demoActive ? '可直接在面板里操作体验' : project.demoHint}
-          </span>
         </div>
       )}
     </div>

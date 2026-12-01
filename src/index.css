@@ -12,8 +12,12 @@
   --bg: #0e121a;
   --bg-deep: #0a0d13;
   --bg-raised: #141a24;
+  --bg-frame: #05070b;
   --text: #e9ecf1;
   --text-soft: #9aa3b2;
+  --code-comment: #7d8696;
+  --diff-del: #f3a4a4;
+  --diff-del-bg: rgb(226 110 110 / 12%);
   --line: rgb(233 236 241 / 9%);
   --line-strong: rgb(233 236 241 / 18%);
   --accent: #a9bdff;

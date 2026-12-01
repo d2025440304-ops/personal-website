@@ -1,4 +1,4 @@
-/* 首屏：大字压在第一屏下部，背后是光场和网格 */
+/* 首屏：大字落在第一眼黄金区，背后是光场和网格 */
 .hero {
   --mx: 68%;
   --my: 32%;
@@ -7,8 +7,8 @@
   isolation: isolate;
   min-height: 100svh;
   display: flex;
-  align-items: flex-end;
-  padding-block: 120px clamp(48px, 10vh, 112px);
+  align-items: center;
+  padding-block: clamp(80px, 9vh, 108px) clamp(112px, 16vh, 176px);
   overflow: hidden;
 }
 
@@ -52,7 +52,7 @@
   font-size: clamp(2rem, 7.4vw, 6.6rem);
   line-height: 1.14;
   letter-spacing: -0.01em;
-  margin-bottom: clamp(40px, 7vh, 72px);
+  margin-bottom: clamp(32px, 5.5vh, 56px);
 }
 
 /* 每行一个遮罩，内层 span 从遮罩下方升上来 */
@@ -111,9 +111,9 @@
 
 @media (max-width: 720px) {
   .hero {
-    min-height: min(100svh, 720px);
+    min-height: min(92svh, 680px);
     align-items: center;
-    padding-block: calc(92px + env(safe-area-inset-top)) 48px;
+    padding-block: calc(80px + env(safe-area-inset-top)) 64px;
   }
 
   .hero__title {

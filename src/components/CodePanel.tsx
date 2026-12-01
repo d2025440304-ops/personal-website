@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
  * 代码面板 + 三路快排交互演示
  * 原样展示 DataStructure_Employment 仓库里三路快排的划分循环（Sort.c 第 264–288 行，只去掉了函数体的一层缩进），
  * 用极简正则做语法着色；下方附一条含重复元素的数组，可以运行、单步或随机生成新数组，同步高亮对应的 C 代码行。
+ * 窄屏下数组条前置紧贴控制栏，默认只展示当前激活行或前 6 行预览，支持一键展开完整源码。
  */
 
 const FILE = 'C_Data_Structures/7.Sort/Sort.c'
@@ -84,7 +85,6 @@ function makeRandomArray(): number[] {
     const v = 1 + Math.floor(Math.random() * 9)
     if (v !== key) rest.push(v)
   }
-  // Fisher-Yates 洗牌
   for (let i = rest.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[rest[i], rest[j]] = [rest[j], rest[i]]
@@ -193,9 +193,11 @@ function CodePanel() {
   const steps = useMemo(() => buildSteps(seedArr), [seedArr])
   const [stepIdx, setStepIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   const current = steps[stepIdx] ?? steps[0]
   const atEnd = stepIdx >= steps.length - 1
+  const stepping = current.lines.length > 0
 
   useEffect(() => {
     if (!playing) return
@@ -236,8 +238,17 @@ function CodePanel() {
     setStepIdx(0)
   }
 
+  const panelClass = [
+    'frame',
+    'code',
+    expanded ? 'code--expanded' : '',
+    stepping ? 'code--stepping' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <figure className="frame code">
+    <figure className={panelClass}>
       <figcaption className="code__head">
         <span className="code__file">{FILE}</span>
         <div className="code__controls" role="group" aria-label="三路快排演示控制">
@@ -251,8 +262,13 @@ function CodePanel() {
           <button type="button" className="code__btn" onClick={nextStep}>
             单步
           </button>
-          <button type="button" className="code__btn" onClick={randomize}>
-            随机数组
+          <button
+            type="button"
+            className="code__btn"
+            aria-label="随机生成数组"
+            onClick={randomize}
+          >
+            随机
           </button>
           <button
             type="button"
@@ -271,7 +287,11 @@ function CodePanel() {
             const lineNo = FIRST_LINE + idx
             const active = current.lines.includes(lineNo)
             return (
-              <span className={`code__line ${active ? 'code__line--active' : ''}`} key={lineNo}>
+              <span
+                className={`code__line ${active ? 'code__line--active' : ''}`}
+                data-preview={idx < 6 ? 'true' : undefined}
+                key={lineNo}
+              >
                 <span className="code__no" aria-hidden="true">
                   {lineNo}
                 </span>
@@ -282,6 +302,17 @@ function CodePanel() {
           })}
         </code>
       </pre>
+
+      <div className="code__fold">
+        <button
+          type="button"
+          className="code__fold-btn"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((e) => !e)}
+        >
+          {expanded ? '收起源码' : `展开完整源码（${LINES.length} 行）`}
+        </button>
+      </div>
 
       <div className="code__viz" aria-live="polite">
         <div className="code__cells">
@@ -304,7 +335,9 @@ function CodePanel() {
         <div className="code__status">
           <span className="code__note">{current.note}</span>
           <span className="code__vars">
-            lt={current.lt} i={current.i} gt={current.gt}
+            <span className="code__var">lt={current.lt}</span>
+            <span className="code__var">i={current.i}</span>
+            <span className="code__var">gt={current.gt}</span>
           </span>
         </div>
       </div>

@@ -30,6 +30,11 @@ function StudyView() {
         primaryHref="#tracks"
         secondaryLabel={STUDY_HERO.secondaryLabel}
         secondaryHref="#notes"
+        art="/images/asen-rooftop.webp"
+        artWidth={1192}
+        artHeight={1164}
+        mark="STUDY / STRUCTURE"
+        artPosition="52% 24%"
       />
 
       <section className="chapter" id="tracks">
@@ -38,7 +43,7 @@ function StudyView() {
             <div>
               <h2 className="chapter__title text-sheen">主线</h2>
               <p className="space__intro">
-                长期推进的三条技术学习脉络，边读源码边写最小验证程序。
+                三条主线不是课程清单，而是正在长期维护的学习系统：每条都要有笔记、代码或可复现实验。
               </p>
             </div>
           </div>
@@ -56,9 +61,6 @@ function StudyView() {
                 </div>
                 <h3 className="track__title">{track.title}</h3>
                 <p className="track__summary">{track.summary}</p>
-                <div className="track__bar" aria-label={`当前推进度 ${track.progress}%`}>
-                  <span style={{ width: `${track.progress}%` }} />
-                </div>
                 <div className="track__tags">
                   {track.topics.map((t) => (
                     <span className="track__tag" key={t}>
@@ -78,7 +80,7 @@ function StudyView() {
             <div>
               <h2 className="chapter__title text-sheen">笔记与书单</h2>
               <p className="space__intro">
-                点击任意一条展开核心结论。
+                每条只保留最值得回看的结论，点击任意一条展开。
               </p>
             </div>
 

@@ -13,7 +13,7 @@ import './About.css'
 
 /**
  * 「生活」频道视图
- * 包含暗室胶片风格首屏、可按类别筛选与放大查看的胶片切片网格，以及日常坐标胶囊区。
+ * 展示用户选定的影像参考、构图笔记与明确的来源说明；不把专辑画面写成 Dai 的亲历。
  */
 function LifeView() {
   const [category, setCategory] = useState<LifeCategory>('全部')
@@ -44,6 +44,12 @@ function LifeView() {
         primaryHref="#moments"
         secondaryLabel={LIFE_HERO.secondaryLabel}
         secondaryHref="#rhythm"
+        art="/images/asen-rooftop.webp"
+        artWidth={1192}
+        artHeight={1164}
+        mark="LIFE / DARKROOM"
+        artPosition="46% 28%"
+        artPositionMobile="58% 22%"
       />
 
       <section className="chapter" id="moments">
@@ -52,7 +58,7 @@ function LifeView() {
             <div>
               <h2 className="chapter__title text-sheen">切片</h2>
               <p className="space__intro">
-                留给光线与散步的胶片格，点击任一张可放大看完整随记与拍摄参数。
+                这些图来自 Asen 的专辑与现场视觉。下面只记录画面本身，不借用其中人物的经历。
               </p>
             </div>
 
@@ -87,17 +93,17 @@ function LifeView() {
                     <div className="moment__film-overlay" aria-hidden="true">
                       <div className="moment__film-top">
                         <span>FRAME {item.frameNo}</span>
-                        <span>{item.date}</span>
+                        <span>{item.source}</span>
                       </div>
                       <span className="moment__horizon" />
-                      <span className="moment__film-exif">{item.exif}</span>
+                      <span className="moment__film-exif">{item.note}</span>
                     </div>
                   )}
                 </div>
 
                 <div className="moment__body">
                   <div className="moment__meta">
-                    <span>{item.location}</span>
+                    <span>{item.source}</span>
                     <span>{item.category}</span>
                   </div>
                   <h3 className="moment__title">{item.title}</h3>
@@ -113,7 +119,18 @@ function LifeView() {
         <div className="container chapter__grid">
           <h2 className="chapter__title text-sheen">日常</h2>
 
-          <div>
+          <div className="life-rhythm">
+            <div className="life-live" aria-hidden="true">
+              <img
+                src="/images/asen-live.webp"
+                alt=""
+                width="330"
+                height="332"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+
             <dl className="about__facts" style={{ marginTop: 0 }}>
               {LIFE_RHYTHM.map((group) => (
                 <div key={group.label}>
@@ -152,10 +169,10 @@ function LifeView() {
                 <div className="moment__film-overlay" aria-hidden="true">
                   <div className="moment__film-top">
                     <span>FRAME {opened.frameNo}</span>
-                    <span>{opened.date}</span>
+                    <span>{opened.source}</span>
                   </div>
                   <span className="moment__horizon" />
-                  <span className="moment__film-exif">{opened.exif}</span>
+                  <span className="moment__film-exif">{opened.note}</span>
                 </div>
               )}
             </div>
@@ -163,9 +180,9 @@ function LifeView() {
             <div className="moment-modal__body">
               <div className="moment__meta">
                 <span>
-                  {opened.location} · {opened.date}
+                  {opened.source} · {opened.category}
                 </span>
-                <span>{opened.exif}</span>
+                <span>{opened.note}</span>
               </div>
               <h3 className="moment__title">{opened.title}</h3>
               <p className="moment__excerpt">{opened.excerpt}</p>

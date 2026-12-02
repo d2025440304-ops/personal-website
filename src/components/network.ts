@@ -248,11 +248,27 @@ export function buildWorld(
     seen.add(key)
     edges.push({ a, b, delay, gossip: rand() < 0.3, miner })
   }
-  const nearestPeers = (p: Point, n: number) =>
-    peers
-      .filter((q) => q !== p)
-      .sort((m, k) => dist2(p, m) - dist2(p, k))
-      .slice(0, n)
+  // 每次只需要最近 2/3 个节点：单趟维护固定长度的小顶列表，避免 filter + 全量 sort。
+  // 插入比较都用严格小于，遍历顺序与原 stable sort 一致，因此相同距离时仍保留原 peers 顺序。
+  const nearestPeers = (p: Point, n: number) => {
+    const best: Peer[] = []
+    const bestDist: number[] = []
+    for (const q of peers) {
+      if (q === p) continue
+      const d = dist2(p, q)
+      if (best.length === n && d >= bestDist[n - 1]) continue
+
+      let at = best.length
+      while (at > 0 && d < bestDist[at - 1]) at--
+      best.splice(at, 0, q)
+      bestDist.splice(at, 0, d)
+      if (best.length > n) {
+        best.pop()
+        bestDist.pop()
+      }
+    }
+    return best
+  }
 
   for (const p of peers) {
     for (const q of nearestPeers(p, 2)) addEdge(p, q, Math.max(p.delay, q.delay) + 0.55)

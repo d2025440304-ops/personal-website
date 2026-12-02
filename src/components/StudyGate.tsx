@@ -347,7 +347,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
 
   return (
     <div
-      className={`tgate ${lifting ? 'tgate--lifting' : ''}`}
+      className={`tgate tgate--study ${lifting ? 'tgate--lifting' : ''}`}
       style={{ '--tgate-hue': 'var(--hue-study)', '--seam': seam } as CSSProperties}
       role="dialog"
       aria-modal="true"

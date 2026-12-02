@@ -39,14 +39,14 @@ describe('LifeView：胶片切片', () => {
     expectHero(LIFE_HERO.lines, LIFE_HERO.lede, LIFE_HERO.primaryLabel, LIFE_HERO.secondaryLabel)
   })
 
-  it('渲染全部切片，含地点、类别与帧号', () => {
+  it('渲染全部图像参考，标明来源、类别与说明', () => {
     render(<LifeView />)
     const cards = document.querySelectorAll('.moment')
     expect(cards).toHaveLength(LIFE_MOMENTS.length)
     for (const m of LIFE_MOMENTS) {
       expect(screen.getByText(m.title)).toBeInTheDocument()
-      expect(screen.getByText(m.location)).toBeInTheDocument()
-      expect(screen.getByText(`FRAME ${m.frameNo}`)).toBeInTheDocument()
+      expect(screen.getAllByText(m.source).length).toBeGreaterThan(0)
+      expect(screen.getByAltText(m.title)).toBeInTheDocument()
     }
   })
 
@@ -64,17 +64,17 @@ describe('LifeView：胶片切片', () => {
     expect(document.querySelectorAll('.moment')).toHaveLength(LIFE_MOMENTS.length)
   })
 
-  it('点切片放大：完整随记与拍摄参数，Esc 关闭', () => {
+  it('点图像放大：来源、构图说明与文字注记，Esc 关闭', () => {
     render(<LifeView />)
     const first = LIFE_MOMENTS[0]
     fireEvent.click(screen.getByText(first.title))
 
     const modal = screen.getByRole('dialog', { name: first.title })
     expect(modal).toBeInTheDocument()
-    // exif 同时在弹窗的底片构图与元信息里出现两次，excerpt 在卡片与弹窗各一份——都在弹窗内断言
+    // 图像说明与 excerpt 在卡片和弹窗各有一份——在弹窗内断言
     const inModal = within(modal)
-    expect(inModal.getByText(`${first.location} · ${first.date}`)).toBeInTheDocument()
-    expect(inModal.getAllByText(first.exif).length).toBeGreaterThanOrEqual(2)
+    expect(inModal.getByText(`${first.source} · ${first.category}`)).toBeInTheDocument()
+    expect(inModal.getByText(first.note)).toBeInTheDocument()
     expect(inModal.getByText(first.excerpt)).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -103,12 +103,12 @@ describe('StudyView：主线与笔记', () => {
     expectHero(STUDY_HERO.lines, STUDY_HERO.lede, STUDY_HERO.primaryLabel, STUDY_HERO.secondaryLabel)
   })
 
-  it('主线卡片：标题、推进度与关键词', () => {
+  it('主线卡片：标题、状态与关键词', () => {
     render(<StudyView />)
     expect(document.querySelectorAll('.track')).toHaveLength(STUDY_TRACKS.length)
     for (const track of STUDY_TRACKS) {
       expect(screen.getByText(track.title)).toBeInTheDocument()
-      expect(screen.getByLabelText(`当前推进度 ${track.progress}%`)).toBeInTheDocument()
+      expect(screen.getByText(track.status)).toBeInTheDocument()
       for (const t of track.topics) expect(screen.getByText(t)).toBeInTheDocument()
     }
   })

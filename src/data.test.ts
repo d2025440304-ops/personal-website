@@ -35,7 +35,7 @@ describe('data/life：生活频道数据', () => {
     expect(unique(LIFE_MOMENTS.map((m) => m.frameNo))).toBe(true)
     for (const m of LIFE_MOMENTS) {
       expect(m.category === '光影' || m.category === '城市' || m.category === '日常').toBe(true)
-      for (const field of [m.date, m.location, m.title, m.excerpt, m.exif] as string[]) {
+      for (const field of [m.source, m.title, m.excerpt, m.note] as string[]) {
         expect(field.length).toBeGreaterThan(0)
       }
       // 底片主色是 RGB 三元组
@@ -54,7 +54,7 @@ describe('data/life：生活频道数据', () => {
     expect(LIFE_GATE_FRAMES).toHaveLength(4)
     expect(unique(LIFE_GATE_FRAMES.map((f) => f.frameNo))).toBe(true)
     for (const f of LIFE_GATE_FRAMES) {
-      for (const field of [f.frameNo, f.date, f.place, f.title, f.exposure] as string[]) {
+      for (const field of [f.frameNo, f.title, f.note] as string[]) {
         expect(field.length).toBeGreaterThan(0)
       }
     }
@@ -79,12 +79,10 @@ describe('data/life：生活频道数据', () => {
 })
 
 describe('data/study：学习频道数据', () => {
-  it('STUDY_TRACKS：id 唯一、推进度 0–100、状态枚举合法', () => {
+  it('STUDY_TRACKS：id 唯一、状态枚举合法', () => {
     expect(STUDY_TRACKS.length).toBeGreaterThan(0)
     expect(unique(STUDY_TRACKS.map((t) => t.id))).toBe(true)
     for (const t of STUDY_TRACKS) {
-      expect(t.progress).toBeGreaterThanOrEqual(0)
-      expect(t.progress).toBeLessThanOrEqual(100)
       expect(['深入中', '已成体系', '持续补充']).toContain(t.status)
       expect(t.hueVar).toMatch(/^--hue-/)
       expect(t.title.length).toBeGreaterThan(0)

@@ -1,26 +1,27 @@
 /* ============================================
-   全局样式与设计系统 —— 暗场展厅
-   深蓝黑底，文字是偏冷的白；页面本身几乎不用颜色，
-   颜色留给作品：每个项目带着从自己截图里取出的环境光。
-   标题统一用思源宋体粗字重，正文用系统黑体。
+   全局样式与设计系统 —— 暗色影像编辑室
+   页面本身保持近乎黑白：屋顶蓝、鸽羽白与项目环境光
+   只在照片和作品上出现。结构上少用圆角卡片，改用满屏影像、
+   锐利分割线、宽网格和宋体标题建立个人编辑感。
    ============================================ */
 
 :root {
   color-scheme: dark;
 
-  /* --- 色板 --- */
-  --bg: #0e121a;
-  --bg-deep: #0a0d13;
-  --bg-raised: #141a24;
-  --bg-frame: #05070b;
-  --text: #e9ecf1;
-  --text-soft: #9aa3b2;
+  /* --- 色板：墨黑、鸽羽白、屋顶蓝 --- */
+  --bg: #07090d;
+  --bg-deep: #030507;
+  --bg-raised: #10151c;
+  --bg-frame: #020304;
+  --text: #eef2f5;
+  --text-soft: #a4adb8;
+  --text-dim: #69737f;
   --code-comment: #7d8696;
   --diff-del: #f3a4a4;
   --diff-del-bg: rgb(226 110 110 / 12%);
-  --line: rgb(233 236 241 / 9%);
-  --line-strong: rgb(233 236 241 / 18%);
-  --accent: #a9bdff;
+  --line: rgb(238 242 245 / 10%);
+  --line-strong: rgb(238 242 245 / 22%);
+  --accent: #91bede;
 
   /* --- 作品环境光（RGB 三元组，配合 rgb(var(--hue) / a) 使用） --- */
   --hue-qt: 112 122 240;
@@ -28,10 +29,10 @@
   --hue-ds: 226 168 92;
 
   /* --- 四频道环境光（RGB 三元组） --- */
-  --hue-life: 232 168 96;
-  --hue-study: 78 196 168;
-  --hue-tech: 169 189 255;
-  --hue-thoughts: 176 154 242;
+  --hue-life: 226 174 112;
+  --hue-study: 104 194 170;
+  --hue-tech: 145 190 222;
+  --hue-thoughts: 190 174 224;
 
   /* --- 字体 --- */
   --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
@@ -40,10 +41,10 @@
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* --- 版式节奏 --- */
-  --wrap: 1200px;
-  --gutter: clamp(20px, 5vw, 56px);
-  --section-pad: clamp(96px, 16vh, 168px);
-  --radius: 8px;
+  --wrap: 1360px;
+  --gutter: clamp(20px, 4.5vw, 56px);
+  --section-pad: clamp(88px, 14vh, 150px);
+  --radius: 2px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -59,7 +60,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  /* 锚点跳转时给固定导航让出位置 */
   scroll-padding-top: calc(72px + env(safe-area-inset-top));
   background: var(--bg);
   overflow-x: clip;
@@ -77,7 +77,7 @@ body {
 }
 
 ::selection {
-  background: rgb(169 189 255 / 30%);
+  background: rgb(145 190 222 / 32%);
 }
 
 img,
@@ -102,12 +102,16 @@ input {
   color: inherit;
 }
 
+button {
+  border: 0;
+}
+
 h1,
 h2,
 h3 {
   font-family: var(--font-serif);
   font-weight: 900;
-  line-height: 1.2;
+  line-height: 1.16;
   text-wrap: balance;
 }
 
@@ -121,6 +125,7 @@ h3 {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -129,7 +134,7 @@ h3 {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 1px;
 }
 
 /* 跳到正文：只在键盘聚焦时出现 */
@@ -137,11 +142,10 @@ h3 {
   position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 50;
+  z-index: 110;
   padding: 10px 16px;
   background: var(--text);
   color: var(--bg);
-  border-radius: var(--radius);
   transform: translateY(-200%);
 }
 
@@ -158,15 +162,15 @@ h3 {
   padding-inline: var(--gutter);
 }
 
-/* 标题的金属渐变：上亮下暗，像被顶光照着 */
+/* 标题的冷银渐变：弱对比，只给大字一点顶光 */
 .text-sheen {
-  background: linear-gradient(180deg, #fff 30%, #a3abba 100%);
+  background: linear-gradient(180deg, #fff 22%, #bac3cc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* 章节：左栏放章节名，右栏放内容（关于、联系用） */
+/* 章节：宽网格，左栏是章节名，右栏是内容 */
 .chapter {
   padding-block: var(--section-pad);
   border-top: 1px solid var(--line);
@@ -175,12 +179,12 @@ h3 {
 .chapter__grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-  gap: clamp(24px, 4vw, 64px);
+  gap: clamp(28px, 5vw, 76px);
 }
 
 .chapter__title {
-  font-size: clamp(1.75rem, 3vw, 2.4rem);
-  line-height: 1.1;
+  font-size: clamp(1.85rem, 3.2vw, 2.7rem);
+  line-height: 1.08;
 }
 
 @media (max-width: 820px) {
@@ -192,24 +196,24 @@ h3 {
 
 @media (max-width: 720px) {
   :root {
-    --section-pad: clamp(56px, 8vh, 80px);
+    --section-pad: clamp(58px, 8vh, 84px);
   }
 }
 
-/* ---------- 按钮：全站唯一一套 ---------- */
+/* ---------- 按钮：编辑版面里的矩形动作块 ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 24px;
-  font-size: 0.95rem;
+  padding: 0 22px;
+  font-size: 0.94rem;
   font-weight: 500;
-  border-radius: 999px;
+  letter-spacing: 0.02em;
   border: 1px solid transparent;
+  border-radius: 0;
   cursor: pointer;
-  /* 悬停抬起，按下回落 */
   transition:
     transform 160ms var(--ease),
     background-color 160ms ease,
@@ -228,23 +232,22 @@ h3 {
 .btn--solid {
   background: var(--text);
   color: var(--bg);
-  box-shadow: 0 0 0 0 rgb(169 189 255 / 0%);
 }
 
 .btn--solid:hover {
   background: #fff;
-  box-shadow: 0 8px 32px -8px rgb(169 189 255 / 55%);
+  box-shadow: 0 10px 32px -16px rgb(145 190 222 / 70%);
 }
 
 .btn--ghost {
-  background: rgb(233 236 241 / 4%);
+  background: rgb(238 242 245 / 3%);
   border-color: var(--line-strong);
   color: var(--text);
 }
 
 .btn--ghost:hover {
-  background: rgb(233 236 241 / 9%);
-  border-color: rgb(233 236 241 / 30%);
+  background: rgb(238 242 245 / 8%);
+  border-color: rgb(238 242 245 / 36%);
 }
 
 /* ---------- 链接：下划线从左画出 ---------- */
@@ -258,4 +261,61 @@ h3 {
 
 .link:hover {
   background-size: 100% 1px;
+}
+
+/* ---------- 影像平铺带：白鸽 / 楼顶 / 现场共用的循环轨道 ----------
+   轨道宽 200%，只移动 transform；动画无缝循环，空闲时没有 JS 帧更新。 */
+.art-strip {
+  --art-image: url('/images/asen-doves.webp');
+  --art-duration: 36s;
+
+  position: relative;
+  overflow: hidden;
+  min-height: 120px;
+  background: var(--bg-frame);
+  border-block: 1px solid var(--line);
+  isolation: isolate;
+}
+
+.art-strip::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background-image: var(--art-image);
+  background-repeat: repeat-x;
+  background-position: left center;
+  background-size: auto 100%;
+  animation: art-strip-pan var(--art-duration) linear infinite;
+  will-change: transform;
+}
+
+.art-strip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bg) 0%, transparent 12%, transparent 88%, var(--bg) 100%);
+  pointer-events: none;
+}
+
+.art-strip--rooftop {
+  --art-image: url('/images/asen-rooftop.webp');
+  --art-duration: 58s;
+}
+
+.art-strip--live {
+  --art-image: url('/images/asen-live.webp');
+  --art-duration: 42s;
+}
+
+@keyframes art-strip-pan {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-strip::before {
+    animation: none;
+  }
 }

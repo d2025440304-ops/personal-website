@@ -1,45 +1,104 @@
-/* 轻量里程碑卡片：每段配一个编号徽标和左侧细色条，呼应项目展台的暗场玻璃质感 */
-.about__story {
+/* 关于：左侧肖像定格，右侧用表格化行记录经历与事实 */
+.about {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--section-pad);
+  border-top: 1px solid var(--line);
+  overflow: clip;
+}
+
+.about::before {
+  content: '';
+  position: absolute;
+  left: -18%;
+  top: 8%;
+  width: 52vw;
+  height: 52vw;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(145 190 222 / 10%), transparent 72%);
+  pointer-events: none;
+}
+
+.about__grid {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(220px, 4fr) minmax(0, 8fr);
+  gap: clamp(32px, 6vw, 90px);
+  align-items: start;
+}
+
+.about__identity {
+  position: sticky;
+  top: calc(88px + env(safe-area-inset-top));
+}
+
+.about__portrait {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-frame);
+  box-shadow: 18px 18px 0 rgb(145 190 222 / 8%);
+}
+
+.about__portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 7%);
+  pointer-events: none;
+}
+
+.about__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.9) contrast(1.05);
+  transition: transform 480ms var(--ease), filter 480ms ease;
+}
+
+.about__portrait:hover img {
+  transform: scale(1.025);
+  filter: saturate(1) contrast(1.05);
+}
+
+.about__statement {
+  margin-top: 24px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.04rem, 1.5vw, 1.24rem);
+  line-height: 1.85;
+  color: var(--text-soft);
+}
+
+.about__title {
+  max-width: 11em;
+  font-size: clamp(2.25rem, 4.8vw, 5.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+/* 三段经历：不用卡片，按编辑段落行排列 */
+.about__story {
+  margin-top: clamp(34px, 6vh, 58px);
+  border-top: 1px solid var(--line-strong);
 }
 
 .about__step {
-  position: relative;
   display: grid;
-  grid-template-columns: 7.2em minmax(0, 1fr);
-  gap: 10px 20px;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 14px 28px;
   align-items: baseline;
-  padding: 18px 22px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
-  transition: border-color 200ms ease;
-}
-
-.about__step::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 16px;
-  bottom: 16px;
-  width: 2px;
-  border-radius: 2px;
-  background: rgb(var(--hue) / 70%);
-}
-
-.about__step:hover {
-  border-color: rgb(var(--hue) / 36%);
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .about__badge {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 0.85rem;
+  gap: 10px;
+  font-size: 0.9rem;
   font-weight: 500;
-  color: color-mix(in srgb, rgb(var(--hue)) 65%, white);
+  color: color-mix(in srgb, rgb(var(--hue)) 68%, white);
 }
 
 .about__num {
@@ -50,52 +109,45 @@
 }
 
 .about__desc {
-  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
-  line-height: 1.8;
+  max-width: 43em;
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+  line-height: 1.86;
   color: var(--text-soft);
 }
 
-/* 三组事实：暗场分格面板 + 胶囊标签 */
+/* 三组事实：表格化行；生活频道也复用这组类 */
 .about__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  margin-top: clamp(28px, 5vh, 48px);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
-  overflow: hidden;
+  margin-top: clamp(32px, 5vh, 52px);
+  border-top: 1px solid var(--line-strong);
 }
 
 .about__facts > div {
-  padding: 20px 22px;
-  /* 用负外边距让相邻格的分隔线叠成一条 */
-  margin: 0 -1px -1px 0;
-  border-right: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 12px 24px;
+  padding: 18px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .about__facts dt {
-  margin-bottom: 12px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--text-soft);
 }
 
 .about__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .about__tag {
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--hue) / 28%);
-  background: rgb(var(--hue) / 8%);
-  font-size: 0.86rem;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--hue, var(--hue-tech)) / 30%);
+  background: rgb(var(--hue, var(--hue-tech)) / 7%);
+  font-size: 0.84rem;
   line-height: 1.4;
   color: var(--text);
   transition:
@@ -104,28 +156,46 @@
 }
 
 .about__tag:hover {
-  border-color: rgb(var(--hue) / 62%);
-  background: rgb(var(--hue) / 16%);
+  border-color: rgb(var(--hue, var(--hue-tech)) / 64%);
+  background: rgb(var(--hue, var(--hue-tech)) / 14%);
 }
 
-@media (max-width: 720px) {
-  .about__step {
+@media (max-width: 860px) {
+  .about__grid {
     grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 16px 18px;
   }
 
-  .about__step::before {
-    top: 14px;
-    bottom: 14px;
+  .about__identity {
+    position: relative;
+    top: auto;
+    display: grid;
+    grid-template-columns: minmax(128px, 0.42fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: end;
   }
 
-  .about__facts {
+  .about__statement {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .about__identity {
     grid-template-columns: 1fr;
-    margin-top: 24px;
   }
 
+  .about__portrait {
+    width: min(68vw, 280px);
+  }
+
+  .about__title {
+    font-size: clamp(2rem, 10vw, 3.4rem);
+  }
+
+  .about__step,
   .about__facts > div {
-    padding: 18px;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 17px 0;
   }
 }

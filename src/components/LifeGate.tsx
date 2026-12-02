@@ -165,7 +165,7 @@ function LifeGate({ onLift, onDone, onBackToPortal }: Props) {
       ctx.fillText(`FRAME ${meta.frameNo}`, fx + 14, fy + 24)
 
       ctx.fillStyle = `rgba(233, 236, 241, ${0.35 + active * 0.55})`
-      ctx.fillText(meta.date, fx + frameW - 68, fy + 24)
+      ctx.fillText(meta.note, fx + frameW - 150, fy + 24)
 
       ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
       ctx.fillStyle = `rgba(233, 236, 241, ${0.4 + active * 0.58})`
@@ -173,7 +173,7 @@ function LifeGate({ onLift, onDone, onBackToPortal }: Props) {
 
       ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'
       ctx.fillStyle = `rgba(154, 163, 178, ${0.45 + active * 0.45})`
-      ctx.fillText(`${meta.place}  ·  ${meta.exposure}`, fx + 14, fy + frameH - 16)
+      ctx.fillText(`${meta.title}  ·  ${meta.note}`, fx + 14, fy + frameH - 16)
     }
 
     // 3. 中央取景框四角标记与对焦十字
@@ -310,7 +310,7 @@ function LifeGate({ onLift, onDone, onBackToPortal }: Props) {
 
   return (
     <div
-      className={`tgate ${lifting ? 'tgate--lifting' : ''}`}
+      className={`tgate tgate--life ${lifting ? 'tgate--lifting' : ''}`}
       style={{ '--tgate-hue': 'var(--hue-life)', '--seam': seam } as CSSProperties}
       role="dialog"
       aria-modal="true"
@@ -329,7 +329,7 @@ function LifeGate({ onLift, onDone, onBackToPortal }: Props) {
             <span>darkroom / roll-04.film</span>
           </p>
           <p className="tgate__subline">
-            {ready ? `已定格第 ${activeFrame.frameNo} 格 · ${activeFrame.exposure}` : '胶片卷动校准中，即将定格曝光…'}
+            {ready ? `${activeFrame.frameNo} · ${activeFrame.note}` : '影像正在展开…'}
           </p>
         </div>
 
@@ -337,11 +337,11 @@ function LifeGate({ onLift, onDone, onBackToPortal }: Props) {
           <div className="tgate__summary">
             <div>
               <p className="tgate__eyebrow">
-                {activeFrame.frameNo} · {activeFrame.date} · {activeFrame.place}
+                {activeFrame.frameNo} · {activeFrame.title}
               </p>
               <p className="tgate__title">{activeFrame.title}</p>
             </div>
-            <p className="tgate__detail">{activeFrame.exposure}</p>
+            <p className="tgate__detail">{activeFrame.note}</p>
           </div>
 
           <div className={`tgate__bar ${ready ? 'tgate__bar--ready' : ''}`}>

@@ -1,74 +1,122 @@
 /* ============================================
-   项目展厅
-   每个展台 = 一团环境光 + 一件展品（可放大截图 / 迷你互动演示 / 代码面板）+ 一段说明。
-   --hue 由组件按项目注入，光晕、投影都从它取色。
+   项目展厅 —— 编辑式整屏展位
+   外层用锐利分割线、硬投影和大字号组织信息；
+   内部 demo 保留产品 UI 的细粒度样式。项目色只出现在刻度线、
+   关键句和硬投影里，不再用大面积模糊光晕包装卡片。
    ============================================ */
 
 .works {
-  padding-top: var(--section-pad);
-}
-
-.works__head {
-  margin-bottom: clamp(24px, 6vh, 64px);
-}
-
-.works__title {
-  font-size: clamp(2.4rem, 5.6vw, 4.6rem);
-  line-height: 1.1;
-}
-
-.works__lede {
-  max-width: 34em;
-  margin-top: 16px;
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
-  color: var(--text-soft);
-}
-
-.stage {
-  padding-block: clamp(72px, 13vh, 140px);
-}
-
-.stage + .stage {
+  padding-top: calc(var(--section-pad) * 0.86);
   border-top: 1px solid var(--line);
 }
 
-.stage--center {
-  --tilt-from: 0deg;
+.works__head {
+  min-height: 42svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: clamp(28px, 5vh, 52px);
 }
 
-.stage--split {
-  --tilt-from: -7deg;
+.works__title {
+  font-size: clamp(4rem, 11vw, 10.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+
+.works__lede {
+  max-width: 38em;
+  margin-top: clamp(18px, 3vh, 28px);
+  padding-left: 18px;
+  border-left: 1px solid var(--accent);
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.82;
+  color: var(--text-soft);
+}
+
+.works__strip {
+  height: clamp(78px, 12vh, 118px);
+  min-height: 0;
+  opacity: 0.86;
+}
+
+.stage {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(64px, 10vh, 116px);
+  border-top: 1px solid var(--line);
 }
 
 .stage__inner {
   display: grid;
-  gap: clamp(40px, 6vw, 80px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: 'text visual';
+  gap: clamp(36px, 6vw, 86px);
   align-items: center;
+  width: 100%;
 }
 
-/* ---------- 展品与光（滚动进场与悬停倾角分属两层，互不冲突） ---------- */
+.stage--code .stage__inner {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: 'visual text';
+}
+
+/* 第一个项目保持纵向展台：截图居中，标题与说明在下面分左右 */
+.stage--center .stage__inner {
+  grid-template-columns: 1fr;
+  grid-template-areas: 'visual' 'text';
+  gap: clamp(30px, 5vh, 54px);
+}
+
+.stage--center .stage__visual {
+  width: min(100%, 800px);
+  justify-self: center;
+}
+
+.stage--center .stage__text {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 20px clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.stage--center .stage__body {
+  margin-top: 0;
+}
 
 .stage__visual {
+  grid-area: visual;
   position: relative;
   isolation: isolate;
+  min-width: 0;
 }
 
+.stage__text {
+  grid-area: text;
+  min-width: 0;
+}
+
+/* 背后的“光”改成一块错位的编辑底色，不再糊成塑料光晕 */
 .stage__glow {
   position: absolute;
-  inset: -18% -10%;
+  inset: 7% -2.5% -4% 5%;
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(var(--hue) / 48%), rgb(var(--hue) / 14%) 58%, transparent);
-  filter: blur(48px);
+  border: 1px solid rgb(var(--hue) / 20%);
+  background:
+    linear-gradient(135deg, rgb(var(--hue) / 10%), transparent 56%),
+    rgb(238 242 245 / 2%);
   pointer-events: none;
   transition: opacity 280ms ease, transform 360ms var(--ease);
 }
 
 .stage__visual:hover .stage__glow {
-  transform: scale(1.08);
+  transform: translate3d(4px, 4px, 0);
 }
 
 .stage__motion {
-  will-change: transform, opacity;
+  position: relative;
 }
 
 .stage__tilt {
@@ -77,51 +125,20 @@
   --gx: 50%;
   --gy: 35%;
   position: relative;
-  border-radius: 14px;
-  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-style: preserve-3d;
-  will-change: transform;
 }
 
-/* 桌面端悬停在产品截图上时的玻璃表面扫光 */
-.stage__tilt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    420px circle at var(--gx) var(--gy),
-    rgb(255 255 255 / 12%),
-    rgb(var(--hue) / 8%) 42%,
-    transparent 70%
-  );
-  transition: opacity 260ms ease;
-}
-
-.stage__tilt--active::after {
-  opacity: 1;
-}
-
-.stage__tilt--flat::after {
-  opacity: 0;
-}
-
-/* 展品外框：细描边 + 顶部高光 + 两层投影（一层黑、一层带项目色） */
+/* 展品外框：直边、细线、硬偏移影，像版面里的一张打样 */
 .frame {
   width: 100%;
   height: auto;
-  border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 12%);
+  border: 1px solid rgb(238 242 245 / 16%);
+  border-radius: 0;
   background: var(--bg-frame);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 10%),
-    0 50px 100px -30px rgb(0 0 0 / 75%),
-    0 30px 90px -40px rgb(var(--hue) / 70%);
+    18px 18px 0 rgb(var(--hue) / 9%),
+    0 34px 76px -42px rgb(0 0 0 / 84%);
 }
 
-/* 截图放大按钮：复刻 .frame 外观，悬停/聚焦露出角标 */
 .frame-btn {
   position: relative;
   display: block;
@@ -135,29 +152,33 @@
 
 .frame-btn:hover,
 .frame-btn:focus-visible {
-  border-color: rgb(255 255 255 / 28%);
+  border-color: rgb(var(--hue) / 46%);
+  box-shadow:
+    18px 18px 0 rgb(var(--hue) / 14%),
+    0 34px 76px -42px rgb(0 0 0 / 84%);
 }
 
 .frame-btn__img {
   width: 100%;
   height: auto;
-  transition: transform 360ms var(--ease);
+  transition: transform 420ms var(--ease), filter 420ms ease;
 }
 
-.frame-btn:hover .frame-btn__img {
+.frame-btn:hover .frame-btn__img,
+.frame-btn:focus-visible .frame-btn__img {
   transform: scale(1.025);
+  filter: saturate(1.04);
 }
 
 .frame-btn__hint {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 10px;
   border: 1px solid var(--line-strong);
-  background: rgb(10 13 19 / 82%);
+  background: rgb(3 5 7 / 82%);
   backdrop-filter: blur(8px);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--text);
   opacity: 0;
   transform: translateY(4px);
@@ -173,13 +194,12 @@
   transform: none;
 }
 
-/* 触屏没有悬停态，常显轻提示让访客知道点图可放大 */
 @media (hover: none), (pointer: coarse) {
   .frame-btn__hint {
     opacity: 0.88;
     transform: none;
-    padding: 4px 10px;
-    font-size: 0.74rem;
+    padding: 4px 9px;
+    font-size: 0.72rem;
   }
 }
 
@@ -189,7 +209,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .stage__toggle {
@@ -197,10 +217,10 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
+  padding: 0 18px;
   border: 1px solid rgb(var(--hue) / 48%);
-  background: rgb(var(--hue) / 12%);
+  border-radius: 0;
+  background: rgb(var(--hue) / 10%);
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--text);
@@ -212,8 +232,8 @@
 }
 
 .stage__toggle:hover {
-  background: rgb(var(--hue) / 22%);
-  border-color: rgb(var(--hue) / 78%);
+  background: rgb(var(--hue) / 20%);
+  border-color: rgb(var(--hue) / 76%);
   transform: translateY(-2px);
 }
 
@@ -230,6 +250,62 @@
 .stage__toggle--active:hover {
   background: #fff;
   border-color: #fff;
+}
+
+/* ---------- 展位文字 ---------- */
+
+.stage__index {
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: rgb(var(--hue));
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__name {
+  font-size: clamp(2.2rem, 4.4vw, 4.7rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.stage__tech {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.stage__what {
+  max-width: 34em;
+  font-size: clamp(1rem, 1.25vw, 1.12rem);
+  line-height: 1.82;
+  color: var(--text-soft);
+}
+
+/* 工程难点：每个项目里最该被读到的一句 */
+.stage__detail {
+  max-width: 27em;
+  margin-top: 22px;
+  padding-left: 18px;
+  border-left: 1px solid rgb(var(--hue));
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.16rem, 1.75vw, 1.48rem);
+  line-height: 1.76;
+}
+
+.stage__link {
+  display: inline-block;
+  margin-top: 26px;
+  font-weight: 500;
+}
+
+.stage--split .stage__body,
+.stage--code .stage__body {
+  margin-top: 28px;
 }
 
 /* ---------- 迷你功能互动面板（QuickTranslate & Claude Code GUI） ---------- */
@@ -646,92 +722,6 @@
   color: color-mix(in srgb, rgb(var(--hue-cc)) 65%, white);
 }
 
-/* ---------- 文字 ---------- */
-
-.stage__index {
-  margin-bottom: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-.stage__name {
-  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
-  line-height: 1.12;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.stage__tech {
-  margin-top: 10px;
-  font-size: 0.9rem;
-  /* 项目色和白混一下，暗底上才读得清 */
-  color: color-mix(in srgb, rgb(var(--hue)) 62%, white);
-}
-
-.stage__what {
-  max-width: 34em;
-  font-size: 1.05rem;
-  color: var(--text-soft);
-}
-
-/* 工程难点：宋体单独成段，是每个项目里最该被读到的一句 */
-.stage__detail {
-  max-width: 26em;
-  margin-top: 18px;
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
-  line-height: 1.7;
-}
-
-.stage__link {
-  display: inline-block;
-  margin-top: 24px;
-  font-weight: 500;
-}
-
-/* ---------- 构图一：截图居中在上，文字两栏在下 ---------- */
-
-.stage--center .stage__visual {
-  width: min(100%, 780px);
-  justify-self: center;
-}
-
-.stage--center .stage__text {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 24px clamp(24px, 5vw, 64px);
-}
-
-/* ---------- 构图二、三：左右分栏 ---------- */
-
-.stage--split .stage__inner {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  grid-template-areas: 'text visual';
-}
-
-.stage--code .stage__inner {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-areas: 'visual text';
-}
-
-.stage--split .stage__visual,
-.stage--code .stage__visual {
-  grid-area: visual;
-}
-
-.stage--split .stage__text,
-.stage--code .stage__text {
-  grid-area: text;
-}
-
-.stage--split .stage__body,
-.stage--code .stage__body {
-  margin-top: 24px;
-}
-
 /* ---------- 代码面板 + 三路快排演示 ---------- */
 
 .code {
@@ -1045,21 +1035,15 @@
   to   { opacity: 1; }
 }
 
-/* ---------- 滚动时刻：截图展台 3D 放平点亮；代码面板与互动试玩保持平面 ----------
+/* ---------- 滚动时刻：展品从暗处抬起，幅度克制 ----------
    优先用 CSS 滚动驱动动画；不支持的浏览器由 JS 加 data-reveal 渐亮兜底。 */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .stage:not(.stage--code):not(.stage--demo) .stage__motion {
+    .stage:not(.stage--demo) .stage__motion {
       animation: frame-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 52%;
-    }
-
-    .stage--code .stage__motion {
-      animation: code-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 30%;
+      animation-range: entry 0% cover 38%;
     }
 
     .stage--demo .stage__motion {
@@ -1069,109 +1053,104 @@
     .stage__glow {
       animation: glow-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 58%;
+      animation-range: entry 0% cover 42%;
     }
 
-    .stage:not(.stage--code) .stage__text {
+    .stage__text {
       animation: text-in linear both;
       animation-timeline: view();
-      animation-range: entry 4% cover 44%;
+      animation-range: entry 4% cover 34%;
     }
   }
 }
 
-.stage:not(.stage--code):not(.stage--demo)[data-reveal='wait'] .stage__motion {
-  opacity: 0.12;
-  transform: perspective(1000px) rotateX(26deg) rotateY(var(--tilt-from, 0deg)) translateY(110px) scale(0.84);
-  filter: brightness(0.28) saturate(0.45);
-}
-
-.stage--code[data-reveal='wait'] .stage__motion {
-  opacity: 0.35;
-  transform: translateY(24px);
+.stage:not(.stage--demo)[data-reveal='wait'] .stage__motion {
+  opacity: 0.24;
+  transform: translateY(46px) scale(0.975);
+  filter: brightness(0.62) saturate(0.72);
 }
 
 .stage[data-reveal='wait'] .stage__glow {
   opacity: 0;
-  transform: scale(0.45) translateY(48px);
+  transform: translateY(28px);
 }
 
-.stage:not(.stage--code)[data-reveal='wait'] .stage__text {
-  opacity: 0.15;
-  transform: translateY(42px);
+.stage[data-reveal='wait'] .stage__text {
+  opacity: 0.24;
+  transform: translateY(30px);
 }
 
 .stage[data-reveal='in'] .stage__motion {
   opacity: 1;
-  transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+  transform: none;
   filter: none;
   transition:
-    opacity 860ms var(--ease),
-    transform 860ms var(--ease),
-    filter 860ms var(--ease);
+    opacity 760ms var(--ease),
+    transform 760ms var(--ease),
+    filter 760ms var(--ease);
 }
 
 .stage[data-reveal='in'] .stage__glow {
   opacity: 1;
-  transform: scale(1.06);
+  transform: none;
   transition:
-    opacity 920ms var(--ease),
-    transform 920ms var(--ease);
+    opacity 820ms var(--ease),
+    transform 820ms var(--ease);
 }
 
-.stage:not(.stage--code)[data-reveal='in'] .stage__text {
+.stage[data-reveal='in'] .stage__text {
   opacity: 1;
   transform: none;
   transition:
-    opacity 760ms var(--ease) 80ms,
-    transform 760ms var(--ease) 80ms;
+    opacity 680ms var(--ease) 70ms,
+    transform 680ms var(--ease) 70ms;
 }
 
 @keyframes frame-in {
   from {
-    opacity: 0.12;
-    transform: perspective(1000px) rotateX(26deg) rotateY(var(--tilt-from, 0deg)) translateY(110px) scale(0.84);
-    filter: brightness(0.28) saturate(0.45);
-  }
-  to {
-    opacity: 1;
-    transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
-    filter: none;
-  }
-}
-
-@keyframes code-in {
-  from {
-    opacity: 0.35;
-    transform: translateY(24px);
+    opacity: 0.24;
+    transform: translateY(46px) scale(0.975);
+    filter: brightness(0.62) saturate(0.72);
   }
   to {
     opacity: 1;
     transform: none;
+    filter: none;
   }
 }
 
 @keyframes glow-in {
-  from { opacity: 0; transform: scale(0.45) translateY(48px); }
-  to   { opacity: 1; transform: scale(1.06); }
-}
-
-@keyframes text-in {
-  from { opacity: 0.15; transform: translateY(42px); }
+  from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: none; }
 }
 
-/* ---------- 窄屏：全部单栏，文字在展品下方 ---------- */
+@keyframes text-in {
+  from { opacity: 0.24; transform: translateY(30px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Lightbox 外观与全站直边编辑语言对齐（覆盖上方 demo 继承段中的圆角） */
+.lightbox {
+  background: rgb(3 5 7 / 92%);
+}
+
+.lightbox__close,
+.lightbox__img {
+  border-radius: 0;
+}
+
+/* ---------- 窄屏：全部单栏，展品在前、文字在后 ---------- */
 
 @media (max-width: 900px) {
+  .stage {
+    min-height: 0;
+  }
+
+  .stage__inner,
   .stage--split .stage__inner,
   .stage--code .stage__inner {
     grid-template-columns: 1fr;
     grid-template-areas: 'visual' 'text';
-  }
-
-  .stage--center .stage__text {
-    grid-template-columns: 1fr;
   }
 
   .code__cells {
@@ -1185,31 +1164,60 @@
 }
 
 @media (max-width: 720px) {
+  .works {
+    padding-top: calc(var(--section-pad) * 0.72);
+  }
+
   .works__head {
-    margin-bottom: 12px;
+    min-height: 0;
+    padding-bottom: 28px;
+  }
+
+  .works__title {
+    font-size: clamp(3.4rem, 18vw, 6rem);
+  }
+
+  .works__strip {
+    height: 72px;
   }
 
   .stage {
-    padding-block: clamp(44px, 7vh, 64px);
+    padding-block: clamp(48px, 8vh, 68px);
   }
 
   .stage__inner {
     gap: 28px;
   }
 
+  .stage__glow {
+    inset: 5% -2% -3% 4%;
+  }
+
+  .frame,
+  .frame-btn:hover,
+  .frame-btn:focus-visible {
+    box-shadow:
+      10px 10px 0 rgb(var(--hue) / 10%),
+      0 28px 58px -38px rgb(0 0 0 / 86%);
+  }
+
   .stage--split .stage__body,
   .stage--code .stage__body {
-    margin-top: 16px;
+    margin-top: 18px;
+  }
+
+  .stage--center .stage__text {
+    grid-template-columns: 1fr;
   }
 
   .stage__name {
-    font-size: clamp(1.65rem, 7vw, 2.2rem);
+    font-size: clamp(2rem, 10vw, 3rem);
   }
 
   .stage__detail {
-    margin-top: 14px;
+    margin-top: 18px;
     font-size: 1.12rem;
-    line-height: 1.65;
+    line-height: 1.68;
   }
 
   .qt__grid,

@@ -33,6 +33,12 @@ function ThoughtsView() {
         primaryHref="#essays"
         secondaryLabel={THOUGHTS_HERO.secondaryLabel}
         secondaryHref="#fragments"
+        art="/images/asen-doves.webp"
+        artWidth={506}
+        artHeight={508}
+        mark="THOUGHTS / WHITEOUT"
+        artPosition="center"
+        artMode="emblem"
       />
 
       <section className="chapter" id="essays">
@@ -41,7 +47,7 @@ function ThoughtsView() {
             <div>
               <h2 className="chapter__title text-sheen">札记</h2>
               <p className="space__intro">
-                写给自己看的判断与复盘，点开任意一篇可以读完。
+                这些文字更像校准记录：当时怎么判断，后来哪里需要修正。点开任意一篇可以读完。
               </p>
             </div>
 
@@ -106,7 +112,7 @@ function ThoughtsView() {
             <div>
               <h2 className="chapter__title text-sheen">句摘</h2>
               <p className="space__intro">
-                零碎时刻记下的短句，前四条也会出现在「感悟」开场里。
+                零散时刻记下的短句；它们不是结论，只是后来修改长文时还会回头看的线索。
               </p>
             </div>
           </div>

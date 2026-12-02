@@ -268,7 +268,7 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
 
   return (
     <div
-      className={`tgate ${lifting ? 'tgate--lifting' : ''}`}
+      className={`tgate tgate--thoughts ${lifting ? 'tgate--lifting' : ''}`}
       style={{ '--tgate-hue': 'var(--hue-thoughts)', '--seam': seam } as CSSProperties}
       role="dialog"
       aria-modal="true"

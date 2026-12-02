@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -9,7 +9,7 @@ import './Projects.css'
 /**
  * 项目板块 —— 三个展台
  * 每个项目单独占一段，构图各不相同，背后的环境光取自它自己的截图色调。
- * 截图展台带有明显的 3D 滚动进场亮起与克制悬停反馈；
+ * 截图展台随滚动渐亮，悬停只做轻微图片缩放；
  * 点击截图可放大看原图，也可直接切换成迷你互动演示体验核心机制。
  */
 
@@ -51,8 +51,8 @@ const projects: Project[] = [
     key: 'quicktranslate',
     name: 'QuickTranslate',
     tech: ['Swift', 'macOS', 'Swift Testing'],
-    what: '按一下热键就弹出的即时翻译面板，不切应用，也不抢走当前窗口的焦点。',
-    detail: '四个翻译端点同时请求，谁先成功用谁；失败的端点冷却 60 秒后自动回到队列。82 个 @Test 用例覆盖（Swift Testing）。',
+    what: '热键唤出的 macOS 即时翻译面板：不切应用，也不抢当前窗口焦点。',
+    detail: '四个翻译端点并发竞速，谁先成功用谁；失败节点冷却 60 秒再归队。82 个 Swift Testing 用例守住边界。',
     link: 'https://github.com/d2025440304-ops/QuickTrans_macOS',
     layout: 'center',
     hue: 'var(--hue-qt)',
@@ -68,8 +68,8 @@ const projects: Project[] = [
     key: 'claude-gui',
     name: 'Claude Code GUI',
     tech: ['TypeScript', 'Electron', 'React', 'SQLite'],
-    what: '给 Claude Code 命令行工具做的 macOS 桌面界面：多窗口会话、本地持久化、流式响应，右侧直接看改动的 diff。',
-    detail: '助手回复按节流增量写进 SQLite，流式输出中途崩溃，已经收到的部分也不会丢。',
+    what: '给 Claude Code 命令行做的 macOS 桌面界面：多窗口会话、流式响应、本地持久化，右侧直接看 diff。',
+    detail: '助手回复按节流增量写入 SQLite；即使流式输出中途崩溃，已经落盘的部分也能接着续写。',
     link: 'https://github.com/d2025440304-ops/Claude-code-GUI',
     layout: 'split',
     hue: 'var(--hue-cc)',
@@ -85,8 +85,8 @@ const projects: Project[] = [
     key: 'datastructure',
     name: 'DataStructure_Employment',
     tech: ['C', 'CMake'],
-    what: '从顺序表一路手写到堆、二叉树和排序，每个结构都配一套自己的测试驱动。',
-    detail: '三路快排一次划分出小于、等于、大于三段，等于的那段不再递归，大量重复元素时不会退化到 O(N²)。',
+    what: '用 C 从顺序表手写到堆、二叉树和排序，每个结构都配自己的测试驱动。',
+    detail: '三路快排一次分出小于、等于、大于三段；相等区间不再递归，大量重复元素时避免退化成 O(N²)。',
     link: 'https://github.com/d2025440304-ops/DataStructure_Employment',
     layout: 'code',
     hue: 'var(--hue-ds)',
@@ -94,17 +94,6 @@ const projects: Project[] = [
 ]
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
-
-type TiltState = {
-  rx: number
-  ry: number
-  tx: number
-  ty: number
-  gx: number
-  gy: number
-  active: boolean
-  raf: number
-}
 
 function StageVisual({
   project,
@@ -117,101 +106,20 @@ function StageVisual({
   onOpenLightbox: (trigger: HTMLButtonElement) => void
   onToggleDemo: () => void
 }) {
-  const [mountedDemo, setMountedDemo] = useState(false)
-  const tiltRef = useRef<HTMLDivElement>(null)
-  const stateRef = useRef<TiltState>({
-    rx: 0,
-    ry: 0,
-    tx: 0,
-    ty: 0,
-    gx: 50,
-    gy: 35,
-    active: false,
-    raf: 0,
-  })
+  const [mountedDemo, setMountedDemo] = useState(demoActive)
   const flat = demoActive || !project.shot
 
-  if (demoActive && !mountedDemo) {
-    setMountedDemo(true)
-  }
-
-  useEffect(() => {
-    const st = stateRef.current
-    return () => cancelAnimationFrame(st.raf)
-  }, [])
-
-  const scheduleTilt = () => {
-    const st = stateRef.current
-    if (st.raf) return
-    const tick = () => {
-      st.raf = 0
-      const el = tiltRef.current
-      if (!el) return
-      st.rx += (st.tx - st.rx) * 0.16
-      st.ry += (st.ty - st.ry) * 0.16
-      el.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`)
-      el.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`)
-      el.style.setProperty('--gx', `${st.gx.toFixed(1)}%`)
-      el.style.setProperty('--gy', `${st.gy.toFixed(1)}%`)
-
-      if (Math.abs(st.tx - st.rx) > 0.03 || Math.abs(st.ty - st.ry) > 0.03) {
-        st.raf = requestAnimationFrame(tick)
-      }
-    }
-    st.raf = requestAnimationFrame(tick)
-  }
-
-  // 代码面板或切换到互动面板时把倾角归零，避免操作时面板晃动
-  useEffect(() => {
-    if (!flat) return
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
-  }, [flat])
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (flat || e.pointerType !== 'mouse') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const el = tiltRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    if (!r.width || !r.height) return
-    const nx = (e.clientX - r.left) / r.width
-    const ny = (e.clientY - r.top) / r.height
-    const st = stateRef.current
-    st.tx = (0.5 - ny) * 8.5
-    st.ty = (nx - 0.5) * 10
-    st.gx = nx * 100
-    st.gy = ny * 100
-    if (!st.active) {
-      st.active = true
-      el.classList.add('stage__tilt--active')
-    }
-    scheduleTilt()
-  }
-
-  const onPointerLeave = () => {
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
+  // demo 只在第一次打开时挂载；之后用 hidden 切换，避免每次返回截图都销毁内部状态
+  const handleToggleDemo = () => {
+    if (!demoActive) setMountedDemo(true)
+    onToggleDemo()
   }
 
   return (
     <div className="stage__visual">
       <div className="stage__glow" aria-hidden="true" />
       <div className="stage__motion">
-        <div
-          ref={tiltRef}
-          className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
-          onPointerMove={onPointerMove}
-          onPointerLeave={onPointerLeave}
-        >
+        <div className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}>
           {project.shot ? (
             <>
               <div hidden={demoActive}>
@@ -258,7 +166,7 @@ function StageVisual({
             type="button"
             className={`stage__toggle ${demoActive ? 'stage__toggle--active' : ''}`}
             aria-pressed={demoActive}
-            onClick={onToggleDemo}
+            onClick={handleToggleDemo}
           >
             {demoActive ? '返回截图' : project.demoLabel}
           </button>
@@ -349,8 +257,10 @@ function Projects() {
     <section className="works" id="projects">
       <div className="container works__head">
         <h2 className="works__title text-sheen">项目</h2>
-        <p className="works__lede">三个仓库，从 C 到 Swift 再到 TypeScript。每个都写清了我在里面解决的那个难点，也能直接点开试玩。</p>
+        <p className="works__lede">三个公开仓库，分别解决翻译、AI 会话保存和基础算法三个具体问题；每个都能看源码，两个能直接试玩。</p>
       </div>
+
+      <div className="works__strip art-strip" aria-hidden="true" />
 
       {projects.map((p, idx) => (
         <article

@@ -10,8 +10,8 @@
  */
 
 export const LIFE_HERO = {
-  lines: ['写代码之外，', '把光线、街角和日常，', '洗成几格暗室底片。'],
-  lede: '这里不谈性能和架构，只留住走路时抬起头看到的瞬间、常听的唱片和桌边器物。',
+  lines: ['写代码之外，', '把走过的地方、常听的声音', '和桌上的日常留下来。'],
+  lede: '这里不是摄影作品墙，只是生活侧的备忘：散步、唱片、器物，以及那些让节奏慢下来的片刻。',
   primaryLabel: '看切片',
   secondaryLabel: '日常坐标',
 }
@@ -22,12 +22,11 @@ export type LifeCategory = (typeof LIFE_CATEGORIES)[number]
 export type LifeMoment = {
   id: string
   frameNo: string
-  date: string
-  location: string
+  source: string
   category: Exclude<LifeCategory, '全部'>
   title: string
   excerpt: string
-  exif: string
+  note: string
   /** 底片主色调（RGB 三元组），用于未放图时的暗室氛围构图 */
   accentTint: string
   /** 预留真实照片地址；填入后自动替换为照片展示 */
@@ -36,70 +35,37 @@ export type LifeMoment = {
 
 export const LIFE_MOMENTS: LifeMoment[] = [
   {
-    id: 'sunset-overpass',
-    frameNo: '09A',
-    date: '2026-10',
-    location: '晚高峰天桥',
+    id: 'rooftop-cover',
+    frameNo: '01',
+    source: 'Asen 专辑视觉',
     category: '光影',
-    title: '五点半的逆光与车流尾灯',
-    excerpt: '下课穿过天桥时太阳刚压到楼宇边缘，玻璃幕墙把整条街道染成暖琥珀色，脚步不自觉慢了半拍。',
-    exif: '35mm · f/2.0 · 1/250s',
-    accentTint: '232 168 96',
+    title: '人和楼体之间，留出一片天',
+    excerpt: '人物落在建筑的边缘，左侧的蓝天和云把视线带向画面之外。这里记录的是构图与留白，不是我的亲历。',
+    note: '蓝天 / 建筑 / 留白',
+    accentTint: '92 137 171',
+    image: '/images/asen-rooftop.webp',
   },
   {
-    id: 'late-convenience',
-    frameNo: '14A',
-    date: '2026-09',
-    location: '街角便利店',
+    id: 'doves-cover',
+    frameNo: '02',
+    source: 'Asen 专辑视觉',
     category: '城市',
-    title: '零点后的冷白灯箱',
-    excerpt: '写完一个模块下楼买热美式，整条街只剩便利店玻璃窗亮着，把湿漉漉的柏油路切出一条亮边。',
-    exif: '50mm · f/1.8 · 1/60s',
-    accentTint: '124 186 218',
+    title: '黑场里，两只鸽子朝不同距离飞',
+    excerpt: '画面几乎没有背景信息，大小两只白鸽只靠方向和比例建立远近。黑色留白让视线停在飞行本身。',
+    note: '黑场 / 飞行 / 远近',
+    accentTint: '190 196 204',
+    image: '/images/asen-doves.webp',
   },
   {
-    id: 'rainy-desk',
-    frameNo: '21A',
-    date: '2026-08',
-    location: '书桌窗台',
+    id: 'live-cover',
+    frameNo: '03',
+    source: 'Asen 现场影像',
     category: '日常',
-    title: '雨天台灯与半杯手冲',
-    excerpt: '雨点敲在窗框上的时候最适合安静看点闲书，浅烘豆子凉了一半，桌面只有台灯那一圈暖光。',
-    exif: '28mm · f/2.8 · 1/80s',
-    accentTint: '214 152 108',
-  },
-  {
-    id: 'harbor-ferry',
-    frameNo: '27A',
-    date: '2026-06',
-    location: '海边渡口',
-    category: '光影',
-    title: '退潮后留在礁石上的反光',
-    excerpt: '傍晚风很大，水面被吹成细碎的银箔，远处的轮渡鸣笛拖得很长，像把时间拉宽了一点。',
-    exif: '35mm · f/4.0 · 1/500s',
-    accentTint: '188 164 218',
-  },
-  {
-    id: 'old-alley',
-    frameNo: '32A',
-    date: '2026-05',
-    location: '老街巷口',
-    category: '城市',
-    title: '梧桐树影落在砖墙上的下午',
-    excerpt: '没有目的地的散步总能撞见安静的小院，三点钟的树影斜着爬上斑驳灰墙，风一吹就晃起来。',
-    exif: '40mm · f/2.0 · 1/320s',
-    accentTint: '206 176 116',
-  },
-  {
-    id: 'film-rolls',
-    frameNo: '36A',
-    date: '2026-03',
-    location: '桌角托盘',
-    category: '日常',
-    title: '待冲洗的几卷负片与旧耳机',
-    excerpt: '把零碎的周末装进塑料暗盒里，等攒够三四卷再一起送去冲洗，留一点延迟满足的期待。',
-    exif: '35mm · f/2.8 · 1/100s',
-    accentTint: '164 178 214',
+    title: '台上与台下，共用一束光',
+    excerpt: '黑白现场图里，台上的人物与举起的手挤进同一块亮部。小尺寸保留颗粒，不把它放大成背景。',
+    note: '黑白 / 现场 / 颗粒',
+    accentTint: '145 151 159',
+    image: '/images/asen-live.webp',
   },
 ]
 
@@ -113,55 +79,45 @@ export const LIFE_RHYTHM: LifeRhythmGroup[] = [
   {
     label: '最近常听',
     hueVar: '--hue-life',
-    tags: ['Post-Rock', 'Ambient Piano', 'City Pop', 'Lo-Fi Beats'],
+    tags: ['Asen'],
   },
   {
-    label: '城市角落',
+    label: '偏爱的画面',
     hueVar: '--hue-cc',
-    tags: ['傍晚天桥', '24h 书店', '江边步道', '老街咖啡馆'],
+    tags: ['城市高处', '黑场留白', '黑白现场'],
   },
   {
-    label: '日常器物',
+    label: '这组影像',
     hueVar: '--hue-ds',
-    tags: ['35mm 定焦', '机械键盘', '手冲壶', '方格笔记本'],
+    tags: ['专辑视觉', '构图参考', '不借用经历'],
   },
 ]
 
 export type LifeGateFrame = {
   frameNo: string
-  date: string
-  place: string
   title: string
-  exposure: string
+  note: string
 }
 
 export const LIFE_GATE_FRAMES: LifeGateFrame[] = [
   {
-    frameNo: '09A',
-    date: '2026.10',
-    place: '晚高峰天桥',
-    title: '五点半的逆光与车流尾灯',
-    exposure: '35mm · f/2.0 · 1/250s',
+    frameNo: '01',
+    title: '天台与蓝天',
+    note: '建筑 / 留白 / 远景',
   },
   {
-    frameNo: '14A',
-    date: '2026.09',
-    place: '街角便利店',
-    title: '零点后的冷白灯箱',
-    exposure: '50mm · f/1.8 · 1/60s',
+    frameNo: '02',
+    title: '黑场与白鸽',
+    note: '方向 / 远近 / 留白',
   },
   {
-    frameNo: '27A',
-    date: '2026.06',
-    place: '海边渡口',
-    title: '退潮后留在礁石上的反光',
-    exposure: '35mm · f/4.0 · 1/500s',
+    frameNo: '03',
+    title: '台上的一束光',
+    note: '黑白 / 人群 / 颗粒',
   },
   {
-    frameNo: '36A',
-    date: '2026.03',
-    place: '桌角托盘',
-    title: '待冲洗的几卷负片与旧耳机',
-    exposure: '35mm · f/2.8 · 1/100s',
+    frameNo: '04',
+    title: '个人头像',
+    note: '直闪 / 肖像 / 暖色',
   },
 ]

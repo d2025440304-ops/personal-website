@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import './Hero.css'
 
 type Props = {
@@ -10,13 +10,21 @@ type Props = {
   primaryHref: string
   secondaryLabel: string
   secondaryHref: string
+  /** 右侧氛围影像；只承担视觉节奏，不把频道内容硬套到图片来源 */
+  art: string
+  artWidth: number
+  artHeight: number
+  /** 右下角竖排空间标记 */
+  mark: string
+  artPosition?: string
+  artPositionMobile?: string
+  /** photo：整幅照片；emblem：黑底封面按原始尺寸居中，不强行拉伸 */
+  artMode?: 'photo' | 'emblem'
 }
-
-const FOLLOW = 0.08
 
 /**
  * 频道共用首屏
- * 与技术首屏共用 Hero.css 与鼠标跟随光场，仅按频道替换标题与环境光色相。
+ * 与技术首屏共用满屏编辑构图；每个频道只替换色相、文案和右侧影像。
  */
 function ChannelHero({
   lines,
@@ -27,81 +35,71 @@ function ChannelHero({
   primaryHref,
   secondaryLabel,
   secondaryHref,
+  art,
+  artWidth,
+  artHeight,
+  mark,
+  artPosition = 'center',
+  artPositionMobile = 'center 22%',
+  artMode = 'photo',
 }: Props) {
-  const heroRef = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    const hero = heroRef.current
-    if (!hero || !window.matchMedia('(pointer: fine)').matches) return
-
-    const cur = { x: 0.68, y: 0.32 }
-    const target = { ...cur }
-    let raf = 0
-
-    const tick = () => {
-      cur.x += (target.x - cur.x) * FOLLOW
-      cur.y += (target.y - cur.y) * FOLLOW
-      hero.style.setProperty('--mx', `${cur.x * 100}%`)
-      hero.style.setProperty('--my', `${cur.y * 100}%`)
-      raf =
-        Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.001
-          ? requestAnimationFrame(tick)
-          : 0
-    }
-
-    const onMove = (e: PointerEvent) => {
-      const r = hero.getBoundingClientRect()
-      target.x = (e.clientX - r.left) / r.width
-      target.y = (e.clientY - r.top) / r.height
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
-    hero.addEventListener('pointermove', onMove)
-    return () => {
-      hero.removeEventListener('pointermove', onMove)
-      cancelAnimationFrame(raf)
-    }
-  }, [])
-
   return (
     <section
-      className="hero"
+      className={`hero hero--channel${artMode === 'emblem' ? ' hero--emblem' : ''}`}
       id="top"
-      ref={heroRef}
       style={
         {
           '--hero-hue': `var(${hueVar})`,
           '--hero-hue-2': `var(${hue2Var})`,
+          '--art-position': artPosition,
+          '--art-position-mobile': artPositionMobile,
         } as CSSProperties
       }
     >
+      <div className="hero__media" aria-hidden="true">
+        <img
+          className="hero__photo"
+          src={art}
+          alt=""
+          width={artWidth}
+          height={artHeight}
+          decoding="async"
+          fetchPriority="high"
+        />
+      </div>
       <div className="hero__light" aria-hidden="true" />
       <div className="hero__grid" aria-hidden="true" />
 
       <div className="container hero__inner">
-        <h1 className="hero__title">
-          {lines.map((line, i) => (
-            <span className="hero__line" key={line}>
-              <span className="text-sheen" style={{ animationDelay: `${120 + i * 90}ms` }}>
-                {line}
+        <div className="hero__copy">
+          <h1 className="hero__title">
+            {lines.map((line, i) => (
+              <span className="hero__line" key={line}>
+                <span className="text-sheen" style={{ animationDelay: `${140 + i * 100}ms` }}>
+                  {line}
+                </span>
               </span>
-            </span>
-          ))}
-        </h1>
+            ))}
+          </h1>
 
-        <div className="hero__foot">
-          <p className="hero__lede">{lede}</p>
+          <div className="hero__foot">
+            <p className="hero__lede">{lede}</p>
 
-          <div className="hero__actions">
-            <a className="btn btn--solid" href={primaryHref}>
-              {primaryLabel}
-            </a>
-            <a className="btn btn--ghost" href={secondaryHref}>
-              {secondaryLabel}
-            </a>
+            <div className="hero__actions">
+              <a className="btn btn--solid" href={primaryHref}>
+                {primaryLabel}
+              </a>
+              <a className="btn btn--ghost" href={secondaryHref}>
+                {secondaryLabel}
+              </a>
+            </div>
           </div>
         </div>
       </div>
+
+      <span className="hero__mark" aria-hidden="true">
+        {mark}
+      </span>
     </section>
   )
 }

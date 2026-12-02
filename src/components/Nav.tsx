@@ -13,16 +13,14 @@ type Props = {
  * 左：Dai；中：生活 / 学习 / 技术 / 感悟 四频道互切；
  * 右：当前频道页内章节锚点（桌面端）+ 门扉入口按钮。
  */
-function detectActive(sectionIds: string[]): string | null {
+function detectActiveFromTops(targets: { id: string; top: number }[]): string | null {
   if (window.scrollY < 160) return null
   if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40) {
-    return sectionIds[sectionIds.length - 1] ?? null
+    return targets[targets.length - 1]?.id ?? null
   }
-  const probe = window.innerHeight * 0.38
-  for (let i = sectionIds.length - 1; i >= 0; i--) {
-    const id = sectionIds[i]
-    const el = document.getElementById(id)
-    if (el && el.getBoundingClientRect().top <= probe) return id
+  const probe = window.scrollY + window.innerHeight * 0.38
+  for (let i = targets.length - 1; i >= 0; i--) {
+    if (targets[i].top <= probe) return targets[i].id
   }
   return null
 }
@@ -34,22 +32,47 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
 
   useEffect(() => {
     const ids = sections.map((s) => s.id)
-    let raf = 0
+    let targets: { id: string; top: number }[] = []
+    let scrollRaf = 0
+    let measureRaf = 0
+
     const update = () => {
-      raf = 0
+      scrollRaf = 0
       setScrolled(window.scrollY > 40)
-      setActive(detectActive(ids))
+      setActive(detectActiveFromTops(targets))
     }
+
+    // 滚动时只读缓存的文档坐标；布局本身只在尺寸或内容高度变化后重新测量
+    const measure = () => {
+      measureRaf = 0
+      targets = ids.flatMap((id) => {
+        const el = document.getElementById(id)
+        return el ? [{ id, top: el.getBoundingClientRect().top + window.scrollY }] : []
+      })
+      update()
+    }
+
+    const scheduleMeasure = () => {
+      if (!measureRaf) measureRaf = requestAnimationFrame(measure)
+    }
+
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update)
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(update)
     }
-    update()
+
+    measure()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+    window.addEventListener('resize', scheduleMeasure, { passive: true })
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
+    resizeObserver?.observe(document.body)
+
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(scrollRaf)
+      cancelAnimationFrame(measureRaf)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', scheduleMeasure)
+      resizeObserver?.disconnect()
     }
   }, [sections])
 

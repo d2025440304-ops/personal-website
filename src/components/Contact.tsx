@@ -121,6 +121,8 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
         </div>
       </div>
 
+      <div className="contact__strip art-strip" aria-hidden="true" />
+
       <div className="container">
         <div className="contact__foot">
           <p className="contact__copy">
@@ -128,7 +130,7 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
             <a className="link" href={SITE_REPO} target="_blank" rel="noopener noreferrer">
               本站源码在 GitHub
             </a>
-            。
+            。视觉素材：Asen 专辑封面，仅作个人主页视觉引用。
           </p>
 
           <div className="contact__gate">

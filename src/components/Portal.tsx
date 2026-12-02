@@ -79,6 +79,17 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
       aria-label="选择进入方向"
       style={{ '--portal-hue': activeHue } as CSSProperties}
     >
+      <div className="portal__art" aria-hidden="true">
+        <img
+          className="portal__roof"
+          src="/images/asen-rooftop.webp"
+          alt=""
+          width="1192"
+          height="1164"
+          decoding="async"
+        />
+        <div className="portal__doves art-strip" />
+      </div>
       <div className="portal__light" aria-hidden="true" />
       <div className="portal__grid-bg" aria-hidden="true" />
 
@@ -98,9 +109,9 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
         </header>
 
         <div className="portal__head">
-          <h1 className="portal__title text-sheen">选一扇门，走进不同的角落</h1>
+          <h1 className="portal__title text-sheen">四扇门，四种节奏。</h1>
           <p className="portal__sub">
-            四个频道各有独立的开场与空间；进入后也可以随时从顶部切换。
+            生活、学习、技术与感悟各自独立成片；进入后也可以随时从顶部切换。
           </p>
         </div>
 

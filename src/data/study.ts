@@ -9,8 +9,8 @@
  */
 
 export const STUDY_HERO = {
-  lines: ['从系统调用、网络协议，', '到亲手写通每一行实现，', '把零散概念接成网络。'],
-  lede: '学习不是把名词背下来，而是找到概念之间的因果连线，直到能独立推演一遍。',
+  lines: ['把底层概念拆开，', '再亲手写一遍，', '直到它们能被我调用。'],
+  lede: '这里记录三条长期主线：操作系统、网络和算法。每条都尽量落到源码、实验或一份能跑的实现上。',
   primaryLabel: '看主线',
   secondaryLabel: '笔记与书单',
 }
@@ -20,7 +20,6 @@ export type StudyTrack = {
   num: string
   title: string
   status: '深入中' | '已成体系' | '持续补充'
-  progress: number
   hueVar: string
   summary: string
   topics: string[]
@@ -32,7 +31,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '01',
     title: '操作系统与并发原语',
     status: '深入中',
-    progress: 72,
     hueVar: '--hue-study',
     summary: '顺着虚拟内存、页表映射与进程调度往下挖，用小实验验证锁竞争、无锁队列与条件变量的边界条件。',
     topics: ['虚拟内存', 'epoll 事件循环', 'Mutex / Condvar', '内存屏障'],
@@ -42,7 +40,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '02',
     title: '网络协议与本地存储',
     status: '持续补充',
-    progress: 64,
     hueVar: '--hue-cc',
     summary: '关注连接复用、超时退避与 WAL 日志持久化，尽量把书里的状态机落到实际抓包和崩溃恢复测试里。',
     topics: ['TCP 状态机', 'HTTP/2 多路复用', 'SQLite WAL', '指数退避'],
@@ -52,7 +49,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '03',
     title: '数据结构与算法分析',
     status: '已成体系',
-    progress: 88,
     hueVar: '--hue-ds',
     summary: '用 C99 从零实现线性表、堆、平衡树与各类排序，给每个结构补全边界单测并对照时间复杂度曲线。',
     topics: ['三路快排', '二叉堆', '红黑树旋转', '复杂度推导'],

@@ -3,28 +3,28 @@ import './About.css'
 
 /**
  * 关于板块
- * 只讲仓库能证明的事：从 C 手写数据结构，到 Swift 和 TypeScript 做能用的东西。
- * 用轻量里程碑卡片与胶囊标签收束中后段节奏，和前半段的项目展台保持一致。
+ * 左侧是个人头像与一句身份陈述，右侧按“地基 / 工具 / 当下”组织经历；
+ * 语言、技术与正在学习的部分收成表格化事实，而不是一排装饰卡片。
  */
 
 const milestones = [
   {
     index: '01',
-    label: '起步',
+    label: '地基',
     hue: 'var(--hue-ds)',
-    text: '我从 C 起步，把课本上的数据结构一个个亲手实现、配测试跑通——这是后面所有项目的地基。',
+    text: '从 C 开始，把顺序表、堆、树和排序一个个亲手实现，再给每个结构补上边界测试。它不快，但让我知道每个抽象底下到底发生了什么。',
   },
   {
     index: '02',
     label: '工具',
     hue: 'var(--hue-qt)',
-    text: '后来做了两个自己每天在用的东西。一个是 macOS 原生的即时翻译，按热键就出来，不打断手上的事；另一个是给 Claude Code 命令行套的桌面界面，把命令行里的对话挪进一个真正的桌面窗口。',
+    text: '后来开始做每天真的会打开的东西：热键即时翻译面板，以及给 Claude Code 命令行套的桌面界面。它们都先解决我自己的卡顿，再慢慢补工程细节。',
   },
   {
     index: '03',
     label: '当下',
     hue: 'var(--hue-cc)',
-    text: '最近在补计算机基础和 C++ 工程化，也在备考蓝桥杯。这个网站本身也是练手的一部分。',
+    text: '现在系统补操作系统、计算机网络和 C++ 工程化，也在准备蓝桥杯。目标很朴素：把后端需要的基本功练到可以随手调用。',
   },
 ]
 
@@ -48,11 +48,27 @@ const factGroups = [
 
 function About() {
   return (
-    <section className="chapter" id="about">
-      <div className="container chapter__grid">
-        <h2 className="chapter__title text-sheen">关于</h2>
+    <section className="about" id="about">
+      <div className="container about__grid">
+        <div className="about__identity">
+          <div className="about__portrait">
+            <img
+              src="/images/dai-portrait.webp"
+              alt="Dai 的个人头像"
+              width="334"
+              height="328"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <p className="about__statement">
+            Dai，后端方向的大一学生。写工具，也写底层练习；更在意一个东西能不能长期用，而不是第一眼看起来热不热闹。
+          </p>
+        </div>
 
-        <div>
+        <div className="about__main">
+          <h2 className="about__title text-sheen">先把基础写进手里，再把工具做进日常。</h2>
+
           <ol className="about__story">
             {milestones.map((m) => (
               <li

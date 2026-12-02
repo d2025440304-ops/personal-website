@@ -20,7 +20,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '生活',
     en: 'LIFE',
     hueVar: '--hue-life',
-    portalDesc: '把散落的光线、走过的街角和日常器物收进暗室胶片。',
+    portalDesc: '散步、唱片、器物和几张生活切片；不是作品墙，是节奏慢下来的那一侧。',
     gateTag: '暗室胶片曝光',
     sections: [
       { id: 'moments', label: '切片' },
@@ -34,7 +34,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '学习',
     en: 'STUDY',
     hueVar: '--hue-study',
-    portalDesc: '从底层原理到工程实践，记录正在搭建的知识脉络与读书卡片。',
+    portalDesc: '操作系统、网络与数据结构的长期主线，配上真正读过、写过的验证笔记。',
     gateTag: '知识脉络点亮',
     sections: [
       { id: 'tracks', label: '主线' },
@@ -48,7 +48,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '技术',
     en: 'TECH',
     hueVar: '--hue-tech',
-    portalDesc: 'macOS 小工具、桌面客户端与手写底层数据结构，附可交互演示。',
+    portalDesc: '三个公开仓库：macOS 翻译面板、Claude Code 桌面界面和 C 数据结构练习，附可交互演示。',
     gateTag: 'SHA-256 区块挖矿',
     sections: [
       { id: 'projects', label: '项目' },
@@ -62,7 +62,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '感悟',
     en: 'THOUGHTS',
     hueVar: '--hue-thoughts',
-    portalDesc: '写给自己看的长短随笔与句摘，留住那些一闪而过的判断。',
+    portalDesc: '关于工具、节奏和做东西方法的短随笔；写给自己，也留给以后校准。',
     gateTag: '光波涟漪凝聚',
     sections: [
       { id: 'essays', label: '札记' },

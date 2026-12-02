@@ -92,6 +92,15 @@
   transition: opacity 200ms ease;
 }
 
+/* 离场中整层不再接收指针；bar 平时显式恢复 auto，这里要一并压回 none */
+.tgate--lifting {
+  pointer-events: none;
+}
+
+.tgate--lifting .tgate__bar {
+  pointer-events: none;
+}
+
 .tgate__canvas {
   position: absolute;
   inset: 0;

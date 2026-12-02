@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPrefixHasher, toHex } from './sha256'
@@ -20,6 +21,7 @@ import {
 } from './chain'
 import { blockDelay, buildWorld, type Point, type World } from './network'
 import type { MineWorkerMessage, MineWorkerRequest } from './mine.worker'
+import { isEditableTarget, isEscapeKey, shouldIgnoreGlobalKey } from './gate-keys'
 import './Gate.css'
 
 /**
@@ -384,6 +386,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  const liftTimerRef = useRef<number | null>(null)
 
   // 视口与镜头状态全放在 ref 里，由单个 rAF 循环驱动，避免拖拽/缩放触发 React 重渲染
   const viewportRef = useRef<Viewport>(readViewport())
@@ -422,6 +425,14 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     (i: number): Point => (i < last ? world.blocks[i] : world.miners[winner ?? 0]),
     [world, last, winner],
   )
+
+  // resize 监听只注册一次；最新 step / posOf 通过 ref 读取，避免 effect 随时间线重跑
+  const stepRef = useRef(step)
+  const posOfRef = useRef(posOf)
+  useEffect(() => {
+    stepRef.current = step
+    posOfRef.current = posOf
+  }, [step, posOf])
 
   /** 同步执行一帧镜头插值、DOM transform 写入与 Canvas 重绘；需要继续动画则自动预约下一帧 */
   const scheduleDraw = useCallback(() => {
@@ -491,6 +502,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 快进到最后一步：还没人挖到就以低难度当场比完 */
   const skipToEnd = useCallback(() => {
+    if (liftingRef.current) return
     setJumped(true)
     setMine((m) => (m?.winner != null ? m : mineFast()))
     focusRef.current = last
@@ -501,6 +513,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   /** 翻看第 i 个区块：镜头飞过去，详情面板换成它 */
   const focusBlock = useCallback(
     (i: number) => {
+      if (liftingRef.current) return
       const next = (i + total) % total
       focusRef.current = next
       setFocusIdx(next)
@@ -529,12 +542,38 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
           }
         : null
     onLift(receipt)
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(() => {
+      liftTimerRef.current = null
+      onDone()
+    }, LIFT_MS)
   }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
-  // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
+  /** 返回门扉；离场开始后不再响应，避免打断正在收起的幕布 */
+  const backToPortal = useCallback(() => {
+    if (liftingRef.current) return
+    onBackToPortal?.()
+  }, [onBackToPortal])
+
+  /** 空白处点击可快进；落在按钮等控件上的点击只执行控件自己的语义 */
+  const onGateClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (ready || liftingRef.current) return
+    if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select')) return
+    skipToEnd()
+  }
+
+  // 组件因返回门扉或切换频道提前卸载时，清掉尚未触发的 onDone，避免旧定时器把 App 错推到 done
   useEffect(() => {
-    const syncCanvas = () => {
+    return () => {
+      if (liftTimerRef.current !== null) {
+        window.clearTimeout(liftTimerRef.current)
+        liftTimerRef.current = null
+      }
+    }
+  }, [])
+
+  // Canvas 尺寸同步与 resize 监听只注册一次；step 驱动的时间线运镜在下面的独立 effect 里
+  useEffect(() => {
+    const syncCanvasSize = () => {
       const v = readViewport()
       viewportRef.current = v
       const canvas = canvasRef.current
@@ -545,22 +584,31 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         const ctx = canvas.getContext('2d')
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
-      if (step >= STEP_READY) {
-        moveCam(closeUp(v, posOf(focusRef.current)), 0)
-      } else if (step >= STEP_NET) {
+    }
+
+    // 只有真实 resize 才把镜头 snap 到新视口；step 变化本身不再重排/重置镜头
+    const onResize = () => {
+      syncCanvasSize()
+      const v = viewportRef.current
+      const currentStep = stepRef.current
+      if (currentStep >= STEP_READY) {
+        moveCam(closeUp(v, posOfRef.current(focusRef.current)), 0)
+      } else if (currentStep >= STEP_NET) {
         moveCam(overview(v, world.half), 0)
       } else {
         scheduleDraw()
       }
     }
-    syncCanvas()
-    window.addEventListener('resize', syncCanvas)
+
+    syncCanvasSize()
+    scheduleDraw()
+    window.addEventListener('resize', onResize)
     return () => {
-      window.removeEventListener('resize', syncCanvas)
+      window.removeEventListener('resize', onResize)
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [step, world, posOf, moveCam, scheduleDraw])
+  }, [world, moveCam, scheduleDraw])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {
@@ -599,42 +647,32 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     moveCam(overview(v, world.half), step === STEP_NET ? 2600 : 600)
   }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw])
 
-  // 挖矿比赛：优先用 Web Worker 离线算哈希，不支持时自动降级到轻量主线程时间片
+  // 挖矿比赛：优先用 Web Worker 离线算哈希；构造失败、脚本错误或消息解码错误都走同一条幂等主线程降级路径
   useEffect(() => {
     if (step !== STEP_MINE) return
 
     let active = true
     let worker: Worker | null = null
     let raf = 0
+    let fallbackStarted = false
+    let workerWon = false
 
-    try {
-      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
-      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
-        const msg = e.data
-        setMine({
-          nonces: msg.nonces,
-          hashes: msg.hashes,
-          bits: msg.bits,
-          rate: msg.rate,
-          winner: msg.winner,
-          foundMs: msg.foundMs,
-        })
-        if (msg.type === 'won') {
-          worker?.terminate()
-          worker = null
-          setStep(STEP_WON)
-        }
-      }
-      const req: MineWorkerRequest = {
-        heads,
-        mineSeconds: MINE_SECONDS,
-        retargetAfterMs: RETARGET_AFTER_MS,
-        retargetEveryMs: RETARGET_EVERY_MS,
-        fastBits: FAST_BITS,
-      }
-      worker.postMessage(req)
-    } catch {
+    /** 停掉 Worker 并摘掉消息钩子，避免已排队消息在降级后继续覆盖主线程挖矿状态 */
+    const stopWorker = () => {
+      if (!worker) return
+      worker.onmessage = null
+      worker.onerror = null
+      worker.onmessageerror = null
+      worker.terminate()
+      worker = null
+    }
+
+    /** 启动主线程时间片挖矿；幂等，同步 throw 与异步 error 同时发生时也只启动一次 */
+    const startFallback = () => {
+      if (!active || fallbackStarted || workerWon) return
+      fallbackStarted = true
+      stopWorker()
+
       // 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算
       const n = heads.length
       const hashers = heads.map(createPrefixHasher)
@@ -689,9 +727,48 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       raf = requestAnimationFrame(tick)
     }
 
+    try {
+      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
+        if (!active) return
+        const msg = e.data
+        setMine({
+          nonces: msg.nonces,
+          hashes: msg.hashes,
+          bits: msg.bits,
+          rate: msg.rate,
+          winner: msg.winner,
+          foundMs: msg.foundMs,
+        })
+        if (msg.type === 'won') {
+          workerWon = true
+          stopWorker()
+          setStep(STEP_WON)
+        }
+      }
+      worker.onerror = (event) => {
+        event.preventDefault()
+        startFallback()
+      }
+      worker.onmessageerror = (event) => {
+        event.preventDefault()
+        startFallback()
+      }
+      const req: MineWorkerRequest = {
+        heads,
+        mineSeconds: MINE_SECONDS,
+        retargetAfterMs: RETARGET_AFTER_MS,
+        retargetEveryMs: RETARGET_EVERY_MS,
+        fastBits: FAST_BITS,
+      }
+      worker.postMessage(req)
+    } catch {
+      startFallback()
+    }
+
     return () => {
       active = false
-      worker?.terminate()
+      stopWorker()
       cancelAnimationFrame(raf)
     }
   }, [step, heads])
@@ -701,9 +778,22 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     if (ready) enterRef.current?.focus()
   }, [ready])
 
-  // 全局按键：没播完时任意键快进；播完后 ← → ↑ ↓ 翻看区块，Enter 进入
+  // 全局按键：Escape 回门扉；没播完时普通按键快进；播完后 ← → ↑ ↓ 翻看区块，Enter 进入
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (liftingRef.current || isEditableTarget(e.target)) return
+
+      if (isEscapeKey(e)) {
+        if (onBackToPortal) {
+          e.preventDefault()
+          backToPortal()
+        }
+        return
+      }
+
+      // Tab、修饰键、带修饰键的组合键都不能快进或误触发门内快捷键
+      if (shouldIgnoreGlobalKey(e)) return
+
       if (!ready) {
         skipToEnd()
         return
@@ -715,20 +805,22 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         e.preventDefault()
         focusBlock(focusIdx - 1)
       } else if (e.key === 'Enter') {
-        if (e.target instanceof Element && e.target.closest('.gate__chip, .gate__enter, .gate__skip')) return
+        // Enter 落在区块或底部控件上时只保留控件原生 click 语义，避免一次按键同时查看并离场
+        if (e.target instanceof Element && e.target.closest('.block, .gate__chip, .gate__enter, .gate__skip')) return
         e.preventDefault()
         lift()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ready, lift, skipToEnd, focusBlock, focusIdx])
+  }, [ready, lift, skipToEnd, focusBlock, focusIdx, onBackToPortal, backToPortal])
 
   // 滚轮缩放：以指针所在的世界坐标为不动点，直接修改 camRef 不触发 React 重渲染
   useEffect(() => {
     const el = gateRef.current
     if (!el || !ready) return
     const onWheel = (e: WheelEvent) => {
+      if (liftingRef.current) return
       e.preventDefault()
       const v = viewportRef.current
       const a = anchorOf(v)
@@ -754,7 +846,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 拖拽平移 + 双指捏合缩放：直接改 camRef 并预约 rAF 重绘，零 React 重渲染 */
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
+    if (!ready || liftingRef.current || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const cur = camRef.current.cur
 
@@ -782,7 +874,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return
+    if (liftingRef.current || !pointersRef.current.has(e.pointerId)) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
     if (pointersRef.current.size >= 2 && pinchRef.current) {
@@ -830,8 +922,9 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     setDragging(false)
   }
 
-  /** 点区块：拖拽结束时的那次 click 不算 */
+  /** 点区块：拖拽结束时的那次 click 不算；离场后也不再响应 */
   const onBlockClick = (i: number) => {
+    if (liftingRef.current) return
     if (suppressClickRef.current) {
       suppressClickRef.current = false
       return
@@ -873,7 +966,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="入场动画"
-      onClick={() => !ready && skipToEnd()}
+      onClick={onGateClick}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -1105,7 +1198,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
       <div className="gate__top-actions">
         {onBackToPortal && (
-          <button className="gate__skip" type="button" onClick={onBackToPortal}>
+          <button className="gate__skip" type="button" onClick={backToPortal}>
             切换入口
           </button>
         )}

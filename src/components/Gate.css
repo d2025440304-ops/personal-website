@@ -38,6 +38,11 @@
   animation-duration: 1ms !important;
 }
 
+/* 离场中整层不再接收指针，幕布下的页面可以立即接管 */
+.gate--lifting {
+  pointer-events: none;
+}
+
 /* ---------- 幕布 ---------- */
 
 .gate__half {

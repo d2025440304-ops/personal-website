@@ -100,4 +100,124 @@ describe('Gate：减弱动效路径', () => {
     // 访客块（#4）默认被选中
     expect(chips[4]).toHaveAttribute('aria-current', 'true')
   })
+
+  it('Enter 来自 .block 内部时不触发现场离场', () => {
+    const onLift = vi.fn()
+    render(<Gate onLift={onLift} onDone={vi.fn()} />)
+
+    const block = screen.getByRole('button', { name: '区块 #0 DataStructure_Employment' })
+    const title = block.querySelector('.block__title')
+    expect(title).not.toBeNull()
+    fireEvent.keyDown(title!, { key: 'Enter' })
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it('离场中键盘、索引和切换入口都不再响应', () => {
+    const onLift = vi.fn()
+    const onBackToPortal = vi.fn()
+    render(<Gate onLift={onLift} onDone={vi.fn()} onBackToPortal={onBackToPortal} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+    expect(onLift).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog', { name: '入场动画' })).toHaveClass('gate--lifting')
+
+    const chips = within(screen.getByRole('navigation', { name: '区块索引' })).getAllByRole('button')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: '切换入口' }))
+    fireEvent.click(chips[0])
+
+    expect(onBackToPortal).not.toHaveBeenCalled()
+    expect(chips[0]).not.toHaveAttribute('aria-current')
+    expect(chips[4]).toHaveAttribute('aria-current', 'true')
+    expect(onLift).toHaveBeenCalledOnce()
+  })
+
+  it('离场后提前卸载会取消 onDone 定时器', () => {
+    const onDone = vi.fn()
+    const { unmount } = render(<Gate onLift={vi.fn()} onDone={onDone} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+    unmount()
+    act(() => {
+      vi.advanceTimersByTime(1100)
+    })
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})
+
+describe('Gate：正常动画入口的键盘守卫', () => {
+  beforeEach(() => {
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+  })
+
+  it('Tab、修饰键和组合键不会快进，普通按键仍会快进', () => {
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    const dialog = screen.getByRole('dialog', { name: '入场动画' })
+
+    fireEvent.keyDown(window, { key: 'Tab' })
+    fireEvent.keyDown(window, { key: 'Shift' })
+    fireEvent.keyDown(window, { key: 'Control' })
+    fireEvent.keyDown(window, { key: 'x', ctrlKey: true })
+    expect(dialog).not.toHaveClass('gate--ready')
+
+    fireEvent.keyDown(window, { key: 'x' })
+    expect(dialog).toHaveClass('gate--ready')
+  })
+
+  it('Escape 回门扉，而不是快进或直接进入', () => {
+    const onLift = vi.fn()
+    const onBackToPortal = vi.fn()
+    render(<Gate onLift={onLift} onDone={vi.fn()} onBackToPortal={onBackToPortal} />)
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onBackToPortal).toHaveBeenCalledOnce()
+    expect(onLift).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: '入场动画' })).not.toHaveClass('gate--ready')
+  })
+
+  it('Worker 异步 error 后终止 Worker，并启动主线程降级挖矿', async () => {
+    class FakeWorker {
+      static instances: FakeWorker[] = []
+      onmessage: ((e: MessageEvent) => void) | null = null
+      onerror: ((e: ErrorEvent) => void) | null = null
+      onmessageerror: ((e: MessageEvent) => void) | null = null
+      postMessage = vi.fn()
+      terminate = vi.fn()
+
+      constructor() {
+        FakeWorker.instances.push(this)
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker)
+    try {
+      render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+
+      // 正常时间线最多约 4.3 秒进入挖矿；分段推进，让每个 step 的 effect 有机会排下一个定时器
+      for (let i = 0; i < 40 && FakeWorker.instances.length === 0; i++) {
+        act(() => {
+          vi.advanceTimersByTime(200)
+        })
+      }
+      expect(FakeWorker.instances).toHaveLength(1)
+      const worker = FakeWorker.instances[0]
+      expect(worker.postMessage).toHaveBeenCalledOnce()
+
+      // 降级校准依赖真实流逝时间，切回真实计时器后再触发异步 error
+      vi.useRealTimers()
+      act(() => {
+        worker.onerror?.(new ErrorEvent('error'))
+      })
+      expect(worker.terminate).toHaveBeenCalledOnce()
+
+      await vi.waitFor(
+        () => {
+          expect(document.querySelector('.race__hash')?.textContent).toMatch(/^[0-9a-f]/)
+        },
+        { timeout: 1000, interval: 10 },
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

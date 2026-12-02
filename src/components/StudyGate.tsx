@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { STUDY_GATE_GRAPH } from '../data/study'
+import { isEditableTarget, isEscapeKey, shouldIgnoreGlobalKey } from './gate-keys'
 import './ThemeGate.css'
 
 type Props = {
@@ -105,6 +106,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  const liftTimerRef = useRef<number | null>(null)
   const readyRef = useRef(false)
   const clusterRef = useRef(0)
 
@@ -264,6 +266,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
 
   const selectCluster = useCallback(
     (idx: number) => {
+      if (liftingRef.current) return
       const n = STUDY_GATE_GRAPH.length
       const next = (idx + n) % n
       clusterRef.current = next
@@ -274,14 +277,34 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
     [kickDraw],
   )
 
+  /** 开始离场；保存 onDone 定时器，组件提前卸载时可以取消 */
   const triggerLift = useCallback(() => {
     if (liftingRef.current) return
     liftingRef.current = true
     setSeam('48vh')
     setLifting(true)
     onLift()
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(() => {
+      liftTimerRef.current = null
+      onDone()
+    }, LIFT_MS)
   }, [onLift, onDone])
+
+  /** 返回门扉；离场开始后不再响应 */
+  const backToPortal = useCallback(() => {
+    if (liftingRef.current) return
+    onBackToPortal()
+  }, [onBackToPortal])
+
+  // 提前返回门扉或切换频道时清掉未触发的 onDone，避免旧回调把 App 错推到 done
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) {
+        window.clearTimeout(liftTimerRef.current)
+        liftTimerRef.current = null
+      }
+    }
+  }, [])
 
   useEffect(() => {
     const st = animRef.current
@@ -310,6 +333,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
         window.clearTimeout(timer)
         window.removeEventListener('resize', syncSize)
         cancelAnimationFrame(st.raf)
+        st.raf = 0
       }
     }
 
@@ -326,22 +350,34 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
     if (ready) enterRef.current?.focus({ preventScroll: true })
   }, [ready])
 
+  // 全局按键：Escape 回门扉；ready 后方向键切换，Enter 进入；控件本地语义优先
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && ready) {
+      if (liftingRef.current || isEditableTarget(e.target)) return
+
+      if (isEscapeKey(e)) {
+        e.preventDefault()
+        backToPortal()
+        return
+      }
+
+      if (shouldIgnoreGlobalKey(e) || !ready) return
+
+      if (e.key === 'Enter') {
+        if (e.target instanceof Element && e.target.closest('.tgate__chip, .tgate__enter, .tgate__top-btn')) return
         e.preventDefault()
         triggerLift()
-      } else if (e.key === 'ArrowLeft' && ready) {
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         selectCluster(clusterRef.current - 1)
-      } else if (e.key === 'ArrowRight' && ready) {
+      } else if (e.key === 'ArrowRight') {
         e.preventDefault()
         selectCluster(clusterRef.current + 1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ready, selectCluster, triggerLift])
+  }, [ready, selectCluster, triggerLift, backToPortal])
 
   const active = STUDY_GATE_GRAPH[activeCluster]
 
@@ -408,7 +444,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
       </div>
 
       <div className="tgate__top-actions">
-        <button type="button" className="tgate__top-btn" onClick={onBackToPortal}>
+        <button type="button" className="tgate__top-btn" onClick={backToPortal}>
           切换入口
         </button>
         <button type="button" className="tgate__top-btn" onClick={triggerLift}>

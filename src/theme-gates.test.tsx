@@ -70,12 +70,12 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     const onDone = vi.fn()
     const onBackToPortal = vi.fn()
     const props: GateProps = { onLift, onDone, onBackToPortal }
-    render(<Gate {...props} />)
+    const view = render(<Gate {...props} />)
     // reduced 路径用 setTimeout(0) 置 ready
     act(() => {
       vi.advanceTimersByTime(0)
     })
-    return { onLift, onDone, onBackToPortal }
+    return { onLift, onDone, onBackToPortal, unmount: view.unmount }
   }
 
   const chipsNav = () => screen.getByRole('navigation', { name: chipsLabel })
@@ -142,5 +142,59 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     fireEvent.click(screen.getByRole('button', { name: '切换入口' }))
     expect(onBackToPortal).toHaveBeenCalledOnce()
     expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it('Escape 回门扉，Enter 来自 chip 时不重复触发离场', () => {
+    const { onLift, onBackToPortal } = setup()
+    const chips = within(chipsNav()).getAllByRole('button')
+
+    fireEvent.keyDown(chips[0], { key: 'Enter' })
+    expect(onLift).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onBackToPortal).toHaveBeenCalledOnce()
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it('Tab 与带修饰键的方向键不触发门内切换，普通方向键仍可用', () => {
+    setup()
+    const chips = within(chipsNav()).getAllByRole('button')
+
+    fireEvent.keyDown(window, { key: 'Tab' })
+    fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'ArrowRight', shiftKey: true })
+    expect(chips[0]).toHaveAttribute('aria-current', 'true')
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(chips[1]).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('离场中键盘、chips 和切换入口都不再响应', () => {
+    const { onLift, onBackToPortal } = setup()
+    const chips = within(chipsNav()).getAllByRole('button')
+
+    fireEvent.click(screen.getByRole('button', { name: enterLabel }))
+    expect(onLift).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog', { name: dialogLabel })).toHaveClass('tgate--lifting')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: '切换入口' }))
+    fireEvent.click(chips[1])
+
+    expect(onBackToPortal).not.toHaveBeenCalled()
+    expect(chips[0]).toHaveAttribute('aria-current', 'true')
+    expect(chips[1]).not.toHaveAttribute('aria-current')
+    expect(onLift).toHaveBeenCalledOnce()
+  })
+
+  it('离场后提前卸载会取消 onDone 定时器', () => {
+    const { onDone, unmount } = setup()
+
+    fireEvent.click(screen.getByRole('button', { name: enterLabel }))
+    unmount()
+    act(() => {
+      vi.advanceTimersByTime(LIFT_MS)
+    })
+    expect(onDone).not.toHaveBeenCalled()
   })
 })

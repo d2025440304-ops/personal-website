@@ -14,14 +14,15 @@ permissions:
   pages: write
   id-token: write
 
-# 同一时间只允许一个部署任务，取消进行中的旧任务
+# 同一时间只允许一个部署任务；deploy 中途被取消会中断发布，因此不取消旧任务
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -35,6 +36,9 @@ jobs:
 
       - name: 安装依赖
         run: npm ci
+
+      - name: 静态检查
+        run: npm run lint
 
       - name: 运行测试
         run: npm test
@@ -56,6 +60,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: 部署到 GitHub Pages
         id: deployment

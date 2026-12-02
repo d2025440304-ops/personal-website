@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -9,8 +10,7 @@ import './Projects.css'
 /**
  * 项目板块 —— 三个展台
  * 每个项目单独占一段，构图各不相同，背后的环境光取自它自己的截图色调。
- * 截图展台带有明显的 3D 滚动进场亮起与克制悬停反馈；
- * 点击截图可放大看原图，也可直接切换成迷你互动演示体验核心机制。
+ * 截图展台以静态图像呈现，点击可放大查看原图，也可按需挂载迷你互动演示。
  */
 
 type Shot = {
@@ -173,6 +173,7 @@ function Projects() {
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
   const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
   const [mountedDemos, setMountedDemos] = useState<Set<ProjectKey>>(() => new Set())
+  const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
 
@@ -181,15 +182,44 @@ function Projects() {
     if (!lightbox) return
     const root = document.documentElement
     const prevOverflow = root.style.overflow
+    const page = document.querySelector<HTMLElement>('.site')
+    const prevInert = page?.inert ?? false
     root.style.overflow = 'hidden'
-    closeRef.current?.focus()
+    if (page) page.inert = true
+    closeRef.current?.focus({ preventScroll: true })
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightbox(null)
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setLightbox(null)
+        return
+      }
+
+      if (e.key !== 'Tab') return
+      const dialog = dialogRef.current
+      if (!dialog) return
+      const focusable = dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      if (focusable.length === 0) {
+        e.preventDefault()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
       root.style.overflow = prevOverflow
+      if (page) page.inert = prevInert
       window.removeEventListener('keydown', onKey)
       triggerRef.current?.focus()
     }
@@ -249,38 +279,40 @@ function Projects() {
         </article>
       ))}
 
-      {lightbox && (
-        <div
-          className="lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${lightbox.name} 原图预览`}
-          style={{ '--hue': lightbox.hue } as CSSProperties}
+    {lightbox && createPortal(
+      <div
+        ref={dialogRef}
+        className="lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${lightbox.name} 原图预览`}
+        style={{ '--hue': lightbox.hue } as CSSProperties}
+        onClick={() => setLightbox(null)}
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          className="lightbox__close"
           onClick={() => setLightbox(null)}
         >
-          <button
-            ref={closeRef}
-            type="button"
-            className="lightbox__close"
-            onClick={() => setLightbox(null)}
-          >
-            关闭
-          </button>
-          <figure className="lightbox__figure" onClick={(e) => e.stopPropagation()}>
-            <img
-              className="lightbox__img"
-              src={lightbox.shot.src}
-              alt={lightbox.shot.alt}
-              width={lightbox.shot.width}
-              height={lightbox.shot.height}
-            />
-            <figcaption className="lightbox__cap">
-              <span className="lightbox__name">{lightbox.name}</span>
-              <span className="lightbox__alt">{lightbox.shot.alt}</span>
-            </figcaption>
-          </figure>
-        </div>
-      )}
+          关闭
+        </button>
+        <figure className="lightbox__figure" onClick={(e) => e.stopPropagation()}>
+          <img
+            className="lightbox__img"
+            src={lightbox.shot.src}
+            alt={lightbox.shot.alt}
+            width={lightbox.shot.width}
+            height={lightbox.shot.height}
+          />
+          <figcaption className="lightbox__cap">
+            <span className="lightbox__name">{lightbox.name}</span>
+            <span className="lightbox__alt">{lightbox.shot.alt}</span>
+          </figcaption>
+        </figure>
+      </div>,
+      document.body,
+    )}
     </section>
   )
 }

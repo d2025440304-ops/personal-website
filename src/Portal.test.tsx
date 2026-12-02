@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Portal from './components/Portal'
 
 /**
@@ -17,11 +17,11 @@ const setup = (initialChannel = 'tech' as const) => {
   return { onSelect, onSkip }
 }
 
+const cardGroup = () => screen.getByRole('group', { name: '选择进入频道' })
 const cardTitles = () =>
-  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__card-title')?.textContent)
+  within(cardGroup()).getAllByRole('button').map((c) => c.querySelector('.portal__card-title')?.textContent)
 
-/** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
-const cards = () => screen.getAllByRole('listitem')
+const cards = () => within(cardGroup()).getAllByRole('button')
 const card = (label: '生活' | '学习' | '技术' | '感悟') =>
   cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
 
@@ -38,6 +38,7 @@ describe('Portal：渲染与焦点', () => {
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {
     setup('tech')
     expect(skipButton()).toHaveTextContent('直接进入技术')
+    expect(card('技术')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('悬停（或键盘聚焦）某扇门即换焦点，跳过按钮文案跟随', () => {

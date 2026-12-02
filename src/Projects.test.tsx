@@ -12,6 +12,8 @@ afterEach(cleanup)
 const openLightbox = (name: string) =>
   screen.getByRole('button', { name: `放大查看 ${name} 截图` })
 
+const renderWithSite = () => render(<div className="site"><Projects /></div>)
+
 describe('Projects：三个展台', () => {
   it('渲染三个项目：标题、技术栈与 GitHub 链接', () => {
     render(<Projects />)
@@ -51,7 +53,7 @@ describe('Projects：三个展台', () => {
 
 describe('Projects：lightbox 大图检视', () => {
   it('打开放大图：锁滚动、聚焦关闭按钮、展示图与说明', () => {
-    render(<Projects />)
+    const { container } = renderWithSite()
     const trigger = openLightbox('QuickTranslate')
     fireEvent.click(trigger)
 
@@ -59,6 +61,7 @@ describe('Projects：lightbox 大图检视', () => {
     expect(dialog).toBeInTheDocument()
     // 打开期间锁住页面滚动
     expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(container.querySelector('.site')).toHaveProperty('inert', true)
     // 焦点交给关闭按钮，键盘用户直接 Esc 即可
     const close = screen.getByRole('button', { name: '关闭' })
     expect(document.activeElement).toBe(close)
@@ -69,8 +72,19 @@ describe('Projects：lightbox 大图检视', () => {
     expect(dialog.querySelector('.lightbox__name')?.textContent).toBe('QuickTranslate')
   })
 
+  it('Tab 与 Shift+Tab 都被限制在大图弹窗内', () => {
+    renderWithSite()
+    fireEvent.click(openLightbox('QuickTranslate'))
+    const close = screen.getByRole('button', { name: '关闭' })
+
+    fireEvent.keyDown(close, { key: 'Tab' })
+    expect(document.activeElement).toBe(close)
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(close)
+  })
+
   it('Esc 关闭：解锁滚动、焦点归还触发按钮', () => {
-    render(<Projects />)
+    const { container } = renderWithSite()
     const trigger = openLightbox('QuickTranslate')
     fireEvent.click(trigger)
     expect(document.documentElement.style.overflow).toBe('hidden')
@@ -78,6 +92,7 @@ describe('Projects：lightbox 大图检视', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.documentElement.style.overflow).toBe('')
+    expect(container.querySelector('.site')).toHaveProperty('inert', false)
     // 焦点归还给放大按钮，Tab 顺序不断链
     expect(document.activeElement).toBe(trigger)
   })

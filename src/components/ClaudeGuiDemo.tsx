@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 /**
  * Claude Code GUI 迷你功能演示
@@ -61,6 +61,7 @@ function ClaudeGuiDemo() {
   const [flashSaved, setFlashSaved] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const sessionTabsRef = useRef<Array<HTMLButtonElement | null>>([])
   const streamLenRef = useRef(streamLen)
   const savedLenRef = useRef(savedLen)
   const lastFlushRef = useRef(0)
@@ -120,6 +121,19 @@ function ClaudeGuiDemo() {
     startStream(0, SESSIONS[idx])
   }
 
+  const handleSessionTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    let nextIndex: number | null = null
+    if (event.key === 'ArrowRight') nextIndex = (sessionIdx + 1) % SESSIONS.length
+    else if (event.key === 'ArrowLeft') nextIndex = (sessionIdx - 1 + SESSIONS.length) % SESSIONS.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = SESSIONS.length - 1
+    if (nextIndex === null) return
+
+    event.preventDefault()
+    switchSession(nextIndex)
+    sessionTabsRef.current[nextIndex]?.focus()
+  }
+
   const simulateCrash = () => {
     if (status !== 'streaming') return
     stopTimer()
@@ -145,13 +159,22 @@ function ClaudeGuiDemo() {
   return (
     <div className="frame demo demo--cc" aria-label="Claude Code GUI 流式持久化互动演示">
       <div className="demo__head">
-        <div className="demo__tabs" role="tablist" aria-label="会话列表">
+        <div
+          className="demo__tabs"
+          role="tablist"
+          aria-label="会话列表"
+          onKeyDown={handleSessionTabKeyDown}
+        >
           {SESSIONS.map((s, idx) => (
             <button
               key={s.id}
               type="button"
+              id={`cc-session-tab-${s.id}`}
               role="tab"
+              aria-controls="cc-session-panel"
               aria-selected={idx === sessionIdx}
+              tabIndex={idx === sessionIdx ? 0 : -1}
+              ref={(element) => { sessionTabsRef.current[idx] = element }}
               className={`demo__chip ${idx === sessionIdx ? 'demo__chip--active' : ''}`}
               onClick={() => switchSession(idx)}
             >
@@ -188,7 +211,13 @@ function ClaudeGuiDemo() {
         </div>
       </div>
 
-      <div className="cc__split">
+      <div
+        id="cc-session-panel"
+        className="cc__split"
+        role="tabpanel"
+        aria-labelledby={`cc-session-tab-${session.id}`}
+        tabIndex={0}
+      >
         <div className="cc__chat">
           <p className="cc__msg cc__msg--user">{session.prompt}</p>
           <div className="cc__msg cc__msg--assistant" aria-live="polite">

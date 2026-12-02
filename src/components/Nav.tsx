@@ -77,7 +77,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
         </a>
 
         {onChannelChange && (
-          <div className="nav__channels" role="tablist" aria-label="切换频道">
+          <div className="nav__channels" role="group" aria-label="切换频道">
             {CHANNEL_ORDER.map((id) => {
               const meta = CHANNELS[id]
               const isCurrent = id === channel
@@ -85,8 +85,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                 <button
                   key={id}
                   type="button"
-                  role="tab"
-                  aria-selected={isCurrent}
+                  aria-pressed={isCurrent}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
                   style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
                   onClick={() => {

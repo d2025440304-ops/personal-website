@@ -135,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: 11px;
   border: 1px solid var(--line-strong);
   background: transparent;
@@ -221,7 +221,7 @@
   }
 
   .nav__channel {
-    min-height: 42px;
+    min-height: 44px;
     padding-inline: 6px;
     font-size: 0.78rem;
   }
@@ -237,7 +237,7 @@
 
   .nav__portal,
   .nav__menu-toggle {
-    min-height: 36px;
+    min-height: 44px;
     padding-inline: 7px;
     font-size: 0.74rem;
   }

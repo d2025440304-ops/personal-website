@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Nav from './components/Nav'
 
 /**
  * 顶部导航（频道版）的行为：
- *   - 中间四个频道互切 tab（传了 onChannelChange 才出现），点 tab 回调切频道
+ *   - 中间四个频道互切按钮（传了 onChannelChange 才出现），点按钮回调切频道
  *   - 右侧是当前频道的章节锚点，按滚动位置点亮
  *   - 门扉按钮回到四选一入口
  * jsdom 没有真实布局，用可控的 scrollY / getBoundingClientRect 模拟滚动。
@@ -40,12 +40,13 @@ const activeLink = () => document.querySelector('.nav__link--active')
 afterEach(cleanup)
 
 describe('Nav：频道与章节结构', () => {
-  it('渲染四个频道 tab，默认技术频道选中', () => {
+  it('渲染四个频道按钮，默认技术频道选中', () => {
     render(<Nav onChannelChange={vi.fn()} />)
-    const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['生活', '学习', '技术', '感悟'])
-    expect(screen.getByRole('tab', { name: '技术' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: '生活' })).toHaveAttribute('aria-selected', 'false')
+    const group = screen.getByRole('group', { name: '切换频道' })
+    const buttons = within(group).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual(['生活', '学习', '技术', '感悟'])
+    expect(screen.getByRole('button', { name: '技术' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '生活' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('技术频道的章节锚点：项目 / 关于 / 联系', () => {
@@ -62,17 +63,17 @@ describe('Nav：频道与章节结构', () => {
     expect(screen.queryByRole('link', { name: '项目' })).toBeNull()
   })
 
-  it('点频道 tab 回调 onChannelChange', () => {
+  it('点频道按钮回调 onChannelChange', () => {
     const onChannelChange = vi.fn()
     render(<Nav onChannelChange={onChannelChange} />)
-    fireEvent.click(screen.getByRole('tab', { name: '感悟' }))
+    fireEvent.click(screen.getByRole('button', { name: '感悟' }))
     expect(onChannelChange).toHaveBeenCalledWith('thoughts')
     expect(onChannelChange).toHaveBeenCalledTimes(1)
   })
 
-  it('没传 onChannelChange 时不渲染频道 tab', () => {
+  it('没传 onChannelChange 时不渲染频道切换组', () => {
     render(<Nav />)
-    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('group', { name: '切换频道' })).toBeNull()
   })
 
   it('传了 onOpenPortal 时渲染门扉按钮并回调', () => {
@@ -80,6 +81,18 @@ describe('Nav：频道与章节结构', () => {
     render(<Nav onOpenPortal={onOpenPortal} />)
     fireEvent.click(screen.getByRole('button', { name: '门扉' }))
     expect(onOpenPortal).toHaveBeenCalledOnce()
+  })
+
+  it('移动目录按钮可展开当前频道的章节链接', () => {
+    render(<Nav channel="life" onChannelChange={vi.fn()} />)
+    const toggle = screen.getByRole('button', { name: '目录' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const mobileLinks = within(document.querySelector('.nav__mobile-links') as HTMLElement)
+    expect(mobileLinks.getByRole('link', { name: '切片' })).toHaveAttribute('href', '#moments')
+    expect(mobileLinks.getByRole('link', { name: '日常' })).toHaveAttribute('href', '#rhythm')
   })
 })
 

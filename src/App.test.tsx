@@ -76,7 +76,7 @@ vi.mock('./components/ThoughtsGate', () => ({
 }))
 
 const site = () => document.querySelector('.site')
-const tab = (label: string) => screen.getByRole('tab', { name: label })
+const channelButton = (label: string) => screen.getByRole('button', { name: label })
 
 describe('App：四频道门户状态机', () => {
   beforeEach(() => {
@@ -127,7 +127,7 @@ describe('App：四频道门户状态机', () => {
 
     expect(sessionStorage.getItem('dai.entered')).toBe('1')
     expect(sessionStorage.getItem('dai.receipt')).toBeNull()
-    expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
+    expect(channelButton('生活')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('门扉跳过：直接进入，门从未出现', async () => {
@@ -138,7 +138,7 @@ describe('App：四频道门户状态机', () => {
     expect(screen.queryByTestId('studygate-mock')).toBeNull()
     expect(sessionStorage.getItem('dai.entered')).toBe('1')
     expect(sessionStorage.getItem('dai.channel')).toBe('study')
-    expect(tab('学习')).toHaveAttribute('aria-selected', 'true')
+    expect(channelButton('学习')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('同一标签页再次打开：不重播门扉，直接频道空间', () => {
@@ -152,7 +152,7 @@ describe('App：四频道门户状态机', () => {
   it('URL 的 space 参数决定初始频道', () => {
     window.history.replaceState(null, '', '?space=thoughts')
     render(<App />)
-    expect(tab('感悟')).toHaveAttribute('aria-selected', 'true')
+    expect(channelButton('感悟')).toHaveAttribute('aria-pressed', 'true')
     // 感悟频道的章节锚点
     expect(screen.getByRole('link', { name: '札记' })).toHaveAttribute('href', '#essays')
   })
@@ -189,11 +189,11 @@ describe('App：四频道门户状态机', () => {
     render(<App />)
 
     const scrollTo = vi.spyOn(window, 'scrollTo')
-    fireEvent.click(tab('生活'))
+    fireEvent.click(channelButton('生活'))
     expect(sessionStorage.getItem('dai.channel')).toBe('life')
     expect(window.location.search).toContain('space=life')
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
-    expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
+    expect(channelButton('生活')).toHaveAttribute('aria-pressed', 'true')
     expect(site()).not.toHaveAttribute('inert') // 互切不打扰阅读
   })
 

@@ -14,7 +14,7 @@ type Props = {
 /**
  * 四选一入口门扉
  * 首次访问时盖在最上方，提供「生活 / 学习 / 技术 / 感悟」四扇门；
- * 选中任意一扇门后触发对应专属 60fps Canvas 开场动画。
+ * 选中任意一扇门后进入对应频道的专属开场体验。
  */
 function Portal({ initialChannel, onSelect, onSkip }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
@@ -77,7 +77,7 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
               </p>
             </div>
 
-            <div className="portal__grid" role="list">
+            <div className="portal__grid" role="group" aria-label="选择进入频道">
               {CHANNEL_ORDER.map((id) => {
                 const meta = CHANNELS[id]
                 const isCurrent = focused === id
@@ -85,7 +85,7 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
                   <button
                     key={id}
                     type="button"
-                    role="listitem"
+                    aria-pressed={isCurrent}
                     className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
                     style={{ '--card-hue': `var(${meta.hueVar})` } as CSSProperties}
                     onMouseEnter={() => setFocused(id)}

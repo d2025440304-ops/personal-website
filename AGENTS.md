@@ -2,6 +2,7 @@
 
 ## 验证
 - `npm run lint`（oxlint）
+- `npm test`（vitest，单测 + 组件测试都在 `src/*.test.*`，纯逻辑用 Node crypto 当参照，组件走 jsdom）
 - `npm run build`（tsc -b + vite build）
 
 ## 部署

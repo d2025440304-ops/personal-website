@@ -64,13 +64,18 @@ describe('LifeView：胶片切片', () => {
     expect(document.querySelectorAll('.moment')).toHaveLength(LIFE_MOMENTS.length)
   })
 
-  it('点切片放大：完整随记与拍摄参数，Esc 关闭', () => {
+  it('点切片放大：完整随记与拍摄参数，锁滚动并聚焦关闭按钮，Esc 后解锁归还焦点', () => {
     render(<LifeView />)
     const first = LIFE_MOMENTS[0]
-    fireEvent.click(screen.getByText(first.title))
+    const trigger = screen.getByText(first.title).closest('button') as HTMLElement
+    fireEvent.click(trigger)
 
     const modal = screen.getByRole('dialog', { name: first.title })
     expect(modal).toBeInTheDocument()
+    // 打开期间锁住页面滚动，焦点交给关闭按钮
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    const close = within(modal).getByRole('button', { name: '关闭' })
+    expect(document.activeElement).toBe(close)
     // exif 同时在弹窗的底片构图与元信息里出现两次，excerpt 在卡片与弹窗各一份——都在弹窗内断言
     const inModal = within(modal)
     expect(inModal.getByText(`${first.location} · ${first.date}`)).toBeInTheDocument()
@@ -79,6 +84,8 @@ describe('LifeView：胶片切片', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('点关闭按钮关闭放大层', () => {

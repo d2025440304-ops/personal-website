@@ -19,6 +19,7 @@ npm install    # 安装依赖
 npm run dev    # 开发服务器（热更新）
 npm run build  # 构建生产产物到 dist/
 npm run preview  # 本地预览构建产物
+npm test       # vitest 单测 + 组件测试
 npm run lint   # oxlint 静态检查
 ```
 

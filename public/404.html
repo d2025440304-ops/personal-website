@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e121a" />
+    <meta name="robots" content="noindex" />
+    <title>页面不存在 | Dai</title>
+    <!-- 单页站点只有根路径一个入口，找不到就送回门扉，而不是停在 GitHub 的默认 404 -->
+    <meta http-equiv="refresh" content="2; url=/" />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #0e121a;
+        color: #e9ecf1;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', 'Segoe UI', sans-serif;
+        line-height: 1.75;
+        text-align: center;
+      }
+      .code {
+        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #9aa3b2;
+      }
+      h1 {
+        margin: 12px 0 0;
+        font-size: clamp(1.5rem, 4vw, 2rem);
+        font-weight: 600;
+      }
+      p {
+        margin: 14px 0 0;
+        color: #9aa3b2;
+        font-size: 0.95rem;
+      }
+      a {
+        display: inline-block;
+        margin-top: 24px;
+        padding: 10px 22px;
+        border: 1px solid rgb(233 236 241 / 18%);
+        border-radius: 999px;
+        background: rgb(233 236 241 / 4%);
+        color: #e9ecf1;
+        font-size: 0.92rem;
+        text-decoration: none;
+      }
+      a:hover {
+        background: rgb(233 236 241 / 9%);
+      }
+      :focus-visible {
+        outline: 2px solid #a9bdff;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="code">404 / not found</p>
+      <h1>这条路径上没有展厅</h1>
+      <p>两秒后自动回到门扉；如果没有跳转，点下面的按钮。</p>
+      <a href="/">回到门扉</a>
+    </main>
+  </body>
+</html>

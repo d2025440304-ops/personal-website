@@ -5,9 +5,12 @@ import '@fontsource/noto-serif-sc/600.css'
 import '@fontsource/noto-serif-sc/900.css'
 import './index.css'
 import App from './App.tsx'
+import ErrorBoundary from './components/ErrorBoundary.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

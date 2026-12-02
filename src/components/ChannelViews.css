@@ -354,16 +354,19 @@
   .space__head {
     align-items: flex-start;
     flex-direction: column;
+    gap: 14px;
   }
 
   .space__filters {
-    max-width: 100%;
-    overflow-x: auto;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   }
 
   .space__filter {
-    flex: 1 0 auto;
-    min-height: 42px;
+    min-height: 44px;
+    padding: 0 8px;
+    text-align: center;
   }
 
   .moments {
@@ -379,6 +382,14 @@
     margin-inline: 0;
   }
 
+  .moment-modal {
+    padding: calc(16px + env(safe-area-inset-top)) 14px calc(70px + env(safe-area-inset-bottom));
+  }
+
+  .moment-modal__body {
+    padding: 16px;
+  }
+
   .track {
     padding-inline: 0;
     border-right: 0;
@@ -389,8 +400,9 @@
   }
 
   .fragment {
-    min-height: 160px;
-    padding-inline: 0;
+    min-height: 0;
+    gap: 18px;
+    padding: 18px 0;
     border-right: 0;
   }
 

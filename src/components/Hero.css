@@ -189,28 +189,65 @@
   .hero--tech {
     min-height: 0;
     display: block;
+    padding-top: calc(var(--nav-h) + env(safe-area-inset-top));
   }
 
   .hero__media {
     position: relative;
-    height: 44svh;
-    min-height: 300px;
+    height: clamp(240px, 38svh, 340px);
+    min-height: 0;
+  }
+
+  .hero__slice img {
+    object-position: 50% 34%;
   }
 
   .hero__scrim {
-    height: 44svh;
-    min-height: 300px;
+    top: calc(var(--nav-h) + env(safe-area-inset-top));
+    height: clamp(240px, 38svh, 340px);
+    min-height: 0;
     bottom: auto;
-    background: linear-gradient(180deg, rgb(3 3 4 / 12%) 0%, transparent 45%, rgb(7 7 8 / 92%) 100%);
+    background: linear-gradient(180deg, rgb(3 3 4 / 8%) 0%, transparent 48%, rgb(7 7 8 / 92%) 100%);
   }
 
   .hero__inner {
     position: static;
     min-height: 0;
-    display: block;
-    padding-top: 66px;
-    padding-bottom: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-top: 20px;
+    padding-bottom: 44px;
     background: var(--bg);
+  }
+
+  .hero__portrait {
+    order: -1;
+    position: static;
+    width: 100%;
+    margin: 0 0 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .hero__portrait img {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .hero__portrait figcaption {
+    display: block;
+    margin-top: 0;
+    text-align: right;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--text-soft);
   }
 
   .hero__copy {
@@ -218,43 +255,36 @@
   }
 
   .hero__kicker {
-    margin-bottom: 13px;
-    font-size: 0.67rem;
-    text-align: right;
+    margin-bottom: 12px;
+    font-size: 0.72rem;
+    text-align: left;
+    color: var(--signal);
   }
 
   .hero__title {
     max-width: none;
-    font-size: clamp(2.35rem, 10.5vw, 3.35rem);
-    line-height: 1.04;
+    font-size: clamp(1.95rem, 8.4vw, 3.1rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
   }
 
   .hero__lede {
-    margin-top: 17px;
+    margin-top: 16px;
     font-size: 0.94rem;
     line-height: 1.75;
   }
 
   .hero__actions {
-    margin-top: 19px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 22px;
   }
 
-  .hero__portrait {
-    position: absolute;
-    top: calc(44svh - 38px);
-    right: 20px;
-    width: 72px;
-    margin: 0;
-    z-index: 3;
-  }
-
-  .hero__portrait img {
-    width: 72px;
-    height: 72px;
-  }
-
-  .hero__portrait figcaption {
-    display: none;
+  .hero__actions .btn {
+    width: 100%;
+    min-height: 46px;
+    padding-inline: 12px;
   }
 
   .hero__next {
@@ -264,11 +294,7 @@
 
 @media (max-width: 380px) {
   .hero__title {
-    font-size: 2.45rem;
-  }
-
-  .hero__actions .btn {
-    flex: 1 1 120px;
+    font-size: clamp(1.75rem, 8.2vw, 2.05rem);
   }
 }
 
@@ -374,31 +400,34 @@
 
 @media (max-width: 760px) {
   .channel-hero {
-    min-height: 74svh;
+    min-height: 0;
   }
 
   .channel-hero__art {
-    top: calc(var(--nav-h) + 12px);
-    right: -24px;
-    width: 210px;
+    top: calc(var(--nav-h) + env(safe-area-inset-top) + 12px);
+    right: -12px;
+    width: min(52vw, 220px);
     transform: none;
-    opacity: 0.34;
+    opacity: 0.4;
   }
 
   .channel-hero--thoughts .channel-hero__art {
-    width: 170px;
+    width: min(46vw, 190px);
   }
 
   .channel-hero__inner {
-    padding-top: 42svh;
-    padding-bottom: 52px;
+    padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + clamp(96px, 20vh, 148px));
+    padding-bottom: 42px;
   }
 
   .channel-hero__title {
-    font-size: clamp(2.35rem, 11.5vw, 3.9rem);
+    font-size: clamp(1.95rem, 8.4vw, 3.1rem);
+    line-height: 1.12;
   }
 
   .channel-hero__lede {
-    font-size: 0.92rem;
+    margin-top: 16px;
+    font-size: 0.94rem;
+    line-height: 1.72;
   }
 }

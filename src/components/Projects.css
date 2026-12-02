@@ -48,6 +48,14 @@
 
 /* ---------- 展品与光（滚动进场与悬停倾角分属两层，互不冲突） ---------- */
 
+.stage__visual,
+.stage__text,
+.stage__motion,
+.stage__tilt {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .stage__visual {
   position: relative;
   isolation: isolate;
@@ -1166,12 +1174,12 @@
 @media (max-width: 900px) {
   .stage--split .stage__inner,
   .stage--code .stage__inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'visual' 'text';
   }
 
   .stage--center .stage__text {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .code__cells {
@@ -1311,6 +1319,56 @@
   padding-block: clamp(64px, 11vh, 116px);
 }
 
+@media (max-width: 720px) {
+  .stage {
+    padding-block: clamp(40px, 6.5vh, 56px);
+  }
+
+  .works__title {
+    font-size: clamp(2rem, 8.5vw, 2.8rem);
+  }
+
+  .works__lede {
+    margin-top: 12px;
+    font-size: 0.94rem;
+  }
+
+  .stage__toggle {
+    width: 100%;
+  }
+
+  .demo {
+    padding: 12px;
+  }
+
+  .demo__head {
+    gap: 8px;
+  }
+
+  .qt__ep {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+
+  .qt__ep-track {
+    grid-column: 1 / -1;
+  }
+
+  .qt__ep-state {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .code__cells {
+    gap: 3px;
+  }
+
+  .code__val {
+    min-height: 28px;
+    font-size: 0.74rem;
+  }
+}
+
 .stage__glow,
 .stage__tilt::after {
   display: none !important;
@@ -1344,10 +1402,22 @@
 .frame-btn__hint,
 .stage__toggle,
 .demo__dir,
+.demo__pill,
+.demo__chip,
+.demo__mini-btn,
 .demo__tab,
+.qt__box,
 .qt__lang,
 .qt__status,
-.cc__sqlite {
+.qt__ep-track,
+.cc__sqlite,
+.cc__msg--user,
+.cc__crash,
+.code__btn,
+.code__val,
+.code__var,
+.lightbox__close,
+.lightbox__img {
   border-radius: 0 !important;
 }
 

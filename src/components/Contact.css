@@ -115,22 +115,45 @@
 }
 
 @media (max-width: 720px) {
+  .contact {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
   .contact__email {
-    font-size: clamp(1.22rem, 6.2vw, 1.9rem);
+    font-size: clamp(1.12rem, 5.4vw, 1.75rem);
   }
 
   .contact__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin-top: 20px;
   }
 
+  .contact__pill {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.84rem;
+  }
+
+  .contact__pill:last-child {
+    grid-column: 1 / -1;
+  }
+
   .contact__foot {
-    margin-top: 48px;
-    padding-top: 20px;
-    gap: 10px 16px;
+    margin-top: 40px;
+    padding-top: 18px;
+    gap: 12px;
   }
 
   .contact__gate {
     width: 100%;
-    justify-content: space-between;
+    gap: 8px 16px;
+    justify-content: flex-start;
+  }
+
+  .contact__receipt {
+    width: 100%;
   }
 }

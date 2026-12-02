@@ -83,10 +83,16 @@
 
 @media (max-width: 720px) {
   .doves-break {
-    min-height: 320px;
+    min-height: 270px;
+    gap: 16px;
+    padding: 44px var(--gutter);
   }
 
   .doves-break img {
-    width: min(74vw, 330px);
+    width: min(68vw, 260px);
+  }
+
+  .doves-break p {
+    font-size: 1.02rem;
   }
 }

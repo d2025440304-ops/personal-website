@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import avatarImg from '../assets/avatar.webp'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import './Nav.css'
 
@@ -57,7 +58,8 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
     <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
       <div className="container nav__inner">
         <a className="nav__logo" href="#top">
-          Dai
+          <img className="nav__avatar" src={avatarImg} alt="" width="26" height="26" />
+          <span>Dai</span>
         </a>
 
         {onChannelChange && (

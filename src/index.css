@@ -202,8 +202,8 @@ h3 {
 
 @media (max-width: 720px) {
   :root {
-    --section-pad: clamp(58px, 9vh, 86px);
-    --gutter: 20px;
+    --section-pad: clamp(48px, 7vh, 68px);
+    --gutter: 18px;
   }
 }
 

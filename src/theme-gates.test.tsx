@@ -143,4 +143,23 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     expect(onBackToPortal).toHaveBeenCalledOnce()
     expect(onLift).not.toHaveBeenCalled()
   })
+
+  it('离场途中被卸载时不再补发 onDone（否则会把刚回的门扉关掉）', () => {
+    const onLift = vi.fn()
+    const onDone = vi.fn()
+    const { unmount } = render(<Gate onLift={onLift} onDone={onDone} onBackToPortal={vi.fn()} />)
+    act(() => {
+      vi.advanceTimersByTime(0)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '直接进入' }))
+    expect(onLift).toHaveBeenCalledOnce()
+
+    // 幕布还在收（LIFT_MS 未到）就被卸载：等价于这期间点了「切换入口」
+    unmount()
+    act(() => {
+      vi.advanceTimersByTime(LIFT_MS)
+    })
+    expect(onDone).not.toHaveBeenCalled()
+  })
 })

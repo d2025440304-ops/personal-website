@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { STUDY_GATE_GRAPH } from '../data/study'
+import { buildGraph } from './study-graph'
 import './ThemeGate.css'
 
 type Props = {
@@ -11,85 +12,7 @@ type Props = {
 const LIFT_MS = 1100
 const REVEAL_MS = 2700
 
-type GraphNode = {
-  cluster: number
-  label: string
-  isCore: boolean
-  /** 归一化世界位置 (-1..1) */
-  nx: number
-  ny: number
-  order: number
-}
-
-type GraphEdge = {
-  from: number
-  to: number
-  cluster: number
-  cross?: boolean
-}
-
-function buildGraph(): { nodes: GraphNode[]; edges: GraphEdge[] } {
-  const nodes: GraphNode[] = []
-  const edges: GraphEdge[] = []
-
-  // 4 个核心簇呈错落分布
-  const cores: [number, number][] = [
-    [-0.46, -0.34],
-    [0.44, -0.36],
-    [-0.42, 0.32],
-    [0.46, 0.3],
-  ]
-
-  let order = 0
-  STUDY_GATE_GRAPH.forEach((cluster, ci) => {
-    const [cx, cy] = cores[ci]
-    const coreIdx = nodes.length
-    nodes.push({
-      cluster: ci,
-      label: cluster.label,
-      isCore: true,
-      nx: cx,
-      ny: cy,
-      order: order++,
-    })
-
-    const count = cluster.nodes.length
-    cluster.nodes.forEach((label, ni) => {
-      const angle = (ni / count) * Math.PI * 2 + ci * 0.55
-      const radX = 0.22 + (ni % 2) * 0.06
-      const radY = 0.22 + ((ni + 1) % 2) * 0.05
-      const nodeIdx = nodes.length
-      nodes.push({
-        cluster: ci,
-        label,
-        isCore: false,
-        nx: cx + Math.cos(angle) * radX,
-        ny: cy + Math.sin(angle) * radY,
-        order: order++,
-      })
-      edges.push({ from: coreIdx, to: nodeIdx, cluster: ci })
-    })
-  })
-
-  // 核心簇之间的跨层因果连线
-  const coreIndices = nodes
-    .map((n, i) => (n.isCore ? i : -1))
-    .filter((i) => i >= 0)
-  for (let i = 0; i < coreIndices.length; i++) {
-    for (let j = i + 1; j < coreIndices.length; j++) {
-      edges.push({
-        from: coreIndices[i],
-        to: coreIndices[j],
-        cluster: i,
-        cross: true,
-      })
-    }
-  }
-
-  return { nodes, edges }
-}
-
-const GRAPH = buildGraph()
+const GRAPH = buildGraph(STUDY_GATE_GRAPH)
 
 /**
  * 「学习」开场：知识脉络图谱点亮
@@ -105,6 +28,8 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  // 离场定时器：卸载时必须清掉，否则「切换入口」后会飘来一次 onDone 把门扉关掉
+  const liftTimerRef = useRef<number | null>(null)
   const readyRef = useRef(false)
   const clusterRef = useRef(0)
 
@@ -280,7 +205,7 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
     setSeam('48vh')
     setLifting(true)
     onLift()
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [onLift, onDone])
 
   useEffect(() => {
@@ -325,6 +250,13 @@ function StudyGate({ onLift, onDone, onBackToPortal }: Props) {
   useEffect(() => {
     if (ready) enterRef.current?.focus({ preventScroll: true })
   }, [ready])
+
+  // 卸载时收回离场定时器，避免它越过卸载继续驱动父组件的状态机
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) window.clearTimeout(liftTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

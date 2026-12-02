@@ -384,6 +384,9 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  // 离场定时器：组件先被卸载（例如点「切换入口」）时必须清掉，
+  // 否则它还会飘一次 onDone 到父组件，把用户刚打开的门扉直接关掉
+  const liftTimerRef = useRef<number | null>(null)
 
   // 视口与镜头状态全放在 ref 里，由单个 rAF 循环驱动，避免拖拽/缩放触发 React 重渲染
   const viewportRef = useRef<Viewport>(readViewport())
@@ -529,7 +532,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
           }
         : null
     onLift(receipt)
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
   // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
@@ -599,43 +602,20 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     moveCam(overview(v, world.half), step === STEP_NET ? 2600 : 600)
   }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw])
 
-  // 挖矿比赛：优先用 Web Worker 离线算哈希，不支持时自动降级到轻量主线程时间片
+  // 挖矿比赛：优先用 Web Worker 离线算哈希，Worker 不可用时自动降级到轻量主线程时间片
   useEffect(() => {
     if (step !== STEP_MINE) return
 
     let active = true
     let worker: Worker | null = null
     let raf = 0
+    let fallbackStarted = false
 
-    try {
-      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
-      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
-        const msg = e.data
-        setMine({
-          nonces: msg.nonces,
-          hashes: msg.hashes,
-          bits: msg.bits,
-          rate: msg.rate,
-          winner: msg.winner,
-          foundMs: msg.foundMs,
-        })
-        if (msg.type === 'won') {
-          worker?.terminate()
-          worker = null
-          setStep(STEP_WON)
-        }
-      }
-      const req: MineWorkerRequest = {
-        heads,
-        mineSeconds: MINE_SECONDS,
-        retargetAfterMs: RETARGET_AFTER_MS,
-        retargetEveryMs: RETARGET_EVERY_MS,
-        fastBits: FAST_BITS,
-      }
-      worker.postMessage(req)
-    } catch {
-      // 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算
+    /** 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算；两条失败路径共用，只跑一次 */
+    const startFallback = () => {
+      if (!active || fallbackStarted) return
+      fallbackStarted = true
+
       const n = heads.length
       const hashers = heads.map(createPrefixHasher)
       const nonces = heads.map(() => 0)
@@ -687,6 +667,45 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
+    }
+
+    const req: MineWorkerRequest = {
+      heads,
+      mineSeconds: MINE_SECONDS,
+      retargetAfterMs: RETARGET_AFTER_MS,
+      retargetEveryMs: RETARGET_EVERY_MS,
+      fastBits: FAST_BITS,
+    }
+
+    try {
+      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
+        if (!active) return
+        const msg = e.data
+        setMine({
+          nonces: msg.nonces,
+          hashes: msg.hashes,
+          bits: msg.bits,
+          rate: msg.rate,
+          winner: msg.winner,
+          foundMs: msg.foundMs,
+        })
+        if (msg.type === 'won') {
+          worker?.terminate()
+          worker = null
+          setStep(STEP_WON)
+        }
+      }
+      // 不支持模块 Worker 的浏览器（或 worker-src 被 CSP 拦下时）构造函数会成功，
+      // 但子线程加载失败只派发 error 事件；不接住的话开场会永远停在「校准算力中」
+      worker.onerror = () => {
+        worker?.terminate()
+        worker = null
+        startFallback()
+      }
+      worker.postMessage(req)
+    } catch {
+      startFallback()
     }
 
     return () => {
@@ -749,6 +768,13 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     root.style.overflow = 'hidden'
     return () => {
       root.style.overflow = prev
+    }
+  }, [])
+
+  // 卸载时收回离场定时器，避免它越过卸载继续驱动父组件的状态机
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) window.clearTimeout(liftTimerRef.current)
     }
   }, [])
 

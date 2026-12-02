@@ -62,6 +62,8 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  // 离场定时器：卸载时必须清掉，否则「切换入口」后会飘来一次 onDone 把门扉关掉
+  const liftTimerRef = useRef<number | null>(null)
   const readyRef = useRef(false)
   const quoteRef = useRef(0)
 
@@ -201,7 +203,7 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
     setSeam('48vh')
     setLifting(true)
     onLift()
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [onLift, onDone])
 
   useEffect(() => {
@@ -246,6 +248,13 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
   useEffect(() => {
     if (ready) enterRef.current?.focus({ preventScroll: true })
   }, [ready])
+
+  // 卸载时收回离场定时器，避免它越过卸载继续驱动父组件的状态机
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) window.clearTimeout(liftTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

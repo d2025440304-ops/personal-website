@@ -100,4 +100,19 @@ describe('Gate：减弱动效路径', () => {
     // 访客块（#4）默认被选中
     expect(chips[4]).toHaveAttribute('aria-current', 'true')
   })
+
+  it('离场途中被卸载时不再补发 onDone（否则会把刚回的门扉关掉）', () => {
+    const onLift = vi.fn()
+    const onDone = vi.fn()
+    const { unmount } = render(<Gate onLift={onLift} onDone={onDone} onBackToPortal={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '直接进入' }))
+    expect(onLift).toHaveBeenCalledTimes(1)
+
+    unmount()
+    act(() => {
+      vi.advanceTimersByTime(1100)
+    })
+    expect(onDone).not.toHaveBeenCalled()
+  })
 })

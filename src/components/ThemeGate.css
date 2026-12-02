@@ -13,6 +13,10 @@
   display: none;
 }
 
+.tgate--lifting {
+  pointer-events: none;
+}
+
 .channel-gate__stage {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);

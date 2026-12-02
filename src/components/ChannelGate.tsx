@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isEditableTarget, isEscapeKey, shouldIgnoreGlobalKey } from './gate-keys'
 import './ThemeGate.css'
 
 export type ChannelGateSlide = {
@@ -44,6 +45,7 @@ function ChannelGate({
   const [lifting, setLifting] = useState(false)
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  const liftTimerRef = useRef<number | null>(null)
   const activeSlide = slides[selected]
 
   useEffect(() => {
@@ -56,30 +58,66 @@ function ChannelGate({
     if (ready) enterRef.current?.focus({ preventScroll: true })
   }, [ready])
 
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) {
+        window.clearTimeout(liftTimerRef.current)
+        liftTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const selectSlide = useCallback((index: number) => {
+    if (liftingRef.current) return
+    setSelected((index + slides.length) % slides.length)
+  }, [slides.length])
+
   const triggerLift = useCallback(() => {
     if (liftingRef.current) return
     liftingRef.current = true
     setLifting(true)
     onLift()
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(() => {
+      liftTimerRef.current = null
+      onDone()
+    }, LIFT_MS)
   }, [onLift, onDone])
+
+  const backToPortal = useCallback(() => {
+    if (liftingRef.current) return
+    onBackToPortal()
+  }, [onBackToPortal])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && ready) {
+      if (liftingRef.current || isEditableTarget(event.target)) return
+
+      if (isEscapeKey(event)) {
+        event.preventDefault()
+        backToPortal()
+        return
+      }
+
+      if (shouldIgnoreGlobalKey(event) || !ready) return
+
+      if (event.key === 'Enter') {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('.tgate__chip, .tgate__enter, .tgate__top-btn')
+        ) return
         event.preventDefault()
         triggerLift()
-      } else if (event.key === 'ArrowLeft' && ready) {
+      } else if (event.key === 'ArrowLeft') {
         event.preventDefault()
-        setSelected((current) => (current - 1 + slides.length) % slides.length)
-      } else if (event.key === 'ArrowRight' && ready) {
+        selectSlide(selected - 1)
+      } else if (event.key === 'ArrowRight') {
         event.preventDefault()
-        setSelected((current) => (current + 1) % slides.length)
+        selectSlide(selected + 1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ready, slides.length, triggerLift])
+  }, [ready, selected, selectSlide, triggerLift, backToPortal])
 
   return (
     <div
@@ -116,7 +154,7 @@ function ChannelGate({
                   className="tgate__chip"
                   aria-label={slide.label}
                   aria-current={selected === index ? 'true' : undefined}
-                  onClick={() => setSelected(index)}
+                  onClick={() => selectSlide(index)}
                 >
                   {slide.label}
                 </button>
@@ -136,7 +174,7 @@ function ChannelGate({
       </div>
 
       <div className="tgate__top-actions">
-        <button type="button" className="tgate__top-btn" onClick={onBackToPortal}>
+        <button type="button" className="tgate__top-btn" onClick={backToPortal}>
           切换入口
         </button>
         <button type="button" className="tgate__top-btn" onClick={triggerLift}>

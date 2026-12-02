@@ -193,6 +193,7 @@ function drawNetworkCanvas(
   clock: StageClock,
   now: number,
 ) {
+  ctx.globalAlpha = 1
   ctx.clearRect(0, 0, v.w, v.h)
   if (!clock.netOn) return
 
@@ -229,7 +230,8 @@ function drawNetworkCanvas(
     const k = drawP < 1 ? easeOut(drawP) : 1
 
     ctx.lineWidth = 1
-    ctx.strokeStyle = `rgba(233, 236, 241, ${alpha.toFixed(3)})`
+    ctx.globalAlpha = Math.round(alpha * 1000) / 1000
+    ctx.strokeStyle = 'rgb(233, 236, 241)'
     ctx.beginPath()
     ctx.moveTo(ax, ay)
     ctx.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k)
@@ -239,6 +241,7 @@ function drawNetworkCanvas(
     if (e.gossip && !found && !still) {
       const gt = (now - baseStart - (e.delay + 0.5) * 1000) / 900
       if (gt >= 0 && gt < 2) {
+        ctx.globalAlpha = 1
         const p = gt % 1
         const p0 = Math.max(0, p - 0.1)
         ctx.lineWidth = 2
@@ -255,6 +258,7 @@ function drawNetworkCanvas(
     if (broadcast && !still) {
       const bt = (now - clock.wonStart - 200) / 700
       if (bt >= 0 && bt < 2) {
+        ctx.globalAlpha = 1
         const p = bt % 1
         const p0 = Math.max(0, p - 0.16)
         const x0 = ax + (bx - ax) * p0
@@ -281,6 +285,7 @@ function drawNetworkCanvas(
   }
 
   // 2. 历史区块之间的 prev 链
+  ctx.globalAlpha = 1
   ctx.lineWidth = 2
   ctx.lineCap = 'butt'
   ctx.strokeStyle = 'rgba(169, 189, 255, 0.7)'
@@ -302,6 +307,7 @@ function drawNetworkCanvas(
 
   // 3. 胜者接上链尾的 prev 连线
   if (clock.winner !== null) {
+    ctx.globalAlpha = 1
     const tail = world.blocks[world.blocks.length - 1]
     const winPos = world.miners[clock.winner]
     const drawP = still ? 1 : Math.min(1, Math.max(0, (now - clock.wonStart - 150) / 800))
@@ -330,16 +336,19 @@ function drawNetworkCanvas(
     const py = sy(wy)
     const r = p.r * cam.s
 
-    ctx.fillStyle = `rgba(169, 189, 255, ${(0.09 * t).toFixed(3)})`
+    ctx.fillStyle = 'rgb(169, 189, 255)'
+    ctx.globalAlpha = Math.round(0.09 * t * 1000) / 1000
     ctx.beginPath()
     ctx.arc(px, py, r * 4, 0, Math.PI * 2)
     ctx.fill()
 
-    ctx.fillStyle = `rgba(233, 236, 241, ${(0.78 * t).toFixed(3)})`
+    ctx.fillStyle = 'rgb(233, 236, 241)'
+    ctx.globalAlpha = Math.round(0.78 * t * 1000) / 1000
     ctx.beginPath()
     ctx.arc(px, py, Math.max(1.2, r), 0, Math.PI * 2)
     ctx.fill()
   }
+  ctx.globalAlpha = 1
 }
 
 type Props = {
@@ -382,6 +391,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   const gateRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const canvasContextRef = useRef<CanvasRenderingContext2D | null>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const enterRef = useRef<HTMLButtonElement>(null)
@@ -458,8 +468,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         worldRef.current.style.transform = `translate3d(${a.x}px, ${a.y}px, 0) scale(${cam.cur.s}) translate3d(${-cam.cur.x}px, ${-cam.cur.y}px, 0)`
       }
 
-      const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
+      const ctx = canvasContextRef.current
       const clock = stageRef.current
       if (ctx) drawNetworkCanvas(ctx, world, cam.cur, v, clock, now)
 
@@ -577,13 +586,16 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       const v = readViewport()
       viewportRef.current = v
       const canvas = canvasRef.current
-      if (canvas) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
-        canvas.width = Math.round(v.w * dpr)
-        canvas.height = Math.round(v.h * dpr)
-        const ctx = canvas.getContext('2d')
-        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      if (!canvas) {
+        canvasContextRef.current = null
+        return
       }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round(v.w * dpr)
+      canvas.height = Math.round(v.h * dpr)
+      const ctx = canvas.getContext('2d')
+      canvasContextRef.current = ctx
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
 
     // 只有真实 resize 才把镜头 snap 到新视口；step 变化本身不再重排/重置镜头
@@ -607,6 +619,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       window.removeEventListener('resize', onResize)
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
+      canvasContextRef.current = null
     }
   }, [world, moveCam, scheduleDraw])
 

@@ -60,6 +60,8 @@ function highlight(line: string): ReactNode[] {
   return out
 }
 
+const HIGHLIGHTED = LINES.map(highlight)
+
 type TraceStep = {
   arr: number[]
   lt: number
@@ -283,7 +285,7 @@ function CodePanel() {
 
       <pre className="code__body">
         <code>
-          {LINES.map((line, idx) => {
+          {LINES.map((_, idx) => {
             const lineNo = FIRST_LINE + idx
             const active = current.lines.includes(lineNo)
             return (
@@ -295,7 +297,7 @@ function CodePanel() {
                 <span className="code__no" aria-hidden="true">
                   {lineNo}
                 </span>
-                {highlight(line)}
+                {HIGHLIGHTED[idx]}
                 {'\n'}
               </span>
             )

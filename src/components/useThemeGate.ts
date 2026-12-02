@@ -10,6 +10,7 @@ type GateHandlers = {
 export function useThemeGate({ onLift, onDone, onBackToPortal }: GateHandlers, readyMs: number) {
   const [ready, setReady] = useState(false)
   const [lifting, setLifting] = useState(false)
+  const liftingRef = useRef(false)
   const enterRef = useRef<HTMLButtonElement>(null)
   const doneTimer = useRef<number | null>(null)
 
@@ -24,20 +25,23 @@ export function useThemeGate({ onLift, onDone, onBackToPortal }: GateHandlers, r
   }, [ready])
 
   const triggerLift = useCallback(() => {
-    setLifting((current) => {
-      if (current) return current
-      onLift()
-      doneTimer.current = window.setTimeout(onDone, 1100)
-      return true
-    })
+    // 用 ref 做同步幂等保护：Enter keydown、按钮 click 与 StrictMode 重复调用都不会触发两次离场
+    if (liftingRef.current) return
+    liftingRef.current = true
+    setLifting(true)
+    onLift()
+    doneTimer.current = window.setTimeout(onDone, 1100)
   }, [onDone, onLift])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !ready) return
       const target = e.target as HTMLElement | null
-      if (target?.tagName === 'BUTTON' && target.textContent?.includes('切换入口')) return
-      e.preventDefault()
+      if (target?.tagName === 'BUTTON') {
+        // chip 的 Enter 应该只切帧/切簇；「切换入口」保持原行为。其余按钮阻止默认 click，避免双触发。
+        if (target.textContent?.includes('切换入口') || target.classList.contains('tgate__chip')) return
+        e.preventDefault()
+      }
       triggerLift()
     }
     window.addEventListener('keydown', onKey)

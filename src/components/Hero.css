@@ -18,9 +18,9 @@
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(560px circle at var(--mx) var(--my), rgb(169 189 255 / 20%), transparent 65%),
-    radial-gradient(900px circle at 92% -10%, rgb(var(--hue-qt) / 24%), transparent 60%),
-    radial-gradient(800px circle at -5% 105%, rgb(var(--hue-cc) / 14%), transparent 60%);
+    radial-gradient(560px circle at var(--mx) var(--my), rgb(var(--hero-hue, var(--hue-tech)) / 20%), transparent 65%),
+    radial-gradient(900px circle at 92% -10%, rgb(var(--hero-hue, var(--hue-qt)) / 24%), transparent 60%),
+    radial-gradient(800px circle at -5% 105%, rgb(var(--hero-hue-2, var(--hue-cc)) / 14%), transparent 60%);
 }
 
 /* 网格只在光圈里显形，像手电筒照出来的 */

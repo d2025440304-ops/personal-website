@@ -10,7 +10,7 @@
 }
 
 .nav--scrolled {
-  background: rgb(14 18 26 / 72%);
+  background: rgb(14 18 26 / 76%);
   backdrop-filter: blur(14px) saturate(1.4);
   border-bottom-color: var(--line);
 }
@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   height: 64px;
 }
 
@@ -30,12 +30,57 @@
   font-family: var(--font-serif);
   font-size: 1.3rem;
   font-weight: 900;
+  flex-shrink: 0;
+}
+
+.nav__channels {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgb(233 236 241 / 3%);
+}
+
+.nav__channel {
+  --ch-hue: var(--hue-tech);
+
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.nav__channel:hover {
+  color: var(--text);
+}
+
+.nav__channel--active {
+  color: var(--text);
+  border-color: rgb(var(--ch-hue) / 52%);
+  background: rgb(var(--ch-hue) / 14%);
+}
+
+.nav__right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
 
 .nav__links {
   display: flex;
-  gap: clamp(8px, 2.4vw, 28px);
-  font-size: 0.95rem;
+  gap: clamp(8px, 1.8vw, 22px);
+  font-size: 0.92rem;
 }
 
 /* 链接点击区域至少 44px 高，下划线从左画出 */
@@ -46,6 +91,7 @@
   min-height: 44px;
   padding-inline: 6px;
   color: var(--text-soft);
+  white-space: nowrap;
   transition: color 160ms ease;
 }
 
@@ -72,13 +118,68 @@
   transform: scaleX(1);
 }
 
+.nav__portal {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(233 236 241 / 4%);
+  font-size: 0.84rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.nav__portal:hover {
+  color: var(--text);
+  border-color: rgb(233 236 241 / 34%);
+  background: rgb(233 236 241 / 9%);
+}
+
+@media (max-width: 920px) {
+  .nav__links {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .nav__inner {
     height: 56px;
+    gap: 8px;
   }
 
-  .nav__links {
-    gap: 10px;
-    font-size: 0.9rem;
+  .nav__logo {
+    font-size: 1.12rem;
+  }
+
+  .nav__channels {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .nav__channel {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 0.8rem;
+  }
+
+  .nav__portal {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav__logo {
+    display: none;
+  }
+
+  .nav__inner {
+    justify-content: space-between;
   }
 }

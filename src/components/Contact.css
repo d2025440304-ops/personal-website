@@ -15,7 +15,7 @@
   height: 700px;
   z-index: -1;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgb(var(--hue-qt) / 26%), rgb(var(--hue-cc) / 8%) 60%, transparent);
+  background: radial-gradient(closest-side, rgb(var(--contact-hue, var(--hue-qt)) / 26%), rgb(var(--hue-cc) / 8%) 60%, transparent);
   filter: blur(30px);
   pointer-events: none;
 }

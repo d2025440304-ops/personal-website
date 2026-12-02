@@ -94,7 +94,7 @@
 
 /* 文字层在幕布分开前先退场 */
 .gate--lifting .gate__stage,
-.gate--lifting .gate__skip {
+.gate--lifting .gate__top-actions {
   opacity: 0;
   transition: opacity 200ms ease;
 }
@@ -464,10 +464,17 @@
   background: currentColor;
 }
 
-.gate__skip {
+.gate__top-actions {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
   right: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2;
+}
+
+.gate__skip {
   min-height: 44px;
   padding: 0 4px;
   background: none;
@@ -554,7 +561,15 @@
 @media (max-width: 720px) {
   .gate__meta {
     top: calc(14px + env(safe-area-inset-top));
-    padding-right: 92px;
+    padding-right: 148px;
+  }
+
+  .gate__top-actions {
+    gap: 8px;
+  }
+
+  .gate__skip {
+    font-size: 0.8rem;
   }
 
   .gate__line {

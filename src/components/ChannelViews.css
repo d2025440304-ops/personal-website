@@ -1,0 +1,492 @@
+/* ============================================
+   生活 / 学习 / 感悟三频道共用展厅样式
+   沿用暗场玻璃展卡（14px）、胶囊筛选条与 44px 触控标准
+   ============================================ */
+
+.space__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: clamp(28px, 4.5vh, 44px);
+}
+
+.space__intro {
+  max-width: 34em;
+  color: var(--text-soft);
+}
+
+.space__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.space__filter {
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgb(233 236 241 / 3%);
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.space__filter:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.space__filter--active {
+  color: var(--text);
+  border-color: rgb(var(--space-hue, var(--hue-tech)) / 70%);
+  background: rgb(var(--space-hue, var(--hue-tech)) / 14%);
+}
+
+/* ---------- 生活：暗室胶片切片网格 ---------- */
+
+.moments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 20px;
+}
+
+.moment {
+  --tint: var(--hue-life);
+
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 24px 52px -34px rgb(0 0 0 / 78%);
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 220ms var(--ease),
+    border-color 220ms ease;
+}
+
+.moment:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--tint) / 48%);
+}
+
+.moment__frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background:
+    radial-gradient(circle at 28% 35%, rgb(var(--tint) / 28%), transparent 56%),
+    radial-gradient(circle at 78% 72%, rgb(var(--tint) / 14%), transparent 60%),
+    var(--bg-frame);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.moment__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.moment__film-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, rgb(5 7 11 / 25%), rgb(5 7 11 / 55%));
+}
+
+.moment__film-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: rgb(var(--tint));
+}
+
+.moment__horizon {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgb(var(--tint) / 65%), transparent);
+}
+
+.moment__film-exif {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgb(233 236 241 / 62%);
+}
+
+.moment__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+.moment__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+.moment__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 1.24rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.moment__excerpt {
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: var(--text-soft);
+}
+
+/* 切片放大弹窗 */
+.moment-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
+  background: rgb(5 7 11 / 88%);
+  backdrop-filter: blur(8px);
+}
+
+.moment-modal__card {
+  width: min(680px, 100%);
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  overflow: hidden;
+  box-shadow: 0 36px 90px -24px rgb(0 0 0 / 90%);
+}
+
+.moment-modal__body {
+  padding: 22px 24px 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.moment-modal__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+/* ---------- 学习：主线轨道与笔记展开 ---------- */
+
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+}
+
+.track {
+  --track-hue: var(--hue-study);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1.2%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgb(var(--track-hue) / 75%);
+}
+
+.track__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.track__num {
+  color: rgb(var(--track-hue));
+}
+
+.track__status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--track-hue) / 36%);
+  background: rgb(var(--track-hue) / 10%);
+  color: var(--text);
+}
+
+.track__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 1.32rem;
+  line-height: 1.3;
+}
+
+.track__summary {
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: var(--text-soft);
+}
+
+.track__bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(233 236 241 / 8%);
+  overflow: hidden;
+}
+
+.track__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: rgb(var(--track-hue));
+}
+
+.track__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.track__tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+.notes {
+  display: grid;
+  gap: 12px;
+}
+
+.note {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
+  transition: border-color 180ms ease;
+}
+
+.note:hover,
+.note--open {
+  border-color: rgb(var(--hue-study) / 42%);
+}
+
+.note__trigger {
+  width: 100%;
+  padding: 18px 22px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+}
+
+.note__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.note__kind {
+  color: rgb(var(--hue-study));
+}
+
+.note__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(1.1rem, 1.8vw, 1.32rem);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.note__summary {
+  font-size: 0.94rem;
+  color: var(--text-soft);
+}
+
+.note__body {
+  padding: 0 22px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.note__list {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+.note__list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.note__list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(var(--hue-study));
+}
+
+/* ---------- 感悟：随笔与句摘 ---------- */
+
+.essays {
+  display: grid;
+  gap: 14px;
+}
+
+.essay {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 236 241 / 3.8%), rgb(233 236 241 / 1%));
+  transition: border-color 180ms ease;
+}
+
+.essay:hover,
+.essay--open {
+  border-color: rgb(var(--hue-thoughts) / 45%);
+}
+
+.essay__trigger {
+  width: 100%;
+  padding: 20px 24px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+}
+
+.essay__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: rgb(var(--hue-thoughts));
+}
+
+.essay__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(1.18rem, 2vw, 1.45rem);
+  line-height: 1.32;
+  color: var(--text);
+}
+
+.essay__lead {
+  font-size: 0.96rem;
+  color: var(--text-soft);
+}
+
+.essay__full {
+  padding: 4px 24px 22px;
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.essay__full p {
+  font-size: 0.96rem;
+  line-height: 1.85;
+  color: var(--text);
+}
+
+.fragments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.fragment {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
+}
+
+.fragment__quote {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 1.06rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.fragment__foot {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+@media (max-width: 720px) {
+  .note__trigger,
+  .essay__trigger {
+    padding: 16px 18px;
+  }
+
+  .note__body {
+    padding: 0 18px 16px;
+  }
+
+  .essay__full {
+    padding: 14px 18px 18px;
+  }
+}

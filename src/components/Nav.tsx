@@ -1,44 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import './Nav.css'
+
+type Props = {
+  channel?: ChannelId
+  onChannelChange?: (next: ChannelId) => void
+  onOpenPortal?: () => void
+}
 
 /**
  * 顶部导航
- * 平时透明，滚过首屏一小段后才出现暗色磨砂底和细线；同时按滚动位置点亮当前所在章节。
+ * 左：Dai；中：生活 / 学习 / 技术 / 感悟 四频道互切；
+ * 右：当前频道页内章节锚点（桌面端）+ 门扉入口按钮。
  */
-
-const SECTIONS = ['projects', 'about', 'contact'] as const
-type SectionId = (typeof SECTIONS)[number]
-
-const NAV_ITEMS: { id: SectionId; label: string }[] = [
-  { id: 'projects', label: '项目' },
-  { id: 'about', label: '关于' },
-  { id: 'contact', label: '联系' },
-]
-
-function detectActive(): SectionId | null {
+function detectActive(sectionIds: string[]): string | null {
   if (window.scrollY < 160) return null
   if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40) {
-    return 'contact'
+    return sectionIds[sectionIds.length - 1] ?? null
   }
   const probe = window.innerHeight * 0.38
-  for (let i = SECTIONS.length - 1; i >= 0; i--) {
-    const id = SECTIONS[i]
+  for (let i = sectionIds.length - 1; i >= 0; i--) {
+    const id = sectionIds[i]
     const el = document.getElementById(id)
     if (el && el.getBoundingClientRect().top <= probe) return id
   }
   return null
 }
 
-function Nav() {
+function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   const [scrolled, setScrolled] = useState(false)
-  const [active, setActive] = useState<SectionId | null>(null)
+  const [active, setActive] = useState<string | null>(null)
+  const sections = CHANNELS[channel].sections
 
   useEffect(() => {
+    const ids = sections.map((s) => s.id)
     let raf = 0
     const update = () => {
       raf = 0
       setScrolled(window.scrollY > 40)
-      setActive(detectActive())
+      setActive(detectActive(ids))
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
@@ -51,7 +51,7 @@ function Nav() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [])
+  }, [sections])
 
   return (
     <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
@@ -60,22 +60,52 @@ function Nav() {
           Dai
         </a>
 
-        <ul className="nav__links">
-          {NAV_ITEMS.map((item) => {
-            const isCurrent = active === item.id
-            return (
-              <li key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  className={isCurrent ? 'nav__link--active' : undefined}
-                  aria-current={isCurrent ? 'location' : undefined}
+        {onChannelChange && (
+          <div className="nav__channels" role="tablist" aria-label="切换频道">
+            {CHANNEL_ORDER.map((id) => {
+              const meta = CHANNELS[id]
+              const isCurrent = id === channel
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
+                  style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
+                  onClick={() => onChannelChange(id)}
                 >
-                  {item.label}
-                </a>
-              </li>
-            )
-          })}
-        </ul>
+                  {meta.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        <div className="nav__right">
+          <ul className="nav__links">
+            {sections.map((item) => {
+              const isCurrent = active === item.id
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className={isCurrent ? 'nav__link--active' : undefined}
+                    aria-current={isCurrent ? 'location' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+
+          {onOpenPortal && (
+            <button type="button" className="nav__portal" onClick={onOpenPortal}>
+              门扉
+            </button>
+          )}
+        </div>
       </div>
     </nav>
   )

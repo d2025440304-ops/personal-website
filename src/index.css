@@ -27,6 +27,12 @@
   --hue-cc: 70 172 206;
   --hue-ds: 226 168 92;
 
+  /* --- 四频道环境光（RGB 三元组） --- */
+  --hue-life: 232 168 96;
+  --hue-study: 78 196 168;
+  --hue-tech: 169 189 255;
+  --hue-thoughts: 176 154 242;
+
   /* --- 字体 --- */
   --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',

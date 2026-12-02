@@ -345,9 +345,11 @@ type Props = {
   onLift: (receipt: GuestReceipt | null) => void
   /** 幕布完全收起后调用：父组件在这里卸载本组件 */
   onDone: () => void
+  /** 回到四选一入口门扉 */
+  onBackToPortal?: () => void
 }
 
-function Gate({ onLift, onDone }: Props) {
+function Gate({ onLift, onDone, onBackToPortal }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
@@ -1101,9 +1103,16 @@ function Gate({ onLift, onDone }: Props) {
         </div>
       </div>
 
-      <button className="gate__skip" type="button" onClick={lift}>
-        直接进入
-      </button>
+      <div className="gate__top-actions">
+        {onBackToPortal && (
+          <button className="gate__skip" type="button" onClick={onBackToPortal}>
+            切换入口
+          </button>
+        )}
+        <button className="gate__skip" type="button" onClick={lift}>
+          直接进入
+        </button>
+      </div>
     </div>
   )
 }

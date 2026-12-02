@@ -1,0 +1,360 @@
+/* ============================================
+   主题开场共用样式（生活 / 学习 / 感悟）
+   与 Gate.css 保持相同的暗场幕布、中线裂缝光束与底部 HUD 语义
+   ============================================ */
+
+.tgate {
+  --tgate-hue: var(--hue-life);
+  --seam: 50vh;
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  user-select: none;
+}
+
+.tgate__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--bg-deep);
+  transition: transform 820ms cubic-bezier(0.76, 0, 0.24, 1) 220ms;
+}
+
+.tgate__half--top {
+  top: 0;
+  height: calc(var(--seam) + 1px);
+}
+
+.tgate__half--bottom {
+  top: calc(var(--seam) - 1px);
+  bottom: 0;
+}
+
+.tgate--lifting .tgate__half--top {
+  transform: translateY(-100%);
+}
+
+.tgate--lifting .tgate__half--bottom {
+  transform: translateY(100%);
+}
+
+.tgate__seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--seam) - 1px);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--tgate-hue)),
+    #fff,
+    rgb(var(--tgate-hue)),
+    transparent
+  );
+  box-shadow: 0 0 24px 4px rgb(var(--tgate-hue) / 60%);
+  opacity: 0;
+  transform: scaleX(0.2);
+  pointer-events: none;
+}
+
+.tgate--lifting .tgate__seam {
+  animation: tgate-seam-flash 900ms ease-out both;
+}
+
+@keyframes tgate-seam-flash {
+  0% {
+    opacity: 1;
+    transform: scaleX(0.2);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+.tgate__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.tgate--lifting .tgate__stage,
+.tgate--lifting .tgate__top-actions {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.tgate__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tgate__canvas--interactive {
+  cursor: pointer;
+}
+
+/* 左上角信息 */
+.tgate__meta {
+  position: absolute;
+  top: calc(clamp(16px, 3vh, 28px) + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  font-size: clamp(0.76rem, 1.05vw, 0.9rem);
+  line-height: 1.75;
+  pointer-events: none;
+}
+
+.tgate__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tgate__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--tgate-hue) / 45%);
+  background: rgb(var(--tgate-hue) / 12%);
+  font-size: 0.72rem;
+  color: rgb(var(--tgate-hue));
+}
+
+.tgate__subline {
+  color: rgb(233 236 241 / 56%);
+}
+
+/* 右上角：切换入口 + 直接进入 */
+.tgate__top-actions {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2;
+}
+
+.tgate__top-btn {
+  min-height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  color: rgb(233 236 241 / 56%);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.tgate__top-btn:hover {
+  color: var(--text);
+}
+
+/* 感悟开场中央短札浮层（随粒子收敛出现） */
+.tgate__quote-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 96px var(--gutter) 190px;
+  pointer-events: none;
+}
+
+.tgate__quote-card {
+  max-width: min(640px, 100%);
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 14px;
+  border: 1px solid rgb(var(--tgate-hue) / 36%);
+  background: linear-gradient(180deg, rgb(18 22 33 / 84%), rgb(10 13 19 / 88%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 32px 72px -36px rgb(0 0 0 / 85%);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition:
+    opacity 520ms var(--ease),
+    transform 520ms var(--ease);
+}
+
+.tgate__quote-card--visible {
+  opacity: 1;
+  transform: none;
+}
+
+.tgate__quote-text {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.18rem, 2.2vw, 1.75rem);
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.tgate__quote-context {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: rgb(var(--tgate-hue));
+}
+
+/* 底部 HUD */
+.tgate__hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(clamp(18px, 4vh, 38px) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.tgate__hud::before {
+  content: '';
+  position: absolute;
+  inset: -120px -50vw calc(-1 * (clamp(18px, 4vh, 38px) + env(safe-area-inset-bottom)));
+  z-index: -1;
+  background: linear-gradient(transparent, rgb(10 13 19 / 84%) 35%, rgb(10 13 19 / 96%) 65%);
+  pointer-events: none;
+}
+
+.tgate__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 28px;
+}
+
+.tgate__eyebrow {
+  font-size: 0.78rem;
+  color: rgb(var(--tgate-hue));
+}
+
+.tgate__title {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: clamp(1.2rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tgate__detail {
+  font-size: 0.82rem;
+  color: rgb(233 236 241 / 62%);
+}
+
+.tgate__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(233 236 241 / 11%);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 320ms ease,
+    transform 320ms var(--ease);
+}
+
+.tgate__bar--ready {
+  opacity: 1;
+  transform: none;
+}
+
+.tgate__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tgate__chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgb(233 236 241 / 14%);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: rgb(233 236 241 / 58%);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.tgate__chip:hover {
+  color: var(--text);
+  border-color: rgb(233 236 241 / 32%);
+}
+
+.tgate__chip[aria-current='true'] {
+  color: #fff;
+  border-color: rgb(var(--tgate-hue) / 76%);
+  background: rgb(var(--tgate-hue) / 14%);
+}
+
+.tgate__hint {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: rgb(233 236 241 / 52%);
+}
+
+.tgate__enter {
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-sans);
+}
+
+.tgate__enter:hover {
+  background: #fff;
+  box-shadow: 0 8px 32px -8px rgb(var(--tgate-hue) / 55%);
+}
+
+@media (max-width: 720px) {
+  .tgate__top-actions {
+    top: calc(8px + env(safe-area-inset-top));
+    gap: 8px;
+  }
+
+  .tgate__top-btn {
+    font-size: 0.8rem;
+  }
+
+  .tgate__meta {
+    top: calc(54px + env(safe-area-inset-top));
+    font-size: 0.74rem;
+  }
+
+  .tgate__hint {
+    display: none;
+  }
+
+  .tgate__bar {
+    gap: 10px;
+  }
+
+  .tgate__enter {
+    width: 100%;
+  }
+
+  .tgate__quote-wrap {
+    padding: 112px var(--gutter) 210px;
+  }
+}

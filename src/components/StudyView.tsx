@@ -78,7 +78,7 @@ function StudyView() {
             <div>
               <h2 className="chapter__title text-sheen">笔记与书单</h2>
               <p className="space__intro">
-                点击任意一条展开核心结论；内容维护在 src/data/study.ts。
+                点击任意一条展开核心结论。
               </p>
             </div>
 

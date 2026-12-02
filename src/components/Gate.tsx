@@ -1032,7 +1032,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
                     {focused.nonce.toLocaleString('en-US')}
                     {focused.index === last && mine?.foundMs != null && (
                       <span className="inspect__note">
-                        {'  '}found in {(mine.foundMs / 1000).toFixed(2)} s, difficulty {mine.bits} bits
+                        {'  '}{(mine.foundMs / 1000).toFixed(2)} 秒挖出，难度 {mine.bits} bits
                       </span>
                     )}
                   </dd>
@@ -1043,7 +1043,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
                     <dd>
                       {focused.miner}
                       <span className="inspect__note">
-                        {'  '}first of {world.miners.length} peers
+                        {'  '}{world.miners.length} 个矿工中最先挖出
                       </span>
                     </dd>
                   </div>
@@ -1070,8 +1070,8 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
                 </ul>
                 <p className="inspect__note">
                   {mine
-                    ? `target < ${targetPrefix(mine.bits)}…   ${mine.rate.toLocaleString('en-US')} H/s`
-                    : 'calibrating…'}
+                    ? `目标 < ${targetPrefix(mine.bits)}…　${mine.rate.toLocaleString('en-US')} H/s`
+                    : '校准算力中…'}
                 </p>
               </div>
             </div>

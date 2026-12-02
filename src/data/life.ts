@@ -160,8 +160,8 @@ export const LIFE_GATE_FRAMES: LifeGateFrame[] = [
   {
     frameNo: '36A',
     date: '2026.03',
-    place: '书桌窗台',
-    title: '雨天台灯与待冲洗负片',
-    exposure: '28mm · f/2.8 · 1/80s',
+    place: '桌角托盘',
+    title: '待冲洗的几卷负片与旧耳机',
+    exposure: '35mm · f/2.8 · 1/100s',
   },
 ]

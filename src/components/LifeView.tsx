@@ -170,7 +170,6 @@ function LifeView() {
               <h3 className="moment__title">{opened.title}</h3>
               <p className="moment__excerpt">{opened.excerpt}</p>
               <div className="moment-modal__foot">
-                <span className="moment__film-exif">在 src/data/life.ts 中填入 image 即可显示真实照片</span>
                 <button type="button" className="btn btn--ghost" onClick={() => setOpened(null)}>
                   关闭
                 </button>

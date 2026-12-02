@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 type Direction = 'en-zh' | 'zh-en'
 
-type EndpointId = 'deepl' | 'google' | 'youdao' | 'microsoft'
+type EndpointId = 'ldfy' | 'google' | 'google-mobile' | 'mymemory'
 
 type EndpointStatus = 'idle' | 'racing' | 'won' | 'canceled' | 'failed' | 'cooldown'
 
@@ -36,10 +36,10 @@ const PRESETS: Preset[] = [
 ]
 
 const INITIAL_ENDPOINTS: EndpointState[] = [
-  { id: 'deepl', name: 'DeepL', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
+  { id: 'ldfy', name: 'LDFY', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
   { id: 'google', name: 'Google', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
-  { id: 'youdao', name: 'Youdao', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
-  { id: 'microsoft', name: 'Microsoft', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
+  { id: 'google-mobile', name: 'Google Mobile', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
+  { id: 'mymemory', name: 'MyMemory', status: 'idle', ms: null, cooldownUntil: 0, broken: false },
 ]
 
 const COOLDOWN_MS = 60_000
@@ -74,7 +74,7 @@ function QuickTranslateDemo() {
   const [dir, setDir] = useState<Direction>('en-zh')
   const [input, setInput] = useState(PRESETS[0].en)
   const [output, setOutput] = useState(PRESETS[0].zh)
-  const [winnerName, setWinnerName] = useState<string | null>('DeepL')
+  const [winnerName, setWinnerName] = useState<string | null>('Google')
   const [winnerMs, setWinnerMs] = useState<number | null>(118)
   const [endpoints, setEndpoints] = useState<EndpointState[]>(INITIAL_ENDPOINTS)
   const [now, setNow] = useState(() => Date.now())

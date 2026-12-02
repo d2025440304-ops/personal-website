@@ -12,19 +12,19 @@ const milestones = [
     index: '01',
     label: '起步',
     hue: 'var(--hue-ds)',
-    text: '我从 C 起步：顺序表、链表、栈、队列、堆、二叉树，一个个手写实现，每个配一套测试驱动。',
+    text: '我从 C 起步，把课本上的数据结构一个个亲手实现、配测试跑通——这是后面所有项目的地基。',
   },
   {
     index: '02',
     label: '工具',
     hue: 'var(--hue-qt)',
-    text: '后来做了两个自己每天在用的东西。一个是 macOS 原生的即时翻译，按热键就出来，不打断手上的事；另一个是给 Claude Code 命令行套的桌面界面，把终端里的事挪到更合适的窗口里。',
+    text: '后来做了两个自己每天在用的东西。一个是 macOS 原生的即时翻译，按热键就出来，不打断手上的事；另一个是给 Claude Code 命令行套的桌面界面，把命令行里的对话挪进一个真正的桌面窗口。',
   },
   {
     index: '03',
     label: '当下',
     hue: 'var(--hue-cc)',
-    text: '最近在补计算机基础和 C++ 工程化，也在记录蓝桥杯的备考过程。这个网站本身也是练手的一部分。',
+    text: '最近在补计算机基础和 C++ 工程化，也在备考蓝桥杯。这个网站本身也是练手的一部分。',
   },
 ]
 
@@ -35,7 +35,7 @@ const factGroups = [
     items: ['C', 'C++', 'Swift', 'TypeScript'],
   },
   {
-    term: '常用工具',
+    term: '常用技术栈',
     hue: 'var(--hue-cc)',
     items: ['Git', 'Linux', 'GDB', 'CMake', 'Electron', 'React', 'SQLite'],
   },

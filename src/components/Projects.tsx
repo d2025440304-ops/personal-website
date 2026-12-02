@@ -52,7 +52,7 @@ const projects: Project[] = [
     name: 'QuickTranslate',
     tech: ['Swift', 'macOS', 'Swift Testing'],
     what: '按一下热键就弹出的即时翻译面板，不切应用，也不抢走当前窗口的焦点。',
-    detail: '四个翻译端点同时请求，谁先成功用谁；失败的端点冷却 60 秒后自动回到队列。71 个单元测试覆盖。',
+    detail: '四个翻译端点同时请求，谁先成功用谁；失败的端点冷却 60 秒后自动回到队列。82 个 @Test 用例覆盖（Swift Testing）。',
     link: 'https://github.com/d2025440304-ops/QuickTrans_macOS',
     layout: 'center',
     hue: 'var(--hue-qt)',
@@ -85,7 +85,7 @@ const projects: Project[] = [
     key: 'datastructure',
     name: 'DataStructure_Employment',
     tech: ['C', 'CMake'],
-    what: '从顺序表一路手写到堆、二叉树和排序，每个结构配一个自己的测试驱动。',
+    what: '从顺序表一路手写到堆、二叉树和排序，每个结构都配一套自己的测试驱动。',
     detail: '三路快排一次划分出小于、等于、大于三段，等于的那段不再递归，大量重复元素时不会退化到 O(N²)。',
     link: 'https://github.com/d2025440304-ops/DataStructure_Employment',
     layout: 'code',
@@ -279,6 +279,7 @@ function Projects() {
   useEffect(() => {
     if (
       typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
       CSS.supports('animation-timeline', 'view()')
     ) {
       return
@@ -348,7 +349,7 @@ function Projects() {
     <section className="works" id="projects">
       <div className="container works__head">
         <h2 className="works__title text-sheen">项目</h2>
-        <p className="works__lede">三个仓库，三种语言。每个都写了我在里面解决的那个难点，也能直接点开试玩。</p>
+        <p className="works__lede">三个仓库，从 C 到 Swift 再到 TypeScript。每个都写清了我在里面解决的那个难点，也能直接点开试玩。</p>
       </div>
 
       {projects.map((p, idx) => (

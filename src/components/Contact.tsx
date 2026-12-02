@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { CHANNELS, type ChannelId } from '../data/channels'
 import type { GuestReceipt } from './chain'
+import { copyText } from './clipboard'
 import './Contact.css'
 
 // 年份在模块级算一次，渲染过程保持纯净
@@ -43,37 +44,10 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   }, [])
 
   const copyEmail = async () => {
-    let ok = false
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(EMAIL)
-        ok = true
-      }
-    } catch {
-      ok = false
-    }
-
-    if (!ok) {
-      const el = document.createElement('textarea')
-      el.value = EMAIL
-      el.setAttribute('readonly', '')
-      el.style.position = 'fixed'
-      el.style.opacity = '0'
-      document.body.appendChild(el)
-      el.select()
-      try {
-        ok = document.execCommand('copy')
-      } catch {
-        ok = false
-      }
-      document.body.removeChild(el)
-    }
-
-    if (ok) {
-      setCopied(true)
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-      timerRef.current = window.setTimeout(() => setCopied(false), 2200)
-    }
+    if (!(await copyText(EMAIL))) return
+    setCopied(true)
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setCopied(false), 2200)
   }
 
   const zeros = receipt ? (receipt.hash.match(/^0*/)?.[0] ?? '') : ''

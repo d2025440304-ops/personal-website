@@ -78,34 +78,6 @@
   --gy: 35%;
   position: relative;
   border-radius: 2px;
-  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-/* 桌面端悬停在产品截图上时的玻璃表面扫光 */
-.stage__tilt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    420px circle at var(--gx) var(--gy),
-    rgb(255 255 255 / 12%),
-    rgb(var(--hue) / 8%) 42%,
-    transparent 70%
-  );
-  transition: opacity 260ms ease;
-}
-
-.stage__tilt--active::after {
-  opacity: 1;
-}
-
-.stage__tilt--flat::after {
-  opacity: 0;
 }
 
 /* 展品外框：细描边 + 顶部高光 + 两层投影（一层黑、一层带项目色） */

@@ -241,7 +241,7 @@ function drawNetworkCanvas(
         const p0 = Math.max(0, p - 0.1)
         ctx.lineWidth = 2
         ctx.lineCap = 'round'
-        ctx.strokeStyle = 'rgb(169, 189, 255)'
+        ctx.strokeStyle = 'rgb(125, 168, 201)'
         ctx.beginPath()
         ctx.moveTo(ax + (bx - ax) * p0, ay + (by - ay) * p0)
         ctx.lineTo(ax + (bx - ax) * p, ay + (by - ay) * p)

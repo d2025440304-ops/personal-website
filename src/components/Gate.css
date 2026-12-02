@@ -81,8 +81,10 @@
   pointer-events: none;
 }
 
+/* 这里不能加 !important：加了就会盖过 .gate--still * 的 1ms 覆盖，
+   减弱动效时整屏还要白白闪 900ms。普通模式靠选择器特异性本来就够 */
 .gate--lifting .gate__seam {
-  animation: seam-flash 900ms ease-out both !important;
+  animation: seam-flash 900ms ease-out both;
 }
 
 /* ---------- 舞台 ---------- */
@@ -561,7 +563,8 @@
 @media (max-width: 720px) {
   .gate__meta {
     top: calc(14px + env(safe-area-inset-top));
-    padding-right: 148px;
+    /* 给右上角两个按钮留位，但别在 320px 上吞掉半个屏幕 */
+    padding-right: min(148px, 44%);
   }
 
   .gate__top-actions {

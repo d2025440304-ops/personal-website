@@ -21,6 +21,8 @@ function Hero() {
   useEffect(() => {
     const hero = heroRef.current
     if (!hero || !window.matchMedia('(pointer: fine)').matches) return
+    // 减弱动效时连这层跟着指针缓动的光也不要动
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     // 初始位置与 CSS 里的默认值一致（右上方）
     const cur = { x: 0.68, y: 0.32 }

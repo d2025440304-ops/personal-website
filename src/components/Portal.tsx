@@ -104,7 +104,7 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
           </p>
         </div>
 
-        <div className="portal__grid" role="list">
+        <div className="portal__grid">
           {CHANNEL_ORDER.map((id) => {
             const meta = CHANNELS[id]
             const isCurrent = focused === id
@@ -112,9 +112,12 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
               <button
                 key={id}
                 type="button"
-                role="listitem"
                 className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
                 style={{ '--card-hue': `var(${meta.hueVar})` } as CSSProperties}
+                // 卡片里还有编号、描述和标签，内容拼出来的名字太长；
+                // 用标题当名字、描述当补充说明，读屏听到的是「生活，按钮」+ 一句说明
+                aria-label={meta.label}
+                aria-describedby={`portal-desc-${id}`}
                 onMouseEnter={() => setFocused(id)}
                 onFocus={() => setFocused(id)}
                 onClick={() => onSelect(id)}
@@ -127,7 +130,9 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
                 </div>
 
                 <h2 className="portal__card-title">{meta.label}</h2>
-                <p className="portal__card-desc">{meta.portalDesc}</p>
+                <p className="portal__card-desc" id={`portal-desc-${id}`}>
+                  {meta.portalDesc}
+                </p>
 
                 <div className="portal__card-foot">
                   <span className="portal__tag">{meta.gateTag}</span>

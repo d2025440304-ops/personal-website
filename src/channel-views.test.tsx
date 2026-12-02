@@ -88,6 +88,23 @@ describe('LifeView：胶片切片', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('放大层是模态：锁滚动、焦点交给关闭按钮、关闭后归还给触发它的切片', () => {
+    render(<LifeView />)
+    const trigger = screen.getByText(LIFE_MOMENTS[0].title).closest('button')
+    expect(trigger).not.toBeNull()
+    fireEvent.click(trigger!)
+
+    // 打开期间底层页面不能滚
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    const close = screen.getByRole('button', { name: '关闭' })
+    expect(document.activeElement).toBe(close)
+
+    fireEvent.click(close)
+    expect(document.documentElement.style.overflow).toBe('')
+    // 焦点回到原来那张切片，Tab 顺序不断链
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('日常坐标：三组标签全部渲染', () => {
     render(<LifeView />)
     for (const group of LIFE_RHYTHM) {

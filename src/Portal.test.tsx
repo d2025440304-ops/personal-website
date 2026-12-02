@@ -17,13 +17,14 @@ const setup = (initialChannel = 'tech' as const) => {
   return { onSelect, onSkip }
 }
 
-const cardTitles = () =>
-  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__card-title')?.textContent)
+const CARD_LABELS = ['生活', '学习', '技术', '感悟'] as const
+type CardLabel = (typeof CARD_LABELS)[number]
 
-/** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
-const cards = () => screen.getAllByRole('listitem')
-const card = (label: '生活' | '学习' | '技术' | '感悟') =>
-  cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
+const cards = () => [...document.querySelectorAll('.portal__card')]
+const cardTitles = () => cards().map((c) => c.querySelector('.portal__card-title')?.textContent)
+
+/** 四扇门是真按钮（role=button），名字取卡片标题，描述走 aria-describedby */
+const card = (label: CardLabel) => screen.getByRole('button', { name: label })
 
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
@@ -33,6 +34,23 @@ describe('Portal：渲染与焦点', () => {
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])
     expect(screen.getByText(/暗室胶片曝光/)).toBeInTheDocument()
     expect(screen.getByText(/SHA-256 区块挖矿/)).toBeInTheDocument()
+  })
+
+  it('四扇门是按钮而不是列表项：读屏能听出可以按下去', () => {
+    setup()
+    for (const label of CARD_LABELS) {
+      expect(card(label)).toHaveAttribute('type', 'button')
+      expect(card(label)).not.toHaveAttribute('role')
+    }
+    // 除了四扇门与「直接进入」，不该再多出别的按钮
+    expect(screen.getAllByRole('button')).toHaveLength(CARD_LABELS.length + 1)
+  })
+
+  it('每扇门的说明文字单独挂着，作为按钮的补充描述而不是名字的一部分', () => {
+    setup()
+    const descId = card('生活').getAttribute('aria-describedby')
+    expect(descId).toBe('portal-desc-life')
+    expect(document.getElementById(descId!)?.textContent).toContain('暗室胶片')
   })
 
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {

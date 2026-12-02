@@ -86,6 +86,12 @@ svg {
   max-width: 100%;
 }
 
+/* hidden 属性只靠 UA 的 [hidden]{display:none} 生效，
+   组件里只要给同一个元素写了 display，隐藏就会失效。这里兜住，让 hidden 永远算数 */
+[hidden] {
+  display: none !important;
+}
+
 ul,
 ol {
   list-style: none;
@@ -116,12 +122,15 @@ h3 {
   html {
     scroll-behavior: auto;
   }
+  /* 延迟也要归零：只压时长的话，幕布和滚动亮起还会先干等 220ms / 80ms */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
   }
 }
 
@@ -164,6 +173,15 @@ h3 {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* 高对比 / 强制配色模式下渐变文字会被抹成透明，这里退回实心文字 */
+@media (forced-colors: active) {
+  .text-sheen {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
 }
 
 /* 章节：左栏放章节名，右栏放内容（关于、联系用） */

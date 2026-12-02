@@ -33,6 +33,8 @@ function ChannelHero({
   useEffect(() => {
     const hero = heroRef.current
     if (!hero || !window.matchMedia('(pointer: fine)').matches) return
+    // 减弱动效时连这层跟着指针缓动的光也不要动
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const cur = { x: 0.68, y: 0.32 }
     const target = { ...cur }

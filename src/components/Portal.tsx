@@ -1,60 +1,35 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import avatarImg from '../assets/avatar.webp'
-import rooftopSky from '../assets/rooftop-sky.webp'
-import voidDoves from '../assets/void-doves.webp'
+import { useCallback, useEffect, useState } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
-import TiledImage from './TiledImage'
+import doves from '../assets/void-doves.webp'
 import './Portal.css'
 
 type Props = {
-  /** 默认高亮/直接进入的目标频道 */
+  /** 默认高亮的频道 */
   initialChannel: ChannelId
-  /** 选择某个方向，播放该方向的专属开场动画 */
+  /** 选择并进入一个频道 */
   onSelect: (channel: ChannelId) => void
-  /** 直接跳过门扉与动画，进入当前焦点频道 */
+  /** 关闭索引并进入指定频道（保留给旧入口契约） */
   onSkip: (channel: ChannelId) => void
-}
-
-type PortalVisualSpec = {
-  src: string
-  position: string
-  size: 'cover' | 'contain'
-}
-
-const VISUALS: Record<ChannelId, PortalVisualSpec> = {
-  life: {
-    src: rooftopSky,
-    position: 'var(--portal-life-pos, 45% 32%)',
-    size: 'cover',
-  },
-  study: {
-    src: rooftopSky,
-    position: 'var(--portal-study-pos, 82% 58%)',
-    size: 'cover',
-  },
-  tech: {
-    src: voidDoves,
-    position: 'center center',
-    size: 'contain',
-  },
-  thoughts: {
-    src: voidDoves,
-    position: 'center center',
-    size: 'contain',
-  },
+  /** 只关闭索引层，不改变频道 */
+  onClose?: () => void
 }
 
 /**
- * 四选一全幅入口门扉
- * 桌面是四列纵向建筑手风琴，窄屏转为四行全宽手风琴；
- * 点击任意门扉立即进入对应频道，数字键 1–4 保持快捷选择。
+ * 全屏频道索引
+ * 不再是四张门扉卡片，而是一层纯文字目录；
+ * 数字键 1–4 仍然可以快速切换。
  */
-function Portal({ initialChannel, onSelect, onSkip }: Props) {
+function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
+  const close = useCallback(() => onClose?.(), [onClose])
 
-  // 数字键 1–4 快捷选择对应方向
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const idx = ['1', '2', '3', '4'].indexOf(e.key)
       if (idx !== -1) {
@@ -64,74 +39,57 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onSelect])
-
-  const activeHue = `var(${CHANNELS[focused].hueVar})`
+  }, [onSelect, close])
 
   return (
-    <section
-      className="portal"
-      aria-label="选择进入方向"
-      style={{ '--portal-hue': activeHue } as CSSProperties}
-    >
-      <header className="portal__top">
-        <div className="portal__brand">
-          <img className="portal__avatar" src={avatarImg} alt="" width="28" height="28" />
-          <span>DAI · DBEXY.ME</span>
+    <section className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
+      <img className="portal__doves" src={doves} alt="" width="506" height="508" aria-hidden="true" />
+
+      <div className="container portal__inner">
+        <header className="portal__top">
+          <p className="portal__brand">DBEXY.ME · INDEX</p>
+          <button type="button" className="portal__close" onClick={close}>
+            关闭
+          </button>
+        </header>
+
+        <div className="portal__head">
+          <h1 className="portal__title">选一扇门，走进不同的角落</h1>
+          <p className="portal__sub">四个频道，各有各的开场。先走哪扇，你说了算。</p>
         </div>
-        <button type="button" className="portal__skip" onClick={() => onSkip(focused)}>
-          直接进入{CHANNELS[focused].label}
-        </button>
-      </header>
 
-      <div className="portal__stage" role="list">
-        {CHANNEL_ORDER.map((id) => {
-          const meta = CHANNELS[id]
-          const visual = VISUALS[id]
-          const isCurrent = focused === id
-          return (
-            <button
-              key={id}
-              type="button"
-              role="listitem"
-              className={`portal__card portal__card--${id} ${isCurrent ? 'portal__card--active' : ''}`}
-              style={{ '--card-hue': `var(${meta.hueVar})` } as CSSProperties}
-              onMouseEnter={() => setFocused(id)}
-              onFocus={() => setFocused(id)}
-              onClick={() => onSelect(id)}
-            >
-              <TiledImage
-                src={visual.src}
-                position={visual.position}
-                size={visual.size}
-                className={`portal__visual portal__visual--${id}`}
-              />
-              <div className="portal__scrim" aria-hidden="true" />
+        <div className="portal__list" role="list">
+          {CHANNEL_ORDER.map((id) => {
+            const meta = CHANNELS[id]
+            const isCurrent = focused === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="listitem"
+                className={`portal__row ${isCurrent ? 'portal__row--active' : ''}`}
+                onMouseEnter={() => setFocused(id)}
+                onFocus={() => setFocused(id)}
+                onClick={() => onSelect(id)}
+              >
+                <span className="portal__num">{meta.index}</span>
+                <span className="portal__label">{meta.label}</span>
+                <span className="portal__desc">{meta.portalDesc}</span>
+                <span className="portal__arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            )
+          })}
+        </div>
 
-              <div className="portal__card-index" aria-hidden="true">
-                <span>{meta.index}</span>
-                <span>{meta.en}</span>
-              </div>
-
-              <div className="portal__card-copy">
-                <h2 className="portal__card-title">{meta.label}</h2>
-                <p className="portal__card-desc">{meta.portalDesc}</p>
-
-                <div className="portal__card-foot">
-                  <span className="portal__tag">{meta.gateTag}</span>
-                  <span className="portal__arrow" aria-hidden="true">
-                    进入 →
-                  </span>
-                </div>
-              </div>
-            </button>
-          )
-        })}
+        <div className="portal__foot">
+          <p className="portal__hint">点一行进入，或按数字键 1–4 快速切换</p>
+          <button type="button" className="portal__skip" onClick={() => onSkip(focused)}>
+            直接进入{CHANNELS[focused].label}
+          </button>
+        </div>
       </div>
-
-      <p className="portal__hint" aria-hidden="true">
-        点击任意门扉观看开场，或按数字键 1–4 快速进入
-      </p>
     </section>
   )
 }

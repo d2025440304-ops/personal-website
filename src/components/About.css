@@ -1,159 +1,105 @@
-/* 作者档案：人像、metadata、细线行与直角规格表 */
-
-.about__layout {
-  display: grid;
-  grid-template-columns: minmax(180px, 3fr) minmax(0, 9fr);
-  gap: clamp(28px, 5vw, 72px);
-  align-items: start;
-}
-
-.about__identity {
-  position: sticky;
-  top: calc(104px + env(safe-area-inset-top));
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-}
-
-.about__avatar {
-  width: 160px;
-  height: 157px;
-  border: 1px solid var(--line-strong);
-  border-radius: 0;
-  object-fit: cover;
-  background: var(--bg-frame);
-}
-
-.about__meta {
-  margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
+/* 关于：去掉里程碑卡片，改成工程履历表 */
 
 .about__story {
+  display: grid;
   border-top: 1px solid var(--line-strong);
 }
 
 .about__step {
   display: grid;
-  grid-template-columns: 4.5em minmax(0, 1fr);
-  gap: 18px;
-  padding: clamp(18px, 3vh, 28px) 0;
+  grid-template-columns: 8em minmax(0, 1fr);
+  gap: 10px 24px;
+  align-items: baseline;
+  padding: 20px 0;
   border-bottom: 1px solid var(--line);
 }
 
-.about__num {
-  padding-top: 0.25em;
-  color: rgb(var(--hue));
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
+.about__badge {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--text);
 }
 
-.about__label {
-  font-family: var(--font-serif);
-  font-size: clamp(1.18rem, 2vw, 1.55rem);
-  font-weight: 900;
-  line-height: 1.25;
+.about__num {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-faint);
 }
 
 .about__desc {
-  max-width: 58em;
-  margin-top: 8px;
+  max-width: 45em;
+  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+  line-height: 1.8;
   color: var(--text-soft);
-  font-size: clamp(0.96rem, 1.25vw, 1.06rem);
-  line-height: 1.82;
 }
 
-/* 规格表：外框与内部分隔全是 1px，标签保持直角 */
 .about__facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: clamp(28px, 5vh, 48px);
-  border: 1px solid var(--line);
-  background: var(--bg-deep);
+  margin-top: clamp(30px, 5vh, 50px);
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 .about__facts > div {
-  min-width: 0;
-  padding: 18px;
+  padding: 18px 18px 20px 0;
+  border-right: 1px solid var(--line);
 }
 
 .about__facts > div + div {
-  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+
+.about__facts > div:last-child {
+  border-right: 0;
 }
 
 .about__facts dt {
-  margin-bottom: 12px;
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  color: var(--text-faint);
 }
 
 .about__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px 12px;
 }
 
 .about__tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid rgb(var(--hue, var(--hue-tech)) / 34%);
-  border-radius: 0;
-  background: rgb(var(--hue, var(--hue-tech)) / 6%);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
   color: var(--text);
-  font-size: 0.84rem;
-  line-height: 1.35;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease;
 }
 
-.about__tag:hover {
-  border-color: rgb(var(--hue, var(--hue-tech)) / 68%);
-  background: rgb(var(--hue, var(--hue-tech)) / 11%);
+.about__tag + .about__tag::before {
+  content: '/';
+  margin-right: 12px;
+  color: var(--text-faint);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 720px) {
+  .about__step {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding-block: 16px;
+  }
+
   .about__facts {
     grid-template-columns: 1fr;
   }
 
+  .about__facts > div,
   .about__facts > div + div {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-}
-
-@media (max-width: 720px) {
-  .about__layout {
-    grid-template-columns: 1fr;
-    gap: 26px;
+    padding: 15px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
-  .about__identity {
-    position: static;
-    grid-template-columns: 80px minmax(0, 1fr);
-    align-items: center;
-    gap: 16px;
-  }
-
-  .about__avatar {
-    width: 80px;
-    height: 79px;
-  }
-
-  .about__step {
-    grid-template-columns: 3.2em minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .about__facts > div {
-    padding: 16px;
+  .about__facts > div:last-child {
+    border-bottom: 0;
   }
 }

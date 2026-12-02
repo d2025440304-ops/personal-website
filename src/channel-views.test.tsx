@@ -3,8 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import LifeView from './components/LifeView'
 import StudyView from './components/StudyView'
 import ThoughtsView from './components/ThoughtsView'
-import Hero from './components/Hero'
-import About from './components/About'
 import {
   LIFE_HERO,
   LIFE_MOMENTS,
@@ -50,49 +48,6 @@ describe('LifeView：胶片切片', () => {
       expect(screen.getByText(m.location)).toBeInTheDocument()
       expect(screen.getByText(`FRAME ${m.frameNo}`)).toBeInTheDocument()
     }
-  })
-
-  it('显示三张真实照片，现场小图在卡片和放大层都保持小图样式', () => {
-    render(<LifeView />)
-    const photoMoments = LIFE_MOMENTS.filter((moment) => moment.image)
-    const cardImages = [...document.querySelectorAll<HTMLImageElement>('.moment__img')]
-    expect(cardImages.map((image) => image.src)).toEqual(photoMoments.map((moment) => new URL(moment.image!, window.location.href).href))
-    expect(document.querySelector('.moment__img--small')).toBeInTheDocument()
-
-    const liveMoment = LIFE_MOMENTS.find((moment) => moment.id === 'live-crowd')!
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(liveMoment.title) }))
-    const modal = screen.getByRole('dialog', { name: liveMoment.title })
-    expect(within(modal).getByRole('img', { name: liveMoment.title })).toHaveClass('moment-modal__img--small')
-  })
-
-  it('模态层锁滚动、将焦点放到关闭按钮，并在关闭后还原焦点和滚动状态', () => {
-    document.documentElement.style.overflow = 'auto'
-    render(<LifeView />)
-    const opener = screen.getByRole('button', { name: new RegExp(LIFE_MOMENTS[0].title) })
-    opener.focus()
-    fireEvent.click(opener)
-
-    const close = screen.getByRole('button', { name: '关闭' })
-    expect(document.documentElement.style.overflow).toBe('hidden')
-    expect(close).toHaveFocus()
-    fireEvent.keyDown(close, { key: 'Tab' })
-    expect(close).toHaveFocus()
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.documentElement.style.overflow).toBe('auto')
-    expect(opener).toHaveFocus()
-    document.documentElement.style.overflow = ''
-  })
-
-  it('点模态层背景关闭，点内容区不会关闭', () => {
-    render(<LifeView />)
-    const title = LIFE_MOMENTS[0].title
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }))
-    const modal = screen.getByRole('dialog', { name: title })
-    fireEvent.click(within(modal).getByRole('img', { name: title }))
-    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument()
-    fireEvent.click(modal)
-    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('按类别筛选：只留该类别的切片', () => {
@@ -142,30 +97,17 @@ describe('LifeView：胶片切片', () => {
   })
 })
 
-describe('全幅图像和作者头像', () => {
-  it('Hero 使用五条图像切片组成全幅画面', () => {
-    render(<Hero />)
-    expect(document.querySelectorAll('.hero .tiled-image__tile')).toHaveLength(5)
-  })
-
-  it('About 渲染作者头像', () => {
-    render(<About />)
-    expect(screen.getByRole('img', { name: 'Dai 的头像' })).toHaveAttribute('src', expect.stringContaining('avatar.webp'))
-  })
-})
-
 describe('StudyView：主线与笔记', () => {
   it('首屏按 STUDY_HERO 渲染', () => {
     render(<StudyView />)
     expectHero(STUDY_HERO.lines, STUDY_HERO.lede, STUDY_HERO.primaryLabel, STUDY_HERO.secondaryLabel)
   })
 
-  it('主线卡片：标题、推进度与关键词', () => {
+  it('主线卡片：标题、状态与关键词', () => {
     render(<StudyView />)
     expect(document.querySelectorAll('.track')).toHaveLength(STUDY_TRACKS.length)
     for (const track of STUDY_TRACKS) {
       expect(screen.getByText(track.title)).toBeInTheDocument()
-      expect(screen.getByLabelText(`当前推进度 ${track.progress}%`)).toBeInTheDocument()
       for (const t of track.topics) expect(screen.getByText(t)).toBeInTheDocument()
     }
   })

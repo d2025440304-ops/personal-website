@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'react'
-import rooftopSky from '../assets/rooftop-sky.webp'
-import voidDoves from '../assets/void-doves.webp'
-import TiledImage from './TiledImage'
+import doves from '../assets/void-doves.webp'
+import liveFrame from '../assets/live-frame.webp'
 import './Hero.css'
 
 type Props = {
@@ -13,76 +11,48 @@ type Props = {
   primaryHref: string
   secondaryLabel: string
   secondaryHref: string
-  /** 频道首屏视觉：楼顶摄影、黑场白鸽或学习蓝图网格 */
-  visual?: 'rooftop' | 'doves' | 'blueprint'
 }
 
 /**
- * 频道共用全幅首屏
- * 生活使用暖调楼顶摄影，感悟使用黑场白鸽，学习使用单色建筑网格；
- * 三类视觉都保持满幅、直角和底部编辑排版。
+ * 频道首屏
+ * 不再复用技术首屏的图像机制：生活用黑场白鸽，感悟用现场颗粒，
+ * 学习保持纯排版；三者通过不同视觉密度区分开。
  */
 function ChannelHero({
   lines,
   lede,
   hueVar,
-  hue2Var,
   primaryLabel,
   primaryHref,
   secondaryLabel,
   secondaryHref,
-  visual = 'blueprint',
 }: Props) {
+  const channel = hueVar.replace('--hue-', '')
+  const art = channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null
+
   return (
-    <section
-      className={`hero hero--channel hero--${visual}`}
-      id="top"
-      style={
-        {
-          '--hero-hue': `var(${hueVar})`,
-          '--hero-hue-2': `var(${hue2Var})`,
-        } as CSSProperties
-      }
-    >
-      {visual === 'rooftop' && (
-        <TiledImage
-          src={rooftopSky}
-          position="var(--hero-image-pos, 58% 30%)"
-          className="hero__visual hero__visual--rooftop"
+    <section className={`channel-hero channel-hero--${channel}`} id="top">
+      {art && (
+        <img
+          className="channel-hero__art"
+          src={art}
+          alt=""
+          width={channel === 'life' ? 506 : 330}
+          height={channel === 'life' ? 508 : 332}
+          aria-hidden="true"
         />
       )}
 
-      {visual === 'doves' && (
-        <div className="hero__doves" aria-hidden="true">
-          <img src={voidDoves} alt="" width="506" height="508" />
-        </div>
-      )}
-
-      {visual === 'blueprint' && (
-        <div className="hero__blueprint" aria-hidden="true">
-          <span className="hero__blueprint-index">02</span>
-          <span className="hero__blueprint-rule" />
-        </div>
-      )}
-
-      <div className="hero__scrim" aria-hidden="true" />
-
-      <div className="container hero__inner">
-        <div className="hero__copy">
-          <h1 className="hero__title">
+      <div className="container channel-hero__inner">
+        <div className="channel-hero__copy">
+          <h1 className="channel-hero__title">
             {lines.map((line, i) => (
-              <span className="hero__line" key={line}>
-                <span className="text-sheen" style={{ animationDelay: `${120 + i * 90}ms` }}>
-                  {line}
-                </span>
+              <span className="channel-hero__line" key={line}>
+                <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
               </span>
             ))}
           </h1>
-        </div>
-
-        <div className="hero__foot">
-          <p className="hero__lede">{lede}</p>
-
+          <p className="channel-hero__lede">{lede}</p>
           <div className="hero__actions">
             <a className="btn btn--solid" href={primaryHref}>
               {primaryLabel}

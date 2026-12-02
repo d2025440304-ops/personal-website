@@ -1,362 +1,404 @@
 /* ============================================
-   全出血编辑式首屏
-   真实摄影 / 黑场白鸽 / 单色蓝图网格铺满视口，
-   文字一律锚在底部建筑细线之上。
+   首屏：冷昼立面满屏展开
+   桌面端图像铺满视口，移动端拆成上图下文；
+   动画只使用 transform / opacity / clip-path。
    ============================================ */
 
-.hero {
+.hero--tech {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  width: 100%;
-  min-height: 100vh;
   min-height: 100svh;
-  overflow: hidden;
-  background: var(--bg-deep);
+  overflow: clip;
+  background: var(--bg);
+  isolation: isolate;
 }
 
-.hero__visual {
-  z-index: 0;
+.hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: #111820;
+}
+
+.hero__slice {
+  --i: 0;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--i) * 20%);
+  width: 20.12%;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(calc((var(--i) % 2) * 42px - 20px)) scaleY(1.035);
+  animation: hero-slice 680ms var(--ease-sharp) forwards;
+  will-change: transform, opacity;
+}
+
+.hero__slice img {
+  width: 500%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  transform: translateX(calc(var(--i) * -20%));
 }
 
 .hero__scrim {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgb(4 5 6 / 94%),
-    rgb(4 5 6 / 62%) 34%,
-    rgb(4 5 6 / 18%) 68%,
-    rgb(4 5 6 / 38%)
-  );
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(3 3 4 / 72%) 0%, rgb(3 3 4 / 40%) 43%, rgb(3 3 4 / 10%) 78%),
+    linear-gradient(180deg, rgb(3 3 4 / 28%) 0%, transparent 35%, rgb(3 3 4 / 68%) 100%);
 }
 
 .hero__inner {
   position: relative;
-  z-index: 2;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 100vh;
+  z-index: 1;
   min-height: 100svh;
-  padding-top: calc(112px + env(safe-area-inset-top));
-  padding-bottom: clamp(32px, 6vh, 52px);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(180px, 2fr);
+  align-items: end;
+  gap: clamp(28px, 5vw, 80px);
+  padding-top: calc(var(--nav-h) + 52px);
+  padding-bottom: clamp(56px, 10vh, 96px);
 }
 
 .hero__copy {
-  max-width: 100%;
+  max-width: 790px;
 }
 
-.hero__eyebrow {
-  margin-bottom: clamp(14px, 2vh, 22px);
+.hero__kicker {
+  margin-bottom: clamp(18px, 3vh, 30px);
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   letter-spacing: 0.12em;
-  color: rgb(var(--hero-hue, var(--hue-tech)) / 88%);
+  color: rgb(240 239 234 / 78%);
+  opacity: 0;
+  animation: hero-rise 420ms var(--ease) 330ms forwards;
 }
 
 .hero__title {
-  font-size: clamp(2.45rem, 10vw, 6.8rem);
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  max-width: 9em;
+  font-size: clamp(3.2rem, 7.2vw, 6.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  text-shadow: 0 2px 22px rgb(0 0 0 / 24%);
 }
 
-/* 每行一个遮罩，内层 span 从遮罩下方升上来 */
 .hero__line {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.06em;
-  white-space: nowrap;
 }
 
 .hero__line > span {
-  display: inline-block;
-  animation: hero-rise 900ms var(--ease) both;
-}
-
-/* 底部编辑栏：一条细线，左侧事实，右侧动作 */
-.hero__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 22px 48px;
-  margin-top: clamp(28px, 5vh, 56px);
-  padding-top: clamp(20px, 3vh, 30px);
-  border-top: 1px solid var(--line-strong);
-  animation: hero-fade 700ms ease 480ms both;
+  display: block;
+  transform: translateY(108%);
+  animation: hero-line 520ms var(--ease-sharp) forwards;
+  will-change: transform;
 }
 
 .hero__lede {
-  max-width: 44em;
-  font-size: clamp(0.98rem, 1.25vw, 1.1rem);
+  max-width: 31em;
+  margin-top: clamp(20px, 3vh, 30px);
+  font-size: clamp(0.98rem, 1.35vw, 1.13rem);
   line-height: 1.8;
-  color: var(--text-soft);
-  text-wrap: pretty;
+  color: rgb(240 239 234 / 86%);
+  opacity: 0;
+  animation: hero-rise 420ms var(--ease) 410ms forwards;
 }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin-top: clamp(22px, 4vh, 36px);
+  opacity: 0;
+  animation: hero-rise 420ms var(--ease) 480ms forwards;
+}
+
+.hero__portrait {
+  justify-self: end;
+  width: min(168px, 15vw);
+  margin-bottom: 4px;
+  opacity: 0;
+  animation: hero-rise 480ms var(--ease) 540ms forwards;
+}
+
+.hero__portrait img {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: cover;
+  border: 1px solid rgb(240 239 234 / 24%);
+  background: #050506;
+}
+
+.hero__portrait figcaption {
+  margin-top: 9px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: rgb(240 239 234 / 68%);
+}
+
+.hero__next {
+  position: absolute;
+  right: clamp(20px, 4vw, 54px);
+  bottom: 18px;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: rgb(240 239 234 / 68%);
+  writing-mode: vertical-rl;
+  opacity: 0;
+  animation: hero-rise 420ms var(--ease) 620ms forwards;
+}
+
+@keyframes hero-slice {
+  0% {
+    opacity: 0;
+    transform: translateY(calc((var(--i) % 2) * 42px - 20px)) scaleY(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes hero-line {
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes hero-rise {
-  from { transform: translateY(105%); }
-  to   { transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes hero-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
+@media (max-width: 760px) {
+  .hero--tech {
+    min-height: 0;
+    display: block;
+  }
 
-/* ---------- 楼顶摄影：技术与生活共用 ---------- */
+  .hero__media {
+    position: relative;
+    height: 44svh;
+    min-height: 300px;
+  }
 
-.hero--photo {
-  --hero-image-pos: 64% 28%;
-}
-
-.hero--channel.hero--rooftop {
-  --hero-image-pos: 58% 30%;
-}
-
-.hero--rooftop .hero__scrim,
-.hero--tech .hero__scrim {
-  background:
-    linear-gradient(
-      to top,
-      rgb(4 5 6 / 96%),
-      rgb(4 5 6 / 68%) 34%,
-      rgb(4 5 6 / 20%) 66%,
-      rgb(4 5 6 / 38%)
-    ),
-    linear-gradient(
-      72deg,
-      rgb(4 5 6 / 54%),
-      transparent 58%
-    );
-}
-
-.hero--rooftop .hero__scrim {
-  background:
-    linear-gradient(
-      to top,
-      rgb(4 5 6 / 96%),
-      rgb(4 5 6 / 64%) 36%,
-      rgb(4 5 6 / 18%) 68%,
-      rgb(4 5 6 / 34%)
-    ),
-    linear-gradient(
-      72deg,
-      rgb(var(--hero-hue, var(--hue-life)) / 16%),
-      transparent 56%
-    );
-}
-
-/* ---------- 感悟：黑场白鸽 ---------- */
-
-.hero--doves {
-  background: #000;
-}
-
-.hero__doves {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  clip-path: inset(46% 0);
-  animation: doves-open 1180ms var(--ease) both;
-}
-
-.hero__doves img {
-  width: min(88vw, 82svh);
-  height: min(88vw, 82svh);
-  object-fit: contain;
-  opacity: 0.94;
-  mix-blend-mode: lighten;
-  transform: scale(1.045);
-  animation: doves-settle 1180ms var(--ease) both;
-}
-
-.hero--doves .hero__scrim {
-  background: linear-gradient(
-    to top,
-    rgb(0 0 0 / 96%),
-    rgb(0 0 0 / 66%) 36%,
-    rgb(0 0 0 / 12%) 68%,
-    rgb(0 0 0 / 48%)
-  );
-}
-
-@keyframes doves-open {
-  to { clip-path: inset(0); }
-}
-
-@keyframes doves-settle {
-  to { transform: scale(1); }
-}
-
-/* ---------- 学习：单色建筑蓝图 ---------- */
-
-.hero--blueprint {
-  background: var(--bg-deep);
-}
-
-.hero__blueprint {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  background-image:
-    linear-gradient(to right, rgb(240 238 232 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(240 238 232 / 5%) 1px, transparent 1px);
-  background-size: clamp(48px, 7vw, 96px) clamp(48px, 7vw, 96px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-}
-
-.hero__blueprint-index {
-  position: absolute;
-  top: 6vh;
-  right: calc(var(--gutter) * 0.35);
-  font-family: var(--font-serif);
-  font-size: clamp(13rem, 38vw, 38rem);
-  font-weight: 900;
-  line-height: 0.9;
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(240 238 232 / 10%);
-  opacity: 0.9;
-}
-
-.hero__blueprint-rule {
-  position: absolute;
-  top: 28vh;
-  right: var(--gutter);
-  left: var(--gutter);
-  height: 2px;
-  background: linear-gradient(90deg, rgb(var(--hero-hue, var(--hue-study))), transparent 72%);
-  transform-origin: left;
-  animation: blueprint-rule 1100ms var(--ease) both;
-}
-
-.hero--blueprint .hero__scrim {
-  background: linear-gradient(
-    to top,
-    rgb(4 5 6 / 96%),
-    rgb(4 5 6 / 72%) 42%,
-    rgb(4 5 6 / 32%) 74%,
-    rgb(4 5 6 / 64%)
-  );
-}
-
-@keyframes blueprint-rule {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
-
-/* ---------- 移动端：底部锚定，没有空黑洞 ---------- */
-
-@media (max-width: 768px) {
-  .hero--photo {
-    --hero-image-pos: 57% 26%;
+  .hero__scrim {
+    height: 44svh;
+    min-height: 300px;
+    bottom: auto;
+    background: linear-gradient(180deg, rgb(3 3 4 / 12%) 0%, transparent 45%, rgb(7 7 8 / 92%) 100%);
   }
 
   .hero__inner {
-    justify-content: flex-end;
-    min-height: 100svh;
-    padding: calc(112px + env(safe-area-inset-top)) var(--gutter) clamp(32px, 6vh, 52px);
+    position: static;
+    min-height: 0;
+    display: block;
+    padding-top: 66px;
+    padding-bottom: 58px;
+    background: var(--bg);
+  }
+
+  .hero__copy {
+    max-width: none;
+  }
+
+  .hero__kicker {
+    margin-bottom: 13px;
+    font-size: 0.67rem;
+    text-align: right;
   }
 
   .hero__title {
-    font-size: clamp(2.35rem, 9.8vw, 3.7rem);
-    line-height: 1.14;
-  }
-
-  .hero__foot {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
-    margin-top: 28px;
-    padding-top: 20px;
+    max-width: none;
+    font-size: clamp(2.35rem, 10.5vw, 3.35rem);
+    line-height: 1.04;
   }
 
   .hero__lede {
-    font-size: 0.96rem;
-    line-height: 1.72;
+    margin-top: 17px;
+    font-size: 0.94rem;
+    line-height: 1.75;
   }
 
   .hero__actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 19px;
   }
 
-  .hero__actions .btn {
-    width: 100%;
-    padding-inline: 12px;
+  .hero__portrait {
+    position: absolute;
+    top: calc(44svh - 38px);
+    right: 20px;
+    width: 72px;
+    margin: 0;
+    z-index: 3;
   }
 
-  .hero--photo .hero__scrim,
-  .hero--rooftop .hero__scrim {
-    background:
-      linear-gradient(
-        to top,
-        rgb(4 5 6 / 97%),
-        rgb(4 5 6 / 76%) 38%,
-        rgb(4 5 6 / 28%) 68%,
-        rgb(4 5 6 / 44%)
-      ),
-      linear-gradient(65deg, rgb(4 5 6 / 64%), transparent 62%);
+  .hero__portrait img {
+    width: 72px;
+    height: 72px;
   }
 
-  .hero__blueprint-index {
-    top: 10vh;
-    right: -4vw;
-    font-size: clamp(11rem, 56vw, 22rem);
+  .hero__portrait figcaption {
+    display: none;
   }
 
-  .hero__blueprint-rule {
-    top: 24vh;
-  }
-
-  .hero__doves img {
-    width: min(96vw, 58svh);
-    height: min(96vw, 58svh);
+  .hero__next {
+    display: none;
   }
 }
 
-@media (max-width: 560px) {
-  .hero__actions {
-    grid-template-columns: 1fr;
+@media (max-width: 380px) {
+  .hero__title {
+    font-size: 2.45rem;
+  }
+
+  .hero__actions .btn {
+    flex: 1 1 120px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero__slice,
   .hero__line > span,
-  .hero__foot,
-  .hero__doves,
-  .hero__doves img,
-  .hero__blueprint-rule {
+  .hero__kicker,
+  .hero__lede,
+  .hero__actions,
+  .hero__portrait,
+  .hero__next {
+    opacity: 1;
+    transform: none;
     animation: none;
-  }
-
-  .hero__doves {
-    clip-path: inset(0);
   }
 }
 
-/* 门扉还盖着时，首屏动画停在第一帧；幕布开始上卷才放开 */
-.site[data-intro='hold'] .hero__line > span,
-.site[data-intro='hold'] .hero__foot,
-.site[data-intro='hold'] .hero__doves,
-.site[data-intro='hold'] .hero__doves img,
-.site[data-intro='hold'] .hero__blueprint-rule {
-  animation-play-state: paused;
+/* ============================================
+   非技术频道首屏：黑场编辑排版，不使用鼠标光场
+   ============================================ */
+
+.channel-hero {
+  position: relative;
+  min-height: 82svh;
+  display: grid;
+  align-items: end;
+  overflow: clip;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-deep);
+}
+
+.channel-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, rgb(240 239 234 / 5%) 1px, transparent 1px),
+    linear-gradient(180deg, rgb(240 239 234 / 4%) 1px, transparent 1px);
+  background-size: 25% 25%;
+  mask-image: linear-gradient(90deg, transparent 0%, black 60%);
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+.channel-hero__art {
+  position: absolute;
+  right: clamp(-80px, -4vw, -20px);
+  top: 50%;
+  width: min(46vw, 500px);
+  transform: translateY(-54%);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  filter: grayscale(0.2);
+  pointer-events: none;
+}
+
+.channel-hero--thoughts .channel-hero__art {
+  width: min(42vw, 390px);
+  opacity: 0.42;
+  filter: grayscale(1) contrast(1.18);
+}
+
+.channel-hero__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-top: calc(var(--nav-h) + 72px);
+  padding-bottom: clamp(54px, 10vh, 92px);
+}
+
+.channel-hero__copy {
+  max-width: 760px;
+}
+
+.channel-hero__title {
+  max-width: 9em;
+  font-size: clamp(2.9rem, 7.4vw, 7rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.channel-hero__line {
+  display: block;
+  overflow: hidden;
+}
+
+.channel-hero__line > span {
+  display: block;
+  transform: translateY(108%);
+  animation: hero-line 500ms var(--ease-sharp) forwards;
+}
+
+.channel-hero__lede {
+  max-width: 29em;
+  margin-top: 22px;
+  color: var(--text-soft);
+  font-size: clamp(0.98rem, 1.3vw, 1.1rem);
+}
+
+.channel-hero .hero__actions {
+  animation-delay: 280ms;
+}
+
+@media (max-width: 760px) {
+  .channel-hero {
+    min-height: 74svh;
+  }
+
+  .channel-hero__art {
+    top: calc(var(--nav-h) + 12px);
+    right: -24px;
+    width: 210px;
+    transform: none;
+    opacity: 0.34;
+  }
+
+  .channel-hero--thoughts .channel-hero__art {
+    width: 170px;
+  }
+
+  .channel-hero__inner {
+    padding-top: 42svh;
+    padding-bottom: 52px;
+  }
+
+  .channel-hero__title {
+    font-size: clamp(2.35rem, 11.5vw, 3.9rem);
+  }
+
+  .channel-hero__lede {
+    font-size: 0.92rem;
+  }
 }

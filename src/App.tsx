@@ -2,9 +2,6 @@ import { useCallback, useState } from 'react'
 import { isChannelId, type ChannelId } from './data/channels'
 import Portal from './components/Portal'
 import Gate from './components/Gate'
-import LifeGate from './components/LifeGate'
-import StudyGate from './components/StudyGate'
-import ThoughtsGate from './components/ThoughtsGate'
 import type { GuestReceipt } from './components/chain'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
@@ -14,23 +11,21 @@ import LifeView from './components/LifeView'
 import StudyView from './components/StudyView'
 import ThoughtsView from './components/ThoughtsView'
 import Contact from './components/Contact'
+import doves from './assets/void-doves.webp'
 import './App.css'
 
 /**
  * 应用根组件
  *
- * 首次访问进入四选一入口门扉（生活 / 学习 / 技术 / 感悟）：
- *   portal  四选一门扉盖在最上方
- *   gate    选中方向后播放对应专属开场动画
- *   lifting 幕布沿中线裂缝掀开
- *   done    进入对应频道空间；顶部导航可随时互切或回到门扉
+ * 首次访问直接播放技术频道的 P2P 区块门；其余频道不再使用同质开场。
+ * 门扉被收敛为随时可唤出的纯文字索引层，频道切换发生在主站内部。
  */
 
 const KEY = 'dai.entered'
 const RECEIPT_KEY = 'dai.receipt'
 const CHANNEL_KEY = 'dai.channel'
 
-type Phase = 'portal' | 'gate' | 'lifting' | 'done'
+type Phase = 'gate' | 'lifting' | 'done'
 
 function readStorage(key: string): string | null {
   try {
@@ -89,30 +84,52 @@ function loadReceipt(): GuestReceipt | null {
   return null
 }
 
+/** 首屏与项目档案之间的黑场白鸽过渡 */
+function DovesBreak() {
+  return (
+    <section className="doves-break" id="doves" aria-label="黑场白鸽">
+      <img src={doves} alt="黑场中飞过的两只白鸽" width="506" height="508" />
+      <p>往下，是把东西做出来的记录。</p>
+    </section>
+  )
+}
+
 function App() {
   const [channel, setChannel] = useState<ChannelId>(loadInitialChannel)
   const [phase, setPhase] = useState<Phase>(() =>
-    readStorage(KEY) === '1' ? 'done' : 'portal',
+    readStorage(KEY) === '1' ? 'done' : 'gate',
   )
   const [receipt, setReceipt] = useState<GuestReceipt | null>(loadReceipt)
   const [gateRun, setGateRun] = useState(0)
+  const [portalOpen, setPortalOpen] = useState(false)
 
-  const selectFromPortal = useCallback((next: ChannelId) => {
+  const switchChannel = useCallback((next: ChannelId) => {
     setChannel(next)
     writeStorage(CHANNEL_KEY, next)
     syncSpaceParam(next)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     setGateRun((n) => n + 1)
-    setPhase('gate')
   }, [])
 
-  const skipFromPortal = useCallback((next: ChannelId) => {
-    setChannel(next)
-    writeStorage(CHANNEL_KEY, next)
-    writeStorage(KEY, '1')
-    syncSpaceParam(next)
-    setGateRun((n) => n + 1)
-    setPhase('done')
-  }, [])
+  const chooseFromPortal = useCallback(
+    (next: ChannelId) => {
+      writeStorage(KEY, '1')
+      setPortalOpen(false)
+      setPhase('done')
+      switchChannel(next)
+    },
+    [switchChannel],
+  )
+
+  const closePortal = useCallback(
+    (next: ChannelId) => {
+      writeStorage(KEY, '1')
+      setPortalOpen(false)
+      setPhase('done')
+      switchChannel(next)
+    },
+    [switchChannel],
+  )
 
   const liftTech = useCallback((nextReceipt: GuestReceipt | null) => {
     writeStorage(KEY, '1')
@@ -123,31 +140,22 @@ function App() {
     setPhase('lifting')
   }, [])
 
-  const liftSimple = useCallback(() => {
-    writeStorage(KEY, '1')
-    setPhase('lifting')
-  }, [])
-
-  const switchChannel = useCallback((next: ChannelId) => {
-    setChannel(next)
-    writeStorage(CHANNEL_KEY, next)
-    syncSpaceParam(next)
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    setGateRun((n) => n + 1)
-  }, [])
-
   const replayGate = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
+    setPortalOpen(false)
     setGateRun((n) => n + 1)
     setPhase('gate')
   }, [])
 
   const openPortal = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    setPhase('portal')
+    setPortalOpen(true)
   }, [])
 
-  const hold = phase === 'portal' || phase === 'gate'
+  const closePortalOverlay = useCallback(() => {
+    setPortalOpen(false)
+  }, [])
+
+  const hold = phase === 'gate' || portalOpen
 
   return (
     <>
@@ -157,16 +165,19 @@ function App() {
         </a>
         <Nav channel={channel} onChannelChange={switchChannel} onOpenPortal={openPortal} />
         <main id="main">
-          {channel === 'tech' && (
-            <>
-              <Hero key={`tech-${gateRun}`} />
-              <Projects />
-              <About />
-            </>
-          )}
-          {channel === 'life' && <LifeView key={`life-${gateRun}`} />}
-          {channel === 'study' && <StudyView key={`study-${gateRun}`} />}
-          {channel === 'thoughts' && <ThoughtsView key={`thoughts-${gateRun}`} />}
+          <div className="channel-swap" key={`${channel}-${gateRun}`}>
+            {channel === 'tech' && (
+              <>
+                <Hero />
+                <DovesBreak />
+                <Projects />
+                <About />
+              </>
+            )}
+            {channel === 'life' && <LifeView />}
+            {channel === 'study' && <StudyView />}
+            {channel === 'thoughts' && <ThoughtsView />}
+          </div>
         </main>
         <Contact
           channel={channel}
@@ -176,45 +187,22 @@ function App() {
         />
       </div>
 
-      {phase === 'portal' && (
-        <Portal initialChannel={channel} onSelect={selectFromPortal} onSkip={skipFromPortal} />
+      {portalOpen && (
+        <Portal
+          initialChannel={channel}
+          onSelect={chooseFromPortal}
+          onSkip={closePortal}
+          onClose={closePortalOverlay}
+        />
       )}
 
       {(phase === 'gate' || phase === 'lifting') && (
-        <>
-          {channel === 'tech' && (
-            <Gate
-              key={`gate-tech-${gateRun}`}
-              onLift={liftTech}
-              onDone={() => setPhase('done')}
-              onBackToPortal={openPortal}
-            />
-          )}
-          {channel === 'life' && (
-            <LifeGate
-              key={`gate-life-${gateRun}`}
-              onLift={liftSimple}
-              onDone={() => setPhase('done')}
-              onBackToPortal={openPortal}
-            />
-          )}
-          {channel === 'study' && (
-            <StudyGate
-              key={`gate-study-${gateRun}`}
-              onLift={liftSimple}
-              onDone={() => setPhase('done')}
-              onBackToPortal={openPortal}
-            />
-          )}
-          {channel === 'thoughts' && (
-            <ThoughtsGate
-              key={`gate-thoughts-${gateRun}`}
-              onLift={liftSimple}
-              onDone={() => setPhase('done')}
-              onBackToPortal={openPortal}
-            />
-          )}
-        </>
+        <Gate
+          key={`gate-${gateRun}`}
+          onLift={liftTech}
+          onDone={() => setPhase('done')}
+          onBackToPortal={openPortal}
+        />
       )}
     </>
   )

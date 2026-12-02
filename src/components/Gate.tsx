@@ -599,16 +599,86 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     moveCam(overview(v, world.half), step === STEP_NET ? 2600 : 600)
   }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw])
 
-  // 挖矿比赛：优先用 Web Worker 离线算哈希，不支持时自动降级到轻量主线程时间片
+  // 挖矿比赛：优先用 Web Worker 离线算哈希；构造失败、脚本加载失败或消息解码失败都回退到主线程时间片
   useEffect(() => {
     if (step !== STEP_MINE) return
 
     let active = true
     let worker: Worker | null = null
     let raf = 0
+    let fallbackStarted = false
+
+    /** Worker 不可用时的降级路径：零分配 midstate 哈希器 + 每帧最多 2ms，避免移动端首屏长阻塞 */
+    const startFallback = () => {
+      if (!active || fallbackStarted) return
+      fallbackStarted = true
+      const n = heads.length
+      const hashers = heads.map(createPrefixHasher)
+      const nonces = heads.map(() => 0)
+      const words = heads.map(() => new Uint32Array(8))
+      const calHasher = createPrefixHasher(`${heads[0]}calibrate`)
+      const calOut = new Uint32Array(8)
+      let probes = 0
+      const calStart = performance.now()
+      while (performance.now() - calStart < 8) {
+        calHasher.hash(probes, calOut)
+        probes++
+      }
+      const rate = Math.round(probes / (Math.max(1, performance.now() - calStart) / 1000))
+      let bits = pickBits(rate, MINE_SECONDS)
+      let lastRetarget = 0
+      let lastReport = 0
+      let turn = Math.floor(Math.random() * n)
+      const start = performance.now()
+
+      const tick = () => {
+        if (!active) return
+        const t0 = performance.now()
+        let won = -1
+        outer: do {
+          const k = turn % n
+          const burst = 16 + Math.floor(Math.random() * 48)
+          for (let b = 0; b < burst; b++) {
+            hashers[k].hash(nonces[k], words[k])
+            if (meetsTarget(words[k], bits)) {
+              won = k
+              break outer
+            }
+            nonces[k]++
+          }
+          turn++
+        } while (performance.now() - t0 < 2)
+
+        const elapsed = performance.now() - start
+        const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
+        if (won >= 0) {
+          setMine({ ...snapshot, winner: won, foundMs: elapsed })
+          setStep(STEP_WON)
+          return
+        }
+        if (elapsed > RETARGET_AFTER_MS && elapsed - lastRetarget > RETARGET_EVERY_MS) {
+          bits = Math.max(FAST_BITS, bits - 2)
+          lastRetarget = elapsed
+        }
+        if (elapsed - lastReport >= 40) {
+          lastReport = elapsed
+          setMine({ ...snapshot, winner: null, foundMs: null })
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }
 
     try {
       worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
+      const failToFallback = () => {
+        if (!active || fallbackStarted) return
+        worker?.terminate()
+        worker = null
+        startFallback()
+      }
+      worker.onerror = failToFallback
+      worker.onmessageerror = failToFallback
       worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
         if (!active) return
         const msg = e.data
@@ -635,58 +705,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       }
       worker.postMessage(req)
     } catch {
-      // 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算
-      const n = heads.length
-      const hashers = heads.map(createPrefixHasher)
-      const nonces = heads.map(() => 0)
-      const words = heads.map(() => new Uint32Array(8))
-      const calHasher = createPrefixHasher(`${heads[0]}calibrate`)
-      const calOut = new Uint32Array(8)
-      let probes = 0
-      const calStart = performance.now()
-      while (performance.now() - calStart < 25) {
-        calHasher.hash(probes, calOut)
-        probes++
-      }
-      const rate = Math.round(probes / (Math.max(1, performance.now() - calStart) / 1000))
-      let bits = pickBits(rate, MINE_SECONDS)
-      let lastRetarget = 0
-      let turn = Math.floor(Math.random() * n)
-      const start = performance.now()
-
-      const tick = () => {
-        if (!active) return
-        const t0 = performance.now()
-        let won = -1
-        outer: do {
-          const k = turn % n
-          const burst = 16 + Math.floor(Math.random() * 48)
-          for (let b = 0; b < burst; b++) {
-            hashers[k].hash(nonces[k], words[k])
-            if (meetsTarget(words[k], bits)) {
-              won = k
-              break outer
-            }
-            nonces[k]++
-          }
-          turn++
-        } while (performance.now() - t0 < 3)
-
-        const elapsed = performance.now() - start
-        const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
-        if (won >= 0) {
-          setMine({ ...snapshot, winner: won, foundMs: elapsed })
-          setStep(STEP_WON)
-          return
-        }
-        if (elapsed > RETARGET_AFTER_MS && elapsed - lastRetarget > RETARGET_EVERY_MS) {
-          bits = Math.max(FAST_BITS, bits - 2)
-          lastRetarget = elapsed
-        }
-        setMine({ ...snapshot, winner: null, foundMs: null })
-        raf = requestAnimationFrame(tick)
-      }
-      raf = requestAnimationFrame(tick)
+      startFallback()
     }
 
     return () => {

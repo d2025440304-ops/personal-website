@@ -10,10 +10,10 @@ const EMAIL = 'd2025440304@gmail.com'
 const SITE_REPO = 'https://github.com/d2025440304-ops/personal-website'
 
 const LEDE_BY_CHANNEL: Record<ChannelId, string> = {
-  life: '胶片、散步路线、专辑，或者只是打个招呼，都欢迎写到邮箱。',
-  study: '如果你也在啃系统、网络或算法，欢迎把问题、书单或笔记发来。',
-  tech: '聊实现细节、提 issue，或者单纯打个招呼，写邮件最直接。',
-  thoughts: '如果某段札记和你的经验相撞，欢迎写信继续这个话题。',
+  life: '聊胶片、散步路线，或者随便打个招呼——写邮件最快。',
+  study: '想交流系统底层、学习路线或书单，写邮件最快。',
+  tech: '聊项目和代码——写邮件最快。',
+  thoughts: '如果某段话刚好引起共鸣，或者只是打个招呼，写邮件最快。',
 }
 
 type Props = {
@@ -27,9 +27,9 @@ type Props = {
 }
 
 /**
- * 联系板块 + 页脚 colophon
- * 大号宋体邮箱、直角行动按钮和全宽细线页脚；
- * 技术频道保留访客挖矿凭证的回连。
+ * 联系板块 + 页脚
+ * 右栏用暗场玻璃展卡收束大号邮箱与胶囊操作按钮；
+ * 页脚附上本站源码链接，以及重看当前开场与切换门扉入口。
  */
 function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   const [copied, setCopied] = useState(false)
@@ -42,7 +42,6 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
     }
   }, [])
 
-  /** 复制邮箱：优先 Clipboard API，失败时降级 execCommand，不成功则不假报完成 */
   const copyEmail = async () => {
     let ok = false
     try {
@@ -82,21 +81,18 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
 
   return (
     <footer
-      className="contact"
+      className="chapter contact"
       id="contact"
       style={{ '--contact-hue': `var(${meta.hueVar})` } as CSSProperties}
     >
-      <div className="container contact__layout">
-        <div className="contact__heading">
-          <h2 className="chapter__title text-sheen">联系</h2>
-          <p className="contact__index">05 · CONTACT</p>
-        </div>
+      <div className="container chapter__grid">
+        <h2 className="chapter__title text-sheen">联系</h2>
 
-        <div className="contact__body">
+        <div className="contact__card">
           <p className="contact__lede">{LEDE_BY_CHANNEL[channel]}</p>
 
           <a className="contact__email" href={`mailto:${EMAIL}`}>
-            {EMAIL}
+            <span className="text-sheen">{EMAIL}</span>
           </a>
 
           <div className="contact__actions">

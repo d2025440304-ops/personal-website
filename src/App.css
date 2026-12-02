@@ -1,4 +1,4 @@
-/* 主页容器：只负责底色、最小高度与横向裁切 */
+/* 主页容器：纯黑档案基底 */
 
 .site {
   min-height: 100svh;
@@ -7,7 +7,86 @@
   overflow-x: clip;
 }
 
-/* 门扉在场时隐藏底层主页，避免首屏图片与首屏动画提前参与合成 */
 .site[data-intro='hold'] {
   visibility: hidden;
+}
+
+
+/* 频道切换：240ms 硬边快门擦除；reduced-motion 由全局兜底瞬时化 */
+.channel-swap {
+  animation: channel-shutter 240ms var(--ease-sharp) both;
+}
+
+@keyframes channel-shutter {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.72;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+/* 黑场白鸽过渡：图像直接融进纯黑，不装卡片 */
+
+.doves-break {
+  min-height: clamp(360px, 68svh, 640px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 22px;
+  padding: clamp(64px, 12vh, 120px) var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.doves-break img {
+  width: min(56vw, 430px);
+  opacity: 0.78;
+  mix-blend-mode: screen;
+  transform: translateY(10px);
+  animation:
+    doves-enter 900ms var(--ease) both,
+    doves-float 8s ease-in-out 900ms infinite alternate;
+}
+
+.doves-break p {
+  max-width: 24em;
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 2vw, 1.55rem);
+  line-height: 1.7;
+  text-align: center;
+  color: rgb(240 239 234 / 76%);
+}
+
+@keyframes doves-enter {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 0.78;
+    transform: translateY(0);
+  }
+}
+
+@keyframes doves-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+@media (max-width: 720px) {
+  .doves-break {
+    min-height: 320px;
+  }
+
+  .doves-break img {
+    width: min(74vw, 330px);
+  }
 }

@@ -57,6 +57,8 @@ export function useHeroParallax<T extends HTMLElement>() {
       if (!visible) {
         cancelAnimationFrame(raf)
         raf = 0
+      } else {
+        wake()
       }
     })
 

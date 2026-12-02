@@ -1,10 +1,13 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
-import ClaudeGuiDemo from './ClaudeGuiDemo'
 import CodePanel from './CodePanel'
-import QuickTranslateDemo from './QuickTranslateDemo'
 import './Projects.css'
+
+// 试玩 demo 只在用户点开时才需要，拆成独立 chunk，从首屏 JS 中卸掉
+const QuickTranslateDemo = lazy(() => import('./QuickTranslateDemo'))
+const ClaudeGuiDemo = lazy(() => import('./ClaudeGuiDemo'))
 
 /**
  * 项目板块 —— 三个展台
@@ -137,7 +140,9 @@ function StageVisual({
               </div>
               {mountedDemo && (
                 <div hidden={!demoActive}>
-                  {project.key === 'quicktranslate' ? <QuickTranslateDemo /> : <ClaudeGuiDemo />}
+                  <Suspense fallback={null}>
+                    {project.key === 'quicktranslate' ? <QuickTranslateDemo /> : <ClaudeGuiDemo />}
+                  </Suspense>
                 </div>
               )}
             </>

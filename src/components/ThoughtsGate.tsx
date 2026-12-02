@@ -40,7 +40,7 @@ function ThoughtsGate(props: Props) {
       </div>
       <div className="tgate__hud"><div className="container">
         <div className="tgate__summary">
-          <div><p className="tgate__eyebrow">THOUGHTS / NOTES</p><h1 className="tgate__title">思绪已定</h1></div>
+          <div><p className="tgate__eyebrow">THOUGHTS / NOTES</p><h1 className="tgate__title">涟漪已定</h1></div>
           <p className="tgate__detail">短句不解释，留一点回声。</p>
         </div>
         <div className={`tgate__bar ${ready ? 'tgate__bar--ready' : ''}`}>

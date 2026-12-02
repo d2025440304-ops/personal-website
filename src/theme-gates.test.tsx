@@ -85,6 +85,7 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     setup()
     expect(screen.getByRole('dialog', { name: dialogLabel })).toBeInTheDocument()
     expect(barClass()).toContain('tgate__bar--ready')
+    if (dialogLabel.includes('感悟')) expect(screen.getByRole('heading', { name: '涟漪已定' })).toBeInTheDocument()
   })
 
   it('chips 数量与数据一致，默认选中第一项', () => {
@@ -118,6 +119,16 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     act(() => {
       vi.advanceTimersByTime(LIFT_MS)
     })
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('重复触发按钮与 Enter 只离场一次', () => {
+    const { onLift, onDone } = setup()
+    fireEvent.click(screen.getByRole('button', { name: enterLabel }))
+    fireEvent.click(screen.getByRole('button', { name: '直接进入' }))
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(onLift).toHaveBeenCalledOnce()
+    act(() => { vi.advanceTimersByTime(LIFT_MS) })
     expect(onDone).toHaveBeenCalledOnce()
   })
 

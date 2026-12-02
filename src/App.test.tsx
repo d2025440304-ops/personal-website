@@ -157,6 +157,18 @@ describe('App：四频道门户状态机', () => {
     expect(screen.getByRole('link', { name: '札记' })).toHaveAttribute('href', '#essays')
   })
 
+  it('非法 space 参数回落到有效 sessionStorage 频道；两者都无效时回落技术', () => {
+    sessionStorage.setItem('dai.channel', 'life')
+    window.history.replaceState(null, '', '?space=unknown')
+    const first = render(<App />)
+    expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
+    first.unmount()
+
+    sessionStorage.setItem('dai.channel', 'broken')
+    render(<App />)
+    expect(tab('技术')).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('重看开场：当前频道（技术）的门回归，主页重新 hold 并回到顶部', () => {
     sessionStorage.setItem('dai.entered', '1')
     render(<App />)
@@ -195,6 +207,16 @@ describe('App：四频道门户状态机', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
     expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
     expect(site()).not.toHaveAttribute('inert') // 互切不打扰阅读
+  })
+
+  it('频道切换同步替换 space，保留其余 URL 参数', () => {
+    sessionStorage.setItem('dai.entered', '1')
+    window.history.replaceState(null, '', '/?campaign=spring&space=tech#projects')
+    render(<App />)
+
+    fireEvent.click(tab('感悟'))
+    expect(window.location.search).toBe('?campaign=spring&space=thoughts')
+    expect(window.location.hash).toBe('#projects')
   })
 
   it('sessionStorage 里的凭证损坏（非 JSON）：丢弃，页脚不渲染', () => {

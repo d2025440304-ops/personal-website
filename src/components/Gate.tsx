@@ -607,35 +607,8 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     let worker: Worker | null = null
     let raf = 0
 
-    try {
-      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
-      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
-        const msg = e.data
-        setMine({
-          nonces: msg.nonces,
-          hashes: msg.hashes,
-          bits: msg.bits,
-          rate: msg.rate,
-          winner: msg.winner,
-          foundMs: msg.foundMs,
-        })
-        if (msg.type === 'won') {
-          worker?.terminate()
-          worker = null
-          setStep(STEP_WON)
-        }
-      }
-      const req: MineWorkerRequest = {
-        heads,
-        mineSeconds: MINE_SECONDS,
-        retargetAfterMs: RETARGET_AFTER_MS,
-        retargetEveryMs: RETARGET_EVERY_MS,
-        fastBits: FAST_BITS,
-      }
-      worker.postMessage(req)
-    } catch {
-      // 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算
+    // 降级路径：主线程使用零分配 midstate 哈希器 + 3ms 预算；Worker 构造失败或运行中出错都会转入
+    const startFallback = () => {
       const n = heads.length
       const hashers = heads.map(createPrefixHasher)
       const nonces = heads.map(() => 0)
@@ -673,6 +646,8 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         } while (performance.now() - t0 < 3)
 
         const elapsed = performance.now() - start
+        // 与 Worker 协议一致：快照里的 hash 对齐当前 nonce（败者停在上一个 nonce 的哈希）
+        for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
         const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
         if (won >= 0) {
           setMine({ ...snapshot, winner: won, foundMs: elapsed })
@@ -687,6 +662,43 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
+    }
+
+    try {
+      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
+        if (!active) return
+        const msg = e.data
+        setMine({
+          nonces: msg.nonces,
+          hashes: msg.hashes,
+          bits: msg.bits,
+          rate: msg.rate,
+          winner: msg.winner,
+          foundMs: msg.foundMs,
+        })
+        if (msg.type === 'won') {
+          worker?.terminate()
+          worker = null
+          setStep(STEP_WON)
+        }
+      }
+      worker.onerror = () => {
+        // Worker 脚本加载或运行失败：终止并转入主线程降级，避免卡死在挖矿步
+        worker?.terminate()
+        worker = null
+        startFallback()
+      }
+      const req: MineWorkerRequest = {
+        heads,
+        mineSeconds: MINE_SECONDS,
+        retargetAfterMs: RETARGET_AFTER_MS,
+        retargetEveryMs: RETARGET_EVERY_MS,
+        fastBits: FAST_BITS,
+      }
+      worker.postMessage(req)
+    } catch {
+      startFallback()
     }
 
     return () => {

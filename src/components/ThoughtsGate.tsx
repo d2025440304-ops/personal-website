@@ -219,7 +219,8 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
       canvas.height = Math.round(h * dpr)
       const ctx = canvas.getContext('2d')
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      drawScene()
+      // 尺寸同步后重绘走 kickDraw 的守卫：动画进行中已有 rAF 挂起时不再叠加并行循环
+      kickDraw()
     }
 
     syncSize()
@@ -250,6 +251,8 @@ function ThoughtsGate({ onLift, onDone, onBackToPortal }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && ready) {
+        // 焦点在按钮（句摘 chip / 进入 / 切换入口）上时，Enter 交给按钮的原生激活，不掀幕
+        if (e.target instanceof Element && e.target.closest('button')) return
         e.preventDefault()
         triggerLift()
       } else if (e.key === 'ArrowLeft' && ready) {

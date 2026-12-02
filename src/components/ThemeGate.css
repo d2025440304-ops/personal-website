@@ -263,7 +263,9 @@
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid rgb(233 236 241 / 11%);
-  pointer-events: auto;
+  /* 未就绪时整条不可见也不可聚焦可点击，避免隐形按钮被 Tab 命中或误触 */
+  visibility: hidden;
+  pointer-events: none;
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -272,6 +274,8 @@
 }
 
 .tgate__bar--ready {
+  visibility: visible;
+  pointer-events: auto;
   opacity: 1;
   transform: none;
 }

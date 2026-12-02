@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isChannelId, type ChannelId } from './data/channels'
 import Portal from './components/Portal'
 import Gate from './components/Gate'
@@ -69,6 +69,17 @@ function loadInitialChannel(): ChannelId {
   return isChannelId(saved) ? saved : 'tech'
 }
 
+function loadInitialPhase(): Phase {
+  try {
+    // 带 ?space= 的分享/搜索深链直接进入对应频道，不被门扉拦截
+    const param = new URLSearchParams(window.location.search).get('space')
+    if (isChannelId(param)) return 'done'
+  } catch {
+    // ignore
+  }
+  return readStorage(KEY) === '1' ? 'done' : 'portal'
+}
+
 function loadReceipt(): GuestReceipt | null {
   const raw = readStorage(RECEIPT_KEY)
   if (!raw) return null
@@ -91,11 +102,21 @@ function loadReceipt(): GuestReceipt | null {
 
 function App() {
   const [channel, setChannel] = useState<ChannelId>(loadInitialChannel)
-  const [phase, setPhase] = useState<Phase>(() =>
-    readStorage(KEY) === '1' ? 'done' : 'portal',
-  )
+  const [phase, setPhase] = useState<Phase>(loadInitialPhase)
   const [receipt, setReceipt] = useState<GuestReceipt | null>(loadReceipt)
   const [gateRun, setGateRun] = useState(0)
+
+  // 深链直达（初始 phase 为 done）也算「已入场」：立即记账，刷新或再次到访不再被门扉二次拦截
+  useEffect(() => {
+    if (loadInitialPhase() === 'done') writeStorage(KEY, '1')
+  }, [])
+
+  /** 门扉/幕布卸载后焦点会跌回 body；移到 main 上，键盘与读屏用户有明确起点 */
+  const focusMain = useCallback(() => {
+    requestAnimationFrame(() => {
+      document.getElementById('main')?.focus({ preventScroll: true })
+    })
+  }, [])
 
   const selectFromPortal = useCallback((next: ChannelId) => {
     setChannel(next)
@@ -105,14 +126,18 @@ function App() {
     setPhase('gate')
   }, [])
 
-  const skipFromPortal = useCallback((next: ChannelId) => {
-    setChannel(next)
-    writeStorage(CHANNEL_KEY, next)
-    writeStorage(KEY, '1')
-    syncSpaceParam(next)
-    setGateRun((n) => n + 1)
-    setPhase('done')
-  }, [])
+  const skipFromPortal = useCallback(
+    (next: ChannelId) => {
+      setChannel(next)
+      writeStorage(CHANNEL_KEY, next)
+      writeStorage(KEY, '1')
+      syncSpaceParam(next)
+      setGateRun((n) => n + 1)
+      setPhase('done')
+      focusMain()
+    },
+    [focusMain],
+  )
 
   const liftTech = useCallback((nextReceipt: GuestReceipt | null) => {
     writeStorage(KEY, '1')
@@ -127,6 +152,12 @@ function App() {
     writeStorage(KEY, '1')
     setPhase('lifting')
   }, [])
+
+  /** 幕布收起、开场组件卸载：进入频道空间并把焦点交还正文 */
+  const finishGate = useCallback(() => {
+    setPhase('done')
+    focusMain()
+  }, [focusMain])
 
   const switchChannel = useCallback((next: ChannelId) => {
     setChannel(next)
@@ -156,7 +187,7 @@ function App() {
           跳到正文
         </a>
         <Nav channel={channel} onChannelChange={switchChannel} onOpenPortal={openPortal} />
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           {channel === 'tech' && (
             <>
               <Hero key={`tech-${gateRun}`} />
@@ -186,7 +217,7 @@ function App() {
             <Gate
               key={`gate-tech-${gateRun}`}
               onLift={liftTech}
-              onDone={() => setPhase('done')}
+              onDone={finishGate}
               onBackToPortal={openPortal}
             />
           )}
@@ -194,7 +225,7 @@ function App() {
             <LifeGate
               key={`gate-life-${gateRun}`}
               onLift={liftSimple}
-              onDone={() => setPhase('done')}
+              onDone={finishGate}
               onBackToPortal={openPortal}
             />
           )}
@@ -202,7 +233,7 @@ function App() {
             <StudyGate
               key={`gate-study-${gateRun}`}
               onLift={liftSimple}
-              onDone={() => setPhase('done')}
+              onDone={finishGate}
               onBackToPortal={openPortal}
             />
           )}
@@ -210,7 +241,7 @@ function App() {
             <ThoughtsGate
               key={`gate-thoughts-${gateRun}`}
               onLift={liftSimple}
-              onDone={() => setPhase('done')}
+              onDone={finishGate}
               onBackToPortal={openPortal}
             />
           )}

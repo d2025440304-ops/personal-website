@@ -137,6 +137,18 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     expect(onLift).toHaveBeenCalledOnce()
   })
 
+  it('焦点在 chip 上按 Enter 不掀幕：Enter 交给按钮的原生激活', () => {
+    const { onLift } = setup()
+    const chips = within(chipsNav()).getAllByRole('button')
+    chips[1].focus()
+    fireEvent.keyDown(chips[1], { key: 'Enter' })
+    expect(onLift).not.toHaveBeenCalled()
+    // chip 的激活路径不受影响（原生 click 语义仍在）
+    fireEvent.click(chips[1])
+    expect(chips[1]).toHaveAttribute('aria-current', 'true')
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
   it('「切换入口」回调 onBackToPortal，不影响离场回调', () => {
     const { onLift, onBackToPortal } = setup()
     fireEvent.click(screen.getByRole('button', { name: '切换入口' }))

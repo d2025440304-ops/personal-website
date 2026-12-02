@@ -101,3 +101,74 @@ describe('Gate：减弱动效路径', () => {
     expect(chips[4]).toHaveAttribute('aria-current', 'true')
   })
 })
+
+describe('Gate：Worker 运行时失败的自愈', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it(
+    'Worker onerror → 终止并转入主线程降级，用户仍可带有效凭证进入',
+    { timeout: 20000 },
+    async () => {
+      // 正常动画路径：所有媒体查询都不命中（非减弱动效）；
+      // 这条路径依赖真实时钟推进时间线与 rAF，覆盖掉 beforeEach 的假时钟
+      window.matchMedia = (query: string) => makeMediaQuery(false, query)
+      vi.useRealTimers()
+
+      class FakeWorker {
+        static created: FakeWorker[] = []
+        onmessage: ((e: { data: unknown }) => void) | null = null
+        onerror: ((e: unknown) => void) | null = null
+        terminated = false
+        constructor(_url: unknown, _opts: unknown) {
+          FakeWorker.created.push(this)
+        }
+        // 模拟脚本加载/运行失败：发消息后立即派发 error 事件
+        postMessage() {
+          this.onerror?.(new Error('worker failed'))
+        }
+        terminate() {
+          this.terminated = true
+        }
+      }
+      vi.stubGlobal('Worker', FakeWorker)
+
+      const onLift = vi.fn()
+      const onDone = vi.fn()
+      render(<Gate onLift={onLift} onDone={onDone} />)
+
+      // 走完打字 + 网络成形时间线（约 4s），Worker 在挖矿步被创建
+      await vi.waitFor(
+        () => {
+          expect(FakeWorker.created).toHaveLength(1)
+        },
+        { timeout: 15000, interval: 100 },
+      )
+
+      // 出错后立即被终止，而不是永远等不到消息
+      expect(FakeWorker.created[0].terminated).toBe(true)
+
+      // 主线程降级已接管：HUD 从「校准算力中…」进入实时竞速读数（或已直接挖出）
+      await vi.waitFor(
+        () => {
+          expect(screen.queryByText('校准算力中…')).toBeNull()
+        },
+        { timeout: 5000, interval: 50 },
+      )
+      expect(screen.getByText(/目标 <|秒挖出/)).toBeInTheDocument()
+
+      // 用户始终有兜底：任意键快进（或已 ready 时直接 Enter 掀幕）→ 带可独立验证的凭证离场
+      act(() => {
+        fireEvent.keyDown(window, { key: 'Enter' })
+      })
+      if (onLift.mock.calls.length === 0) {
+        fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+      }
+      expect(onLift).toHaveBeenCalledTimes(1)
+      const receipt = onLift.mock.calls[0][0]
+      expect(receipt).not.toBeNull()
+      verifyReceipt(receipt!)
+    },
+  )
+})

@@ -168,6 +168,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 短视口（横屏/大字号）下允许整层滚动，关闭按钮不再被裁切 */
+  overflow-y: auto;
   padding: max(20px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
   background: rgb(5 7 11 / 88%);
   backdrop-filter: blur(8px);
@@ -175,10 +177,11 @@
 
 .moment-modal__card {
   width: min(680px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
   border-radius: 14px;
   border: 1px solid var(--line-strong);
   background: var(--bg-raised);
-  overflow: hidden;
   box-shadow: 0 36px 90px -24px rgb(0 0 0 / 90%);
 }
 

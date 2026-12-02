@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   LIFE_CATEGORIES,
   LIFE_HERO,
@@ -18,19 +18,34 @@ import './About.css'
 function LifeView() {
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   const items =
     category === '全部'
       ? LIFE_MOMENTS
       : LIFE_MOMENTS.filter((m) => m.category === category)
 
+  // 放大查看的模态契约：锁背景滚动、焦点移入、Tab 不逃逸、Esc 关闭、关闭后焦点归还原卡片
   useEffect(() => {
     if (!opened) return
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+    closeRef.current?.focus()
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpened(null)
+      // 模态内只有「关闭」一个控件：Tab 留在模态里，不让焦点逃到遮罩下的背景
+      if (e.key === 'Tab') e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      root.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+      triggerRef.current?.focus()
+      triggerRef.current = null
+    }
   }, [opened])
 
   return (
@@ -78,7 +93,10 @@ function LifeView() {
                 type="button"
                 className="moment"
                 style={{ '--tint': item.accentTint } as CSSProperties}
-                onClick={() => setOpened(item)}
+                onClick={(e) => {
+                  triggerRef.current = e.currentTarget
+                  setOpened(item)
+                }}
               >
                 <div className="moment__frame">
                   {item.image ? (
@@ -170,7 +188,12 @@ function LifeView() {
               <h3 className="moment__title">{opened.title}</h3>
               <p className="moment__excerpt">{opened.excerpt}</p>
               <div className="moment-modal__foot">
-                <button type="button" className="btn btn--ghost" onClick={() => setOpened(null)}>
+                <button
+                  ref={closeRef}
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setOpened(null)}
+                >
                   关闭
                 </button>
               </div>

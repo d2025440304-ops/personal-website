@@ -92,6 +92,8 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
     const elapsed = now - start
 
     if (won >= 0) {
+      // 每条消息里的 hash 都对齐当前 nonce（败者的 words 停在上一个 nonce 的哈希），读数可独立验证
+      for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
       scope.postMessage({
         type: 'won',
         nonces: [...nonces],
@@ -111,6 +113,7 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
 
     if (now - lastReport >= REPORT_MS) {
       lastReport = now
+      for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
       scope.postMessage({
         type: 'progress',
         nonces: [...nonces],

@@ -434,6 +434,13 @@
   outline: none;
 }
 
+/* textarea 自身无框线，键盘焦点指示由外层盒子承担，避免焦点完全不可见 */
+.qt__box:focus-within {
+  border-color: rgb(var(--hue-qt) / 55%);
+  outline: 2px solid rgb(var(--hue-qt) / 45%);
+  outline-offset: 2px;
+}
+
 .qt__output {
   font-size: 0.96rem;
   line-height: 1.55;

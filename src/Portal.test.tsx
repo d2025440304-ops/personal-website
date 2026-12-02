@@ -20,14 +20,34 @@ const setup = (initialChannel = 'tech' as const) => {
 const cardTitles = () =>
   screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__card-title')?.textContent)
 
-/** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
-const cards = () => screen.getAllByRole('listitem')
+/** 门扉卡片结构：ul > li（listitem 语义）> button.portal__card（交互语义） */
+const cards = () =>
+  screen.getAllByRole('listitem').map((li) => li.querySelector<HTMLButtonElement>('button.portal__card')!)
 const card = (label: '生活' | '学习' | '技术' | '感悟') =>
   cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
 
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
 describe('Portal：渲染与焦点', () => {
+  it('门扉是语义列表：ul > li > button，按钮语义不被角色覆盖', () => {
+    setup()
+    const list = screen.getByRole('list')
+    expect(list.tagName).toBe('UL')
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(4)
+    for (const li of items) {
+      const btn = li.querySelector('button.portal__card')
+      expect(btn).not.toBeNull()
+      expect(btn?.getAttribute('type')).toBe('button')
+    }
+  })
+
+  it('卡片以按钮身份可被读屏命中（可访问名称含频道名）', () => {
+    setup()
+    expect(screen.getByRole('button', { name: /生活/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /感悟/ })).toBeInTheDocument()
+  })
+
   it('四扇门按 生活 / 学习 / 技术 / 感悟 排列，各自带描述与开场标签', () => {
     setup()
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])

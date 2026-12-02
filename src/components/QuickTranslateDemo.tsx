@@ -299,8 +299,13 @@ function QuickTranslateDemo() {
         {endpoints.map((ep) => {
           const coolingSec = Math.max(0, Math.ceil((ep.cooldownUntil - now) / 1000))
           const isCooling = coolingSec > 0
+          // 冷却到期后回落到「待命」，而不是永远停在「冷却跳过」
           const effectiveStatus: EndpointStatus =
-            isCooling && ep.status !== 'failed' ? 'cooldown' : ep.status
+            isCooling && ep.status !== 'failed'
+              ? 'cooldown'
+              : ep.status === 'cooldown'
+                ? 'idle'
+                : ep.status
           return (
             <div className={`qt__ep qt__ep--${effectiveStatus}`} key={ep.id}>
               <span className="qt__ep-name">{ep.name}</span>

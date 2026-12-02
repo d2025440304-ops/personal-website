@@ -326,6 +326,8 @@ function Projects() {
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightbox(null)
+      // 对话框内只有「关闭」一个可聚焦元素：Tab 留在原地，不让焦点逃到遮罩下的背景内容
+      if (e.key === 'Tab') e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import './Portal.css'
 
@@ -56,6 +56,12 @@ function PortalGlyph({ channel }: { channel: ChannelId }) {
  */
 function Portal({ initialChannel, onSelect, onSkip }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
+  const cardRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
+
+  // 挂载即聚焦当前频道卡片：主站此时已 inert，键盘与读屏用户不必从 body 开始摸索
+  useEffect(() => {
+    cardRefs.current.get(initialChannel)?.focus({ preventScroll: true })
+  }, [initialChannel])
 
   // 数字键 1–4 快捷选择对应方向
   useEffect(() => {
@@ -104,45 +110,47 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
           </p>
         </div>
 
-        <div className="portal__grid" role="list">
+        <ul className="portal__grid">
           {CHANNEL_ORDER.map((id) => {
             const meta = CHANNELS[id]
             const isCurrent = focused === id
             return (
-              <button
-                key={id}
-                type="button"
-                role="listitem"
-                className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
-                style={{ '--card-hue': `var(${meta.hueVar})` } as CSSProperties}
-                onMouseEnter={() => setFocused(id)}
-                onFocus={() => setFocused(id)}
-                onClick={() => onSelect(id)}
-              >
-                <div className="portal__card-top">
-                  <span className="portal__num">
-                    {meta.index} · {meta.en}
+              <li key={id}>
+                <button
+                  type="button"
+                  ref={(el) => {
+                    if (el) cardRefs.current.set(id, el)
+                    else cardRefs.current.delete(id)
+                  }}
+                  className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
+                  style={{ '--card-hue': `var(${meta.hueVar})` } as CSSProperties}
+                  onMouseEnter={() => setFocused(id)}
+                  onFocus={() => setFocused(id)}
+                  onClick={() => onSelect(id)}
+                >
+                  <span className="portal__card-top">
+                    <span className="portal__num">
+                      {meta.index} · {meta.en}
+                    </span>
+                    <PortalGlyph channel={id} />
                   </span>
-                  <PortalGlyph channel={id} />
-                </div>
 
-                <h2 className="portal__card-title">{meta.label}</h2>
-                <p className="portal__card-desc">{meta.portalDesc}</p>
+                  <span className="portal__card-title">{meta.label}</span>
+                  <span className="portal__card-desc">{meta.portalDesc}</span>
 
-                <div className="portal__card-foot">
-                  <span className="portal__tag">{meta.gateTag}</span>
-                  <span className="portal__arrow" aria-hidden="true">
-                    进入 →
+                  <span className="portal__card-foot">
+                    <span className="portal__tag">{meta.gateTag}</span>
+                    <span className="portal__arrow" aria-hidden="true">
+                      进入 →
+                    </span>
                   </span>
-                </div>
-              </button>
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
 
-        <p className="portal__hint" aria-hidden="true">
-          点击任意门扉观看开场，或按数字键 1–4 快速进入
-        </p>
+        <p className="portal__hint">点击任意门扉观看开场，或按数字键 1–4 快速进入</p>
       </div>
     </section>
   )

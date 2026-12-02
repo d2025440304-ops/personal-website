@@ -121,6 +121,18 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(14px, 2vw, 20px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* li 只承担 listitem 语义，卡片按钮撑满所在网格单元 */
+.portal__grid > li {
+  display: flex;
+}
+
+.portal__grid > li > .portal__card {
+  flex: 1;
 }
 
 .portal__card {

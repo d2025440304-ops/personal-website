@@ -31,8 +31,8 @@ describe('Portal：渲染与焦点', () => {
   it('四扇门按 生活 / 学习 / 技术 / 感悟 排列，各自带描述与开场标签', () => {
     setup()
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])
-    expect(screen.getByText(/暗室胶片曝光/)).toBeInTheDocument()
-    expect(screen.getByText(/SHA-256 区块挖矿/)).toBeInTheDocument()
+    expect(screen.getByText(/暗室胶片/)).toBeInTheDocument()
+    expect(screen.getByText(/SHA-256 挖矿/)).toBeInTheDocument()
   })
 
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {

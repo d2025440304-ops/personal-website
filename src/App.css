@@ -1,14 +1,12 @@
 /* 主页容器：颜色变量都在 :root，这里只管整体底色和最小高度 */
-
 .site {
   min-height: 100svh;
   background: var(--bg);
   color: var(--text);
-  /* 首屏光场和作品光晕会溢出各自区块，横向裁掉 */
   overflow-x: clip;
 }
 
-/* 开场幕布在场时隐藏底层主页，避免其大量环境光模糊层参与 GPU 合成 */
+/* 开场幕布在场时隐藏底层主页，避免后台画面参与合成 */
 .site[data-intro='hold'] {
   visibility: hidden;
 }

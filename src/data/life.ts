@@ -138,28 +138,28 @@ export type LifeGateFrame = {
 export const LIFE_GATE_FRAMES: LifeGateFrame[] = [
   {
     frameNo: '09A',
-    date: '2026.10',
+    date: '2026-10',
     place: '晚高峰天桥',
     title: '五点半的逆光与车流尾灯',
     exposure: '35mm · f/2.0 · 1/250s',
   },
   {
     frameNo: '14A',
-    date: '2026.09',
+    date: '2026-09',
     place: '街角便利店',
     title: '零点后的冷白灯箱',
     exposure: '50mm · f/1.8 · 1/60s',
   },
   {
     frameNo: '27A',
-    date: '2026.06',
+    date: '2026-06',
     place: '海边渡口',
     title: '退潮后留在礁石上的反光',
     exposure: '35mm · f/4.0 · 1/500s',
   },
   {
     frameNo: '36A',
-    date: '2026.03',
+    date: '2026-03',
     place: '桌角托盘',
     title: '待冲洗的几卷负片与旧耳机',
     exposure: '35mm · f/2.8 · 1/100s',

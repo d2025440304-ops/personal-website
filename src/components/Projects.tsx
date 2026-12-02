@@ -59,7 +59,7 @@ const projects: Project[] = [
     demoLabel: '试玩四路竞速',
     shot: {
       src: quickTranslate,
-      alt: 'QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是"快速翻译"，背景是半透明的毛玻璃',
+      alt: 'QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是「快速翻译」，背景是半透明的毛玻璃',
       width: 1024,
       height: 741,
     },

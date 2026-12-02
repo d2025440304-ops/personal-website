@@ -89,11 +89,11 @@ export const STUDY_NOTES: StudyNote[] = [
     date: '2026-10',
     title: '《Designing Data-Intensive Applications》重读札记',
     topic: '数据系统',
-    summary: '第二遍读更在意作者怎样把看似不同的组件都拆回“复制、分区、事务与共识”四把尺子。',
+    summary: '第二遍读更在意作者怎样把看似不同的组件都拆回「复制、分区、事务与共识」四把尺子。',
     takeaways: [
       '没有无代价的一致性，先问清楚业务容忍哪种异常现象',
       'Append-only 日志是跨系统解耦与重放状态最稳的抽象',
-      '把“部分失败”当常态设计，而不是事后补丁',
+      '把「部分失败」当常态设计，而不是事后补丁',
     ],
   },
   {
@@ -106,7 +106,7 @@ export const STUDY_NOTES: StudyNote[] = [
     takeaways: [
       '把分配在热循环里的 Uint8Array 移到预分配缓冲，彻底消除 GC 抖动',
       '利用 Web Worker 把密集循环移出主线程，画面只定时拿快照',
-      '做优化前先写 90 组边界长度对比测试，确保零比特偏差',
+      '做优化前先把 0–200 全长度边界和多组前缀×nonce 对照 Node crypto，确保零比特偏差',
     ],
   },
   {

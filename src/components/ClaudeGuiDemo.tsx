@@ -39,7 +39,7 @@ const SESSIONS: SessionSpec[] = [
     prompt: '给翻译端点加上 60 秒失败冷却队列',
     reply:
       '已在路由调度器补上熔断冷却：四个端点并发竞速时，任一端点报错立即记录 cooldownUntil = now + 60s，后续请求自动跳过冷却中的节点，60 秒到期后自动重新加入竞速队列。',
-    diffFile: 'Sources/TranslatorRouter.swift',
+    diffFile: 'Sources/RaceProvider.swift',
     diffLines: [
       { kind: 'ctx', text: '@@ -42,5 +42,10 @@ func raceTranslate(_ text: String) async' },
       { kind: 'del', text: '- let candidates = endpoints' },

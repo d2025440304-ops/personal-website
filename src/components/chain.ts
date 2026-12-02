@@ -58,9 +58,12 @@ export function minerHeader(b: BlockInput, prev: string, miner: string): string 
   return `${header(b, prev)}${miner}\n`
 }
 
-/** 哈希的前 bits 位是否全为 0（bits ≤ 32，只需看第一个字） */
+/** 哈希的前 bits 位是否全为 0；输入契约限定为 0–32 的整数，越界直接报错避免位移取模误判 */
 export function meetsTarget(words: Uint32Array, bits: number): boolean {
-  return bits <= 0 || words[0] >>> (32 - bits) === 0
+  if (!Number.isInteger(bits) || bits < 0 || bits > 32) {
+    throw new RangeError(`bits 必须是 0–32 的整数，收到 ${bits}`)
+  }
+  return bits === 0 || words[0] >>> (32 - bits) === 0
 }
 
 /** 用写死的 nonce 依次算出前四块的哈希，顺手串起 prev 链 */

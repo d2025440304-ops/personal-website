@@ -70,6 +70,10 @@ describe('meetsTarget：前导零判定', () => {
     const words = new Uint32Array([0, 0xffffffff, 0xffffffff, 0, 0, 0, 0, 0])
     expect(meetsTarget(words, 32)).toBe(true)
   })
+
+  it.each([-1, 33, 256, 1.5, Number.NaN])('非法 bits=%s 直接抛错，避免位移取模误判', (bits) => {
+    expect(() => meetsTarget(new Uint32Array(8), bits)).toThrow(RangeError)
+  })
 })
 
 describe('buildHistory：预挖的四个区块', () => {

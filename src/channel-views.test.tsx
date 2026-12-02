@@ -103,12 +103,11 @@ describe('StudyView：主线与笔记', () => {
     expectHero(STUDY_HERO.lines, STUDY_HERO.lede, STUDY_HERO.primaryLabel, STUDY_HERO.secondaryLabel)
   })
 
-  it('主线卡片：标题、推进度与关键词', () => {
+  it('主线卡片：标题、状态与关键词', () => {
     render(<StudyView />)
     expect(document.querySelectorAll('.track')).toHaveLength(STUDY_TRACKS.length)
     for (const track of STUDY_TRACKS) {
       expect(screen.getByText(track.title)).toBeInTheDocument()
-      expect(screen.getByLabelText(`当前推进度 ${track.progress}%`)).toBeInTheDocument()
       for (const t of track.topics) expect(screen.getByText(t)).toBeInTheDocument()
     }
   })

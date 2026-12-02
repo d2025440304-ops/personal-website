@@ -10,9 +10,9 @@ const EMAIL = 'd2025440304@gmail.com'
 const SITE_REPO = 'https://github.com/d2025440304-ops/personal-website'
 
 const LEDE_BY_CHANNEL: Record<ChannelId, string> = {
-  life: '想聊胶片、散步路线，或者随便打个招呼，写邮件最快。',
+  life: '聊胶片、散步路线，或者随便打个招呼——写邮件最快。',
   study: '想交流系统底层、学习路线或书单，写邮件最快。',
-  tech: '想聊技术、看代码，或者只是打个招呼，写邮件最快。',
+  tech: '聊项目和代码——写邮件最快。',
   thoughts: '如果某段话刚好引起共鸣，或者只是打个招呼，写邮件最快。',
 }
 

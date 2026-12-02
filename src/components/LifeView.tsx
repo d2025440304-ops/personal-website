@@ -52,7 +52,7 @@ function LifeView() {
             <div>
               <h2 className="chapter__title text-sheen">切片</h2>
               <p className="space__intro">
-                留给光线与散步的胶片格，点击任一张可放大看完整随记与拍摄参数。
+                留给光线与散步的记录，点击任一条看完整随记与拍摄参数。
               </p>
             </div>
 

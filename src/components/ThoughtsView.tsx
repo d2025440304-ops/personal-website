@@ -106,7 +106,7 @@ function ThoughtsView() {
             <div>
               <h2 className="chapter__title text-sheen">句摘</h2>
               <p className="space__intro">
-                零碎时刻记下的短句，前四条也会出现在「感悟」开场里。
+                零碎时刻记下的短句，按时间和场景留在这里。
               </p>
             </div>
           </div>

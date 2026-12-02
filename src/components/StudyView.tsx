@@ -56,9 +56,6 @@ function StudyView() {
                 </div>
                 <h3 className="track__title">{track.title}</h3>
                 <p className="track__summary">{track.summary}</p>
-                <div className="track__bar" aria-label={`当前推进度 ${track.progress}%`}>
-                  <span style={{ width: `${track.progress}%` }} />
-                </div>
                 <div className="track__tags">
                   {track.topics.map((t) => (
                     <span className="track__tag" key={t}>

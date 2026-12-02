@@ -1292,3 +1292,107 @@
     font-size: 0.82rem;
   }
 }
+
+/* ============================================
+   黑场档案覆盖层：废除玻璃光晕、3D 翻板与装饰编号
+   保留原组件结构与互动 demo，只替换展示语言。
+   ============================================ */
+
+.works {
+  padding-top: 0;
+  border-top: 1px solid var(--line);
+}
+
+.works__head {
+  padding-top: var(--section-pad);
+}
+
+.stage {
+  padding-block: clamp(64px, 11vh, 116px);
+}
+
+.stage__glow,
+.stage__tilt::after {
+  display: none !important;
+}
+
+.stage__motion,
+.stage__tilt {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  will-change: auto;
+}
+
+.frame,
+.frame-btn {
+  border-radius: 0;
+  border-color: var(--line-strong);
+  background: var(--bg-deep);
+  box-shadow: none;
+}
+
+.frame-btn:hover,
+.frame-btn:focus-visible {
+  border-color: var(--text);
+}
+
+.frame-btn:hover .frame-btn__img {
+  transform: none;
+}
+
+.frame-btn__hint,
+.stage__toggle,
+.demo__dir,
+.demo__tab,
+.qt__lang,
+.qt__status,
+.cc__sqlite {
+  border-radius: 0 !important;
+}
+
+.stage__index {
+  display: none;
+}
+
+.stage__name {
+  letter-spacing: -0.01em;
+}
+
+.stage__tech,
+.stage__what {
+  color: var(--text-soft);
+}
+
+.stage__detail {
+  color: var(--text);
+  border-left: 1px solid var(--signal);
+  padding-left: 16px;
+}
+
+.stage__toggle {
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.stage__toggle:hover {
+  border-color: var(--text);
+  background: rgb(240 239 234 / 6%);
+  transform: none;
+}
+
+.stage__toggle--active,
+.stage__toggle--active:hover {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.demo,
+.cc__chat,
+.cc__diff,
+.code-panel,
+.lightbox__frame {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}

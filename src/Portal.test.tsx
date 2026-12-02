@@ -18,7 +18,7 @@ const setup = (initialChannel = 'tech' as const) => {
 }
 
 const cardTitles = () =>
-  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__card-title')?.textContent)
+  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__label')?.textContent)
 
 /** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
 const cards = () => screen.getAllByRole('listitem')
@@ -28,11 +28,11 @@ const card = (label: '生活' | '学习' | '技术' | '感悟') =>
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
 describe('Portal：渲染与焦点', () => {
-  it('四扇门按 生活 / 学习 / 技术 / 感悟 排列，各自带描述与开场标签', () => {
+  it('四个频道按 生活 / 学习 / 技术 / 感悟 排列，各自带描述', () => {
     setup()
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])
-    expect(screen.getByText(/暗室胶片曝光/)).toBeInTheDocument()
-    expect(screen.getByText(/SHA-256 区块挖矿/)).toBeInTheDocument()
+    expect(screen.getByText(/胶片、街角和日常器物/)).toBeInTheDocument()
+    expect(screen.getByText(/三个能点开试玩的仓库/)).toBeInTheDocument()
   })
 
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {
@@ -40,7 +40,7 @@ describe('Portal：渲染与焦点', () => {
     expect(skipButton()).toHaveTextContent('直接进入技术')
   })
 
-  it('悬停（或键盘聚焦）某扇门即换焦点，跳过按钮文案跟随', () => {
+  it('悬停（或键盘聚焦）某一行即换焦点，跳过按钮文案跟随', () => {
     setup()
     fireEvent.mouseEnter(card('生活'))
     expect(skipButton()).toHaveTextContent('直接进入生活')
@@ -50,7 +50,7 @@ describe('Portal：渲染与焦点', () => {
 })
 
 describe('Portal：选择与跳过', () => {
-  it('点某扇门 → onSelect(该频道)', () => {
+  it('点某一行 → onSelect(该频道)', () => {
     const { onSelect } = setup()
     fireEvent.click(card('学习'))
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('study')

@@ -29,6 +29,7 @@
   font-size: clamp(1.6rem, 3.8vw, 3.2rem);
   line-height: 1.3;
   overflow-wrap: anywhere;
+  min-width: 0;
   color: var(--text);
   background: linear-gradient(var(--day1-red), var(--day1-red)) left bottom / 0 2px no-repeat;
   transition: background-size 260ms var(--ease);

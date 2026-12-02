@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Portal from './components/Portal'
+import { makeMediaQuery } from './test/match-media'
 
 /**
  * 四选一入口门扉的交互测试：
@@ -23,7 +24,7 @@ const cardTitles = () =>
 /** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
 const cards = () => screen.getAllByRole('listitem')
 const card = (label: '生活' | '学习' | '技术' | '感悟') =>
-  cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
+  cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)].querySelector('button')!
 
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
@@ -33,6 +34,20 @@ describe('Portal：渲染与焦点', () => {
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])
     expect(screen.getByText(/暗室胶片/)).toBeInTheDocument()
     expect(screen.getByText(/SHA-256 挖矿/)).toBeInTheDocument()
+  })
+
+  it('减弱动效时不挂载瓷砖遮片，且门仍是原生按钮', () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = (query: string) =>
+      makeMediaQuery(query.includes('prefers-reduced-motion'), query)
+    try {
+      setup()
+      expect(document.querySelector('.portal__tiles')).toBeNull()
+      expect(screen.getAllByRole('listitem')).toHaveLength(4)
+      expect(screen.getAllByRole('button')).toHaveLength(5)
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
   })
 
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {

@@ -12,7 +12,7 @@ import { makeMediaQuery } from './test/match-media'
  * 三个频道主题门（生活 / 学习 / 感悟）共享同一份契约，用同一套用例驱动：
  *   - 减弱动效（prefers-reduced-motion）时同步定格到 ready，Canvas 画不出也不影响交互
  *   - ready 后可翻看条目（chips + 方向键），Enter / 进入按钮 / 直接进入 都能离场
- *   - 离场流程：onLift 同步触发，LIFT_MS(1100ms) 后 onDone
+ *   - 减弱动效下离场立即完成；正常模式保留 1100ms 离场
  *   - 「切换入口」回门扉（onBackToPortal）
  * 正常动画路径（Canvas rAF 绘制）依赖真实渲染管线，不在这里测。
  */
@@ -117,6 +117,16 @@ describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLa
     expect(onLift).toHaveBeenCalledOnce()
     act(() => {
       vi.advanceTimersByTime(LIFT_MS)
+    })
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('减弱动效下按 Enter 后立即完成离场', () => {
+    const { onLift, onDone } = setup()
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(onLift).toHaveBeenCalledOnce()
+    act(() => {
+      vi.advanceTimersByTime(0)
     })
     expect(onDone).toHaveBeenCalledOnce()
   })

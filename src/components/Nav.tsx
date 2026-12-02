@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import './Nav.css'
 
@@ -30,6 +30,7 @@ function detectActive(sectionIds: string[]): string | null {
 function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string | null>(null)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const sections = CHANNELS[channel].sections
 
   useEffect(() => {
@@ -66,18 +67,34 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
 
         {onChannelChange && (
           <div className="nav__channels" role="tablist" aria-label="切换频道">
-            {CHANNEL_ORDER.map((id) => {
+            {CHANNEL_ORDER.map((id, index) => {
               const meta = CHANNELS[id]
               const isCurrent = id === channel
+              const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+                let nextIndex: number | null = null
+                if (event.key === 'ArrowRight') nextIndex = (index + 1) % CHANNEL_ORDER.length
+                if (event.key === 'ArrowLeft') nextIndex = (index - 1 + CHANNEL_ORDER.length) % CHANNEL_ORDER.length
+                if (event.key === 'Home') nextIndex = 0
+                if (event.key === 'End') nextIndex = CHANNEL_ORDER.length - 1
+                if (nextIndex === null) return
+                event.preventDefault()
+                const next = CHANNEL_ORDER[nextIndex]
+                tabRefs.current[nextIndex]?.focus()
+                onChannelChange(next)
+              }
               return (
                 <button
                   key={id}
+                  ref={(element) => { tabRefs.current[index] = element }}
                   type="button"
                   role="tab"
                   aria-selected={isCurrent}
+                  aria-controls="main"
+                  tabIndex={isCurrent ? 0 : -1}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
                   style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
                   onClick={() => onChannelChange(id)}
+                  onKeyDown={onTabKeyDown}
                 >
                   {meta.label}
                 </button>

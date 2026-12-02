@@ -66,7 +66,7 @@ describe('Projects：lightbox 大图检视', () => {
     const img = dialog.querySelector('.lightbox__img') as HTMLImageElement
     expect(img.getAttribute('src')).toContain('quicktranslate')
     expect(img).toHaveAttribute('alt', expect.stringContaining('翻译面板'))
-    expect(dialog.querySelector('.lightbox__name')?.textContent).toBe('QuickTranslate')
+    expect(dialog.querySelector('figcaption')).toBeNull()
   })
 
   it('Esc 关闭：解锁滚动、焦点归还触发按钮', () => {
@@ -80,6 +80,17 @@ describe('Projects：lightbox 大图检视', () => {
     expect(document.documentElement.style.overflow).toBe('')
     // 焦点归还给放大按钮，Tab 顺序不断链
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('Tab 与 Shift+Tab 均限制在 Lightbox 内', () => {
+    render(<Projects />)
+    fireEvent.click(openLightbox('QuickTranslate'))
+    const close = screen.getByRole('button', { name: '关闭' })
+
+    fireEvent.keyDown(close, { key: 'Tab' })
+    expect(document.activeElement).toBe(close)
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(close)
   })
 
   it('点遮罩关闭，点图片本身不关闭', () => {

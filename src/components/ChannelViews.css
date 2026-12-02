@@ -24,7 +24,7 @@
 }
 
 .space__filter {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 15px;
   border-radius: 2px;
   border: 1px solid var(--line);

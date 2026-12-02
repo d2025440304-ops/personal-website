@@ -46,6 +46,8 @@ describe('Nav：频道与章节结构', () => {
     expect(tabs.map((t) => t.textContent)).toEqual(['生活', '学习', '技术', '感悟'])
     expect(screen.getByRole('tab', { name: '技术' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: '生活' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tab', { name: '技术' })).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: '生活' })).toHaveAttribute('tabindex', '-1')
   })
 
   it('技术频道的章节锚点：项目 / 关于 / 联系', () => {
@@ -68,6 +70,21 @@ describe('Nav：频道与章节结构', () => {
     fireEvent.click(screen.getByRole('tab', { name: '感悟' }))
     expect(onChannelChange).toHaveBeenCalledWith('thoughts')
     expect(onChannelChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('频道 tab 支持方向键及 Home/End 键盘导航', () => {
+    const onChannelChange = vi.fn()
+    render(<Nav onChannelChange={onChannelChange} />)
+    const tech = screen.getByRole('tab', { name: '技术' })
+    const thoughts = screen.getByRole('tab', { name: '感悟' })
+
+    fireEvent.keyDown(tech, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(thoughts)
+    expect(onChannelChange).toHaveBeenLastCalledWith('thoughts')
+
+    fireEvent.keyDown(thoughts, { key: 'Home' })
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: '生活' }))
+    expect(onChannelChange).toHaveBeenLastCalledWith('life')
   })
 
   it('没传 onChannelChange 时不渲染频道 tab', () => {

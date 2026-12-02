@@ -171,6 +171,7 @@ function Projects() {
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
   const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
   const closeRef = useRef<HTMLButtonElement>(null)
+  const lightboxRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
 
   // 大图检视打开时锁滚动、聚焦关闭按钮、支持 Esc 退出，关闭后归还焦点
@@ -182,7 +183,29 @@ function Projects() {
     closeRef.current?.focus()
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightbox(null)
+      if (e.key === 'Escape') {
+        setLightbox(null)
+        return
+      }
+      if (e.key !== 'Tab') return
+
+      const focusable = lightboxRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      if (!focusable?.length) {
+        e.preventDefault()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const activeElement = document.activeElement
+      if (e.shiftKey && (activeElement === first || !lightboxRef.current?.contains(activeElement))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (activeElement === last || !lightboxRef.current?.contains(activeElement))) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -246,6 +269,7 @@ function Projects() {
 
       {lightbox && (
         <div
+          ref={lightboxRef}
           className="lightbox"
           role="dialog"
           aria-modal="true"
@@ -269,9 +293,6 @@ function Projects() {
               width={lightbox.shot.width}
               height={lightbox.shot.height}
             />
-            <figcaption className="lightbox__cap">
-              <span className="lightbox__name">{lightbox.name}</span>
-            </figcaption>
           </figure>
         </div>
       )}

@@ -215,38 +215,38 @@ function Portal({ initialChannel, onSelect, onSkip }: Props) {
           <p className="portal__sub">选一个进去逛逛；进去之后还能随时换。</p>
         </div>
 
-        <div className="portal__grid" role="list">
+        <ul className="portal__grid">
           {CHANNEL_ORDER.map((id, idx) => {
             const meta = CHANNELS[id]
             const isCurrent = focused === id
             return (
-              <button
-                key={id}
-                type="button"
-                role="listitem"
-                className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
-                style={{ '--i': idx } as CSSProperties}
-                onMouseEnter={() => setFocused(id)}
-                onFocus={() => setFocused(id)}
-                onClick={() => onSelect(id)}
-              >
-                <span className="portal__num">
-                  {meta.index} <span className="idx-slash">·</span> {meta.en}
-                </span>
-                <span className="portal__card-main">
-                  <h2 className="portal__card-title">{meta.label}</h2>
-                  <p className="portal__card-desc">{meta.portalDesc}</p>
-                </span>
-                <span className="portal__card-foot">
-                  <span className="portal__tag">{meta.gateTag}</span>
-                  <span className="portal__arrow" aria-hidden="true">
-                    进入 →
+              <li className="portal__item" key={id}>
+                <button
+                  type="button"
+                  className={`portal__card ${isCurrent ? 'portal__card--active' : ''}`}
+                  style={{ '--i': idx } as CSSProperties}
+                  onMouseEnter={() => setFocused(id)}
+                  onFocus={() => setFocused(id)}
+                  onClick={() => onSelect(id)}
+                >
+                  <span className="portal__num">
+                    {meta.index} <span className="idx-slash">·</span> {meta.en}
                   </span>
-                </span>
-              </button>
+                  <span className="portal__card-main">
+                    <span className="portal__card-title">{meta.label}</span>
+                    <span className="portal__card-desc">{meta.portalDesc}</span>
+                  </span>
+                  <span className="portal__card-foot">
+                    <span className="portal__tag">{meta.gateTag}</span>
+                    <span className="portal__arrow" aria-hidden="true">
+                      进入 →
+                    </span>
+                  </span>
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
 
         <p className="portal__hint" aria-hidden="true">
           点一扇门，或按 1–4 直接进

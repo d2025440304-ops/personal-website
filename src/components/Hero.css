@@ -131,6 +131,7 @@
 .hero__line > span {
   display: inline-block;
   color: var(--text);
+  overflow-wrap: anywhere;
   animation: hero-rise 720ms var(--ease) both;
 }
 

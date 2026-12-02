@@ -11,11 +11,13 @@ export function useThemeGate({ onLift, onDone, onBackToPortal }: GateHandlers, r
   const [ready, setReady] = useState(false)
   const [lifting, setLifting] = useState(false)
   const liftingRef = useRef(false)
+  const reducedMotionRef = useRef(false)
   const enterRef = useRef<HTMLButtonElement>(null)
   const doneTimer = useRef<number | null>(null)
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    reducedMotionRef.current = reduced
     const timer = window.setTimeout(() => setReady(true), reduced ? 0 : readyMs)
     return () => window.clearTimeout(timer)
   }, [readyMs])
@@ -30,7 +32,7 @@ export function useThemeGate({ onLift, onDone, onBackToPortal }: GateHandlers, r
     liftingRef.current = true
     setLifting(true)
     onLift()
-    doneTimer.current = window.setTimeout(onDone, 1100)
+    doneTimer.current = window.setTimeout(onDone, reducedMotionRef.current ? 0 : 1100)
   }, [onDone, onLift])
 
   useEffect(() => {

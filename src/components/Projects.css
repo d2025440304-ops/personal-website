@@ -223,7 +223,7 @@
 }
 
 .demo__dir {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 2px;
   border: 1px solid var(--line-strong);
@@ -250,7 +250,7 @@
 }
 
 .demo__pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 2px;
   border: 1px solid var(--line-strong);
@@ -296,7 +296,7 @@
 }
 
 .demo__chip {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 11px;
   border-radius: 2px;
   border: 1px solid var(--line);
@@ -322,7 +322,7 @@
 }
 
 .demo__mini-btn {
-  min-height: 28px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 2px;
   border: 1px solid var(--line);
@@ -734,7 +734,7 @@
 }
 
 .code__btn {
-  min-height: 30px;
+  min-height: 44px;
   padding: 0 11px;
   border-radius: 2px;
   border: 1px solid var(--line-strong);
@@ -992,26 +992,6 @@
     0 24px 90px -30px rgb(var(--hue) / 45%);
 }
 
-.lightbox__cap {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 16px;
-  max-width: 56em;
-  text-align: center;
-  font-size: 0.88rem;
-}
-
-.lightbox__name {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.lightbox__alt {
-  color: var(--text-soft);
-}
-
 @keyframes lightbox-in {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -1100,7 +1080,6 @@
   }
 
   .code__btn {
-    min-height: 40px;
     padding: 0 4px;
     font-size: 0.78rem;
   }
@@ -1144,9 +1123,6 @@
     padding: calc(64px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
   }
 
-  .lightbox__cap {
-    font-size: 0.82rem;
-  }
 }
 
 
@@ -1232,8 +1208,13 @@
   border-color: var(--line-solid);
   background: var(--bg-surface);
 }
+.demo__dir,
+.demo__pill,
+.demo__chip,
+.demo__mini-btn {
+  min-height: 44px;
+}
 .code__btn, .qt__box, .cc__panel, .cc__diff, .code__var { border-radius: 2px; }
 @media (max-width: 720px) {
   .stage { min-height: 0; }
-  .code__btn { min-height: 44px; }
 }

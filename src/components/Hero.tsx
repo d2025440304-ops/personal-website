@@ -9,7 +9,7 @@ import './Hero.css'
  */
 
 // 标题按行拆开，每行单独做遮罩升起
-const TITLE_LINES = ['我写每天能用的', 'macOS 小工具，', '也用 C 从零手写数据结构。']
+const TITLE_LINES = ['我写每天能用的', 'macOS 小工具，', '也用 C 手写数据结构。']
 
 // 光圈追鼠标的缓动系数：每帧走剩余距离的这个比例，越小越"拖"
 const FOLLOW = 0.08

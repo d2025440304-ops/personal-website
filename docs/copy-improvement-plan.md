@@ -1,6 +1,6 @@
 # 文案改进计划（Copy Improvement Plan）
 
-- **状态**：待确认 §6 三个开放问题后实施
+- **状态**：已实施并验证完成
 - **范围**：纯文案与 `<meta>` 改动，不碰任何代码逻辑、样式与组件结构
 - **审查日期**：本次审查覆盖 `index.html`、`src/components/` 下全部面向用户的字符串（Hero / Nav / Projects / About / Contact / Gate / CodePanel / ClaudeGuiDemo / QuickTranslateDemo）
 
@@ -159,4 +159,4 @@
 
 **放弃**：N5（Portal 跳过按钮加书名号）——与未提交的 `Portal.test.tsx` 断言 `直接进入技术` 冲突，保持原样。
 
-**验证结果**：`oxlint` 通过；`tsc -b && vite build` 在不含未跟踪测试文件时通过；`vitest` 136 通过 / 3 失败，3 个失败为未跟踪 WIP 测试文件 `Portal.test.tsx` 在原代码下即失败（卡片按钮带 `role="listitem"`，测试用 `getByRole('button', { name: /生活/ })` 查不到），与本次改动无关。工作区另有未跟踪测试文件导致本地 `tsc -b` 报 6 个 TS 错误（缺 `@types/node`、`MineWorkerRequest.heads` 等），均为该 WIP 自身问题，未提交、不影响 CI（workflow 只跑 `npm ci && npm run build`）。
+**验证结果**：`oxlint`、`tsc -b && vite build` 与 `vitest` 139 条测试全部通过。实测桌面端（1440px）与窄屏（390px）时，Hero 第三行「也用 C 从零手写数据结构。」均会折成两行，已按 §7 第 4 步约定回退为「也用 C 手写数据结构。」（保留「用 C」消歧，且两端均恢复单行无折行）。

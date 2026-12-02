@@ -53,6 +53,10 @@ function About() {
         <h2 className="chapter__title text-sheen">关于</h2>
 
         <div>
+          <figure className="about__image">
+            <img src="/images/stage.webp" alt="" width="330" height="332" loading="lazy" />
+          </figure>
+
           <ol className="about__story">
             {milestones.map((m) => (
               <li

@@ -30,6 +30,7 @@ function detectActive(sectionIds: string[]): string | null {
 function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const sections = CHANNELS[channel].sections
 
   useEffect(() => {
@@ -37,8 +38,10 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
     let raf = 0
     const update = () => {
       raf = 0
-      setScrolled(window.scrollY > 40)
-      setActive(detectActive(ids))
+      const nextScrolled = window.scrollY > 40
+      const nextActive = detectActive(ids)
+      setScrolled((current) => current === nextScrolled ? current : nextScrolled)
+      setActive((current) => current === nextActive ? current : nextActive)
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
@@ -53,10 +56,23 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
     }
   }, [sections])
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [menuOpen])
+
   return (
-    <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
+    <nav
+      className={`nav ${scrolled ? 'nav--scrolled' : ''} ${menuOpen ? 'nav--open' : ''}`}
+      aria-label="主导航"
+    >
       <div className="container nav__inner">
         <a className="nav__logo" href="#top">
+          <img src="/images/avatar.webp" alt="" width="34" height="34" />
           Dai
         </a>
 
@@ -73,7 +89,10 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                   aria-selected={isCurrent}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
                   style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
-                  onClick={() => onChannelChange(id)}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onChannelChange(id)
+                  }}
                 >
                   {meta.label}
                 </button>
@@ -92,6 +111,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                     href={`#${item.id}`}
                     className={isCurrent ? 'nav__link--active' : undefined}
                     aria-current={isCurrent ? 'location' : undefined}
+                    onClick={() => setMenuOpen(false)}
                   >
                     {item.label}
                   </a>
@@ -101,11 +121,46 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
           </ul>
 
           {onOpenPortal && (
-            <button type="button" className="nav__portal" onClick={onOpenPortal}>
+            <button
+              type="button"
+              className="nav__portal"
+              onClick={() => {
+                setMenuOpen(false)
+                onOpenPortal()
+              }}
+            >
               门扉
             </button>
           )}
+
+          <button
+            type="button"
+            className="nav__menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-sections"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span>{menuOpen ? '收起' : '目录'}</span>
+          </button>
         </div>
+      </div>
+      <div className="nav__mobile-links" id="site-sections" hidden={!menuOpen}>
+        {sections.map((item) => (
+          <a key={item.id} href={`#${item.id}`} onClick={() => setMenuOpen(false)}>
+            {item.label}
+          </a>
+        ))}
+        {onOpenPortal && (
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false)
+              onOpenPortal()
+            }}
+          >
+            切换入口
+          </button>
+        )}
       </div>
     </nav>
   )

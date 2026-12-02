@@ -20,7 +20,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '生活',
     en: 'LIFE',
     hueVar: '--hue-life',
-    portalDesc: '把散落的光线、走过的街角和日常器物收进暗室胶片。',
+    portalDesc: '照片、散步、音乐和日常小物。',
     gateTag: '暗室胶片曝光',
     sections: [
       { id: 'moments', label: '切片' },
@@ -34,7 +34,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '学习',
     en: 'STUDY',
     hueVar: '--hue-study',
-    portalDesc: '从底层原理到工程实践，记录正在搭建的知识脉络与读书卡片。',
+    portalDesc: '操作系统、网络和数据结构的学习记录。',
     gateTag: '知识脉络点亮',
     sections: [
       { id: 'tracks', label: '主线' },
@@ -48,7 +48,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '技术',
     en: 'TECH',
     hueVar: '--hue-tech',
-    portalDesc: 'macOS 小工具、桌面客户端与手写底层数据结构，附可交互演示。',
+    portalDesc: 'macOS 工具、桌面客户端和 C 数据结构练习。',
     gateTag: 'SHA-256 区块挖矿',
     sections: [
       { id: 'projects', label: '项目' },
@@ -62,7 +62,7 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     label: '感悟',
     en: 'THOUGHTS',
     hueVar: '--hue-thoughts',
-    portalDesc: '写给自己看的长短随笔与句摘，留住那些一闪而过的判断。',
+    portalDesc: '项目复盘、学习过程和零散想法。',
     gateTag: '光波涟漪凝聚',
     sections: [
       { id: 'essays', label: '札记' },

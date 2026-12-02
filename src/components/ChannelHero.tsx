@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import './Hero.css'
 
 type Props = {
@@ -12,11 +12,8 @@ type Props = {
   secondaryHref: string
 }
 
-const FOLLOW = 0.08
-
 /**
- * 频道共用首屏
- * 与技术首屏共用 Hero.css 与鼠标跟随光场，仅按频道替换标题与环境光色相。
+ * 频道共用首屏。以内容和清楚的版面进入频道，不运行独立的鼠标追踪循环。
  */
 function ChannelHero({
   lines,
@@ -28,46 +25,13 @@ function ChannelHero({
   secondaryLabel,
   secondaryHref,
 }: Props) {
-  const heroRef = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    const hero = heroRef.current
-    if (!hero || !window.matchMedia('(pointer: fine)').matches) return
-
-    const cur = { x: 0.68, y: 0.32 }
-    const target = { ...cur }
-    let raf = 0
-
-    const tick = () => {
-      cur.x += (target.x - cur.x) * FOLLOW
-      cur.y += (target.y - cur.y) * FOLLOW
-      hero.style.setProperty('--mx', `${cur.x * 100}%`)
-      hero.style.setProperty('--my', `${cur.y * 100}%`)
-      raf =
-        Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.001
-          ? requestAnimationFrame(tick)
-          : 0
-    }
-
-    const onMove = (e: PointerEvent) => {
-      const r = hero.getBoundingClientRect()
-      target.x = (e.clientX - r.left) / r.width
-      target.y = (e.clientY - r.top) / r.height
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
-    hero.addEventListener('pointermove', onMove)
-    return () => {
-      hero.removeEventListener('pointermove', onMove)
-      cancelAnimationFrame(raf)
-    }
-  }, [])
+  const channelNumber = hueVar === '--hue-life' ? '01' : hueVar === '--hue-study' ? '02' : '04'
+  const channelLabel = hueVar === '--hue-life' ? '生活' : hueVar === '--hue-study' ? '学习' : '感悟'
 
   return (
     <section
-      className="hero"
+      className="hero hero--channel"
       id="top"
-      ref={heroRef}
       style={
         {
           '--hero-hue': `var(${hueVar})`,
@@ -75,16 +39,14 @@ function ChannelHero({
         } as CSSProperties
       }
     >
-      <div className="hero__light" aria-hidden="true" />
-      <div className="hero__grid" aria-hidden="true" />
+      <span className="hero__channel-mark" aria-hidden="true">{channelNumber}</span>
+      <div className="container hero__channel-inner">
+        <p className="hero__kicker">DAI <span>个人主页 / {channelLabel}</span></p>
 
-      <div className="container hero__inner">
         <h1 className="hero__title">
           {lines.map((line, i) => (
-            <span className="hero__line" key={line}>
-              <span className="text-sheen" style={{ animationDelay: `${120 + i * 90}ms` }}>
-                {line}
-              </span>
+            <span className={`hero__line ${i === lines.length - 1 ? 'hero__line--accent' : ''}`} key={line}>
+              {line}
             </span>
           ))}
         </h1>

@@ -15,6 +15,7 @@ import StudyView from './components/StudyView'
 import ThoughtsView from './components/ThoughtsView'
 import Contact from './components/Contact'
 import './App.css'
+import './site-redesign.css'
 
 /**
  * 应用根组件

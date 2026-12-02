@@ -14,7 +14,8 @@
   --bg-frame: #050506;
   --text: #f0efea;
   --text-soft: #a7a59e;
-  --text-faint: #6f6e68;
+  /* 弱化墨色：深底上仍需 ≥ 4.5:1（axe color-contrast 基线），#6f6e68 只有 3.93 */
+  --text-faint: #7f7e78;
   --code-comment: #77766f;
   --diff-del: #e3a0a0;
   --diff-del-bg: rgb(227 160 160 / 10%);

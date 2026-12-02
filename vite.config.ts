@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -10,7 +10,23 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // e2e/ 是 Playwright 的地盘（真实浏览器，由 playwright.config.ts 驱动），vitest 不收
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     // 组件测试不关心样式断言，跳过 CSS 解析加快速度
     css: false,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/test/**'],
+      // 门槛取实测基线（见各仓库 README/AGENTS）留出余量：
+      // jsdom 盲区（Canvas 绘制、鼠标光场）拖低了均分，属已知可接受范围
+      thresholds: {
+        statements: 70,
+        branches: 62,
+        functions: 84,
+        lines: 70,
+      },
+    },
   },
 })

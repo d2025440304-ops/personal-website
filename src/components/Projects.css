@@ -831,7 +831,8 @@
   width: 3.4em;
   padding-right: 1.2em;
   text-align: right;
-  color: rgb(233 236 241 / 22%);
+  /* 装饰性行号也保持 ≥ 4.5:1 对比度（axe 基线）；22% 只有 1.7:1 */
+  color: rgb(233 236 241 / 55%);
   user-select: none;
 }
 

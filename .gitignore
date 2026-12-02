@@ -26,3 +26,11 @@ shots
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# vitest coverage 报告
+coverage/

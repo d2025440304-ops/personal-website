@@ -101,3 +101,28 @@ describe('Gate：减弱动效路径', () => {
     expect(chips[4]).toHaveAttribute('aria-current', 'true')
   })
 })
+
+describe('Gate：键盘翻看', () => {
+  it('ready 后方向键翻看区块，索引循环到队尾', () => {
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    const chips = within(screen.getByRole('navigation', { name: '区块索引' })).getAllByRole('button')
+
+    // 默认聚焦访客块 #4
+    expect(chips[4]).toHaveAttribute('aria-current', 'true')
+
+    // → 从 #4 循环到 #0
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(chips[0]).toHaveAttribute('aria-current', 'true')
+    expect(chips[4]).not.toHaveAttribute('aria-current')
+
+    // ↓ 等价于 →
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(chips[1]).toHaveAttribute('aria-current', 'true')
+
+    // ← 从 #1 回到 #0，再 ← 循环到 #4
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(chips[0]).toHaveAttribute('aria-current', 'true')
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(chips[4]).toHaveAttribute('aria-current', 'true')
+  })
+})

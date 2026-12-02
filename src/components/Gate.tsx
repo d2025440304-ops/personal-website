@@ -931,7 +931,6 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
                   className={['block', ready && i === focusIdx ? 'block--focus' : ''].join(' ')}
                   style={style}
                   tabIndex={-1}
-                  aria-label={`区块 #${b.index} ${b.title}`}
                   onClick={() => onBlockClick(i)}
                 >
                   <span className="block__top">
@@ -981,7 +980,6 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
                   style={{ left: m.x, top: m.y, animationDelay: `${k * 0.12}s` }}
                   tabIndex={-1}
                   aria-hidden={lost || undefined}
-                  aria-label={won ? `区块 #${last} ${visitor.title}` : `候选区块 #${last}，矿工 ${m.id} 挖矿中`}
                   onClick={() => won && onBlockClick(last)}
                 >
                   <span className="block__top">

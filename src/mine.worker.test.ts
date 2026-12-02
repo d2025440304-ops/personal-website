@@ -21,11 +21,10 @@ type Handler = (e: { data: MineWorkerRequest }) => void
 
 const handler = () => (globalThis as unknown as { onmessage: Handler }).onmessage
 
-/** won 消息的完整验证：胜者、PoW、可独立重算 */
+/** won 消息的完整验证：胜者、PoW、可独立重算（bits 下限由各用例自行断言） */
 function verifyWon(msg: MineWorkerMessage & { type: 'won' }, heads: string[]) {
   expect(msg.winner).toBeGreaterThanOrEqual(0)
   expect(msg.winner).toBeLessThan(heads.length)
-  expect(msg.bits).toBeGreaterThanOrEqual(8)
   expect(msg.rate).toBeGreaterThan(0)
   expect(msg.foundMs).not.toBeNull()
   expect(msg.nonces).toHaveLength(heads.length)
@@ -127,6 +126,97 @@ describe('挖矿 Worker 消息协议', () => {
       const countAtWon = posted.length
       await new Promise((resolve) => setTimeout(resolve, 150))
       expect(posted.length).toBe(countAtWon)
+    } finally {
+      window.postMessage = original
+    }
+  })
+})
+
+describe('挖矿 Worker：难度递减规则', () => {
+  // retargetAfterMs 之后每隔 retargetEveryMs 把难度下调 2 位，最低不低于 fastBits。
+  // 用可控的假 performance.now 让校准与节流完全确定（校准 rate ≈ 160 H/s）。
+  it('难度按 2 位递减、以 fastBits 为下限，递减后出块', async () => {
+    let fakeNow = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (fakeNow += 5))
+
+    const posted: MineWorkerMessage[] = []
+    const original = window.postMessage
+    window.postMessage = ((msg: MineWorkerMessage) => {
+      posted.push(msg)
+    }) as typeof window.postMessage
+
+    try {
+      const heads = ['h1\n', 'h2\n', 'h3\n']
+      handler()({
+        data: {
+          heads,
+          mineSeconds: 1e9, // 难度直接夹到 24 位，先保证挖不到
+          retargetAfterMs: 100,
+          retargetEveryMs: 50,
+          fastBits: 6,
+        },
+      })
+
+      await vi.waitFor(
+        () => {
+          expect(posted.at(-1)?.type).toBe('won')
+        },
+        { timeout: 3000, interval: 10 },
+      )
+
+      const bitsSeq = [...new Set(posted.map((m) => m.bits))]
+      // 规则：从 24 起步，每次恰好下调 2 位，永远不低于 fastBits
+      expect(bitsSeq[0]).toBe(24)
+      for (let i = 1; i < bitsSeq.length; i++) {
+        expect(bitsSeq[i]).toBe(bitsSeq[i - 1] - 2)
+      }
+      expect(Math.min(...bitsSeq)).toBeGreaterThanOrEqual(6)
+
+      const won = posted.at(-1) as MineWorkerMessage & { type: 'won' }
+      // 出块发生在当时已到达的难度上（降到 6 还是 8 才出块取决于时序，都是合法的）
+      expect(won.bits).toBe(bitsSeq.at(-1))
+      verifyWon(won, heads)
+
+      // 出块前全部是 progress：高难度下不可能瞬间出块
+      for (const m of posted.slice(0, -1)) expect(m.type).toBe('progress')
+    } finally {
+      window.postMessage = original
+    }
+  })
+
+  it('fastBits 更高时下限同步抬高', async () => {
+    let fakeNow = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (fakeNow += 5))
+
+    const posted: MineWorkerMessage[] = []
+    const original = window.postMessage
+    window.postMessage = ((msg: MineWorkerMessage) => {
+      posted.push(msg)
+    }) as typeof window.postMessage
+
+    try {
+      const heads = ['k1\n', 'k2\n']
+      handler()({
+        data: {
+          heads,
+          mineSeconds: 1e9,
+          retargetAfterMs: 100,
+          retargetEveryMs: 50,
+          fastBits: 16, // 2^16 次期望尝试，真算力毫秒级出块
+        },
+      })
+
+      await vi.waitFor(
+        () => {
+          expect(posted.at(-1)?.type).toBe('won')
+        },
+        { timeout: 3000, interval: 10 },
+      )
+
+      const won = posted.at(-1) as MineWorkerMessage & { type: 'won' }
+      expect(won.bits).toBe(16)
+      for (const m of posted) expect(m.bits).toBeGreaterThanOrEqual(16)
+      verifyWon(won, heads)
     } finally {
       window.postMessage = original
     }

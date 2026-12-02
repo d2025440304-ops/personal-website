@@ -35,6 +35,12 @@ describe('Portal：渲染与焦点', () => {
     expect(screen.getByText(/SHA-256 区块挖矿/)).toBeInTheDocument()
   })
 
+  it('门扉顶部显示头像，四个门各由五条全幅切片构成', () => {
+    setup()
+    expect(document.querySelector('.portal__avatar')).toHaveAttribute('src', expect.stringContaining('avatar.webp'))
+    expect(document.querySelectorAll('.portal__card .tiled-image__tile')).toHaveLength(20)
+  })
+
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {
     setup('tech')
     expect(skipButton()).toHaveTextContent('直接进入技术')

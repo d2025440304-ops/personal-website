@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   LIFE_CATEGORIES,
   LIFE_HERO,
@@ -19,6 +19,8 @@ import './About.css'
 function LifeView() {
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   const items =
     category === '全部'
@@ -27,13 +29,27 @@ function LifeView() {
 
   // 放大层打开时锁定页面滚动，并统一支持 Esc 关闭
   useEffect(() => {
-    if (!opened) return
+    if (!opened) {
+      openerRef.current?.focus()
+      openerRef.current = null
+      return
+    }
     const root = document.documentElement
     const prevOverflow = root.style.overflow
     root.style.overflow = 'hidden'
+    closeRef.current?.focus()
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpened(null)
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setOpened(null)
+      } else if (e.key === 'Tab') {
+        const closeButton = closeRef.current
+        if (!closeButton) return
+        // The close button is currently the only tab stop in this dialog.
+        e.preventDefault()
+        closeButton.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -88,7 +104,10 @@ function LifeView() {
                 type="button"
                 className={`moment ${item.image ? 'moment--photo' : ''} ${item.id === 'live-crowd' ? 'moment--small-photo' : ''}`}
                 style={{ '--tint': item.accentTint } as CSSProperties}
-                onClick={() => setOpened(item)}
+                onClick={(event) => {
+                  openerRef.current = event.currentTarget
+                  setOpened(item)
+                }}
               >
                 <div className="moment__frame">
                   {item.image ? (
@@ -155,6 +174,7 @@ function LifeView() {
           role="dialog"
           aria-modal="true"
           aria-label={opened.title}
+          tabIndex={-1}
           onClick={() => setOpened(null)}
         >
           <div
@@ -193,7 +213,12 @@ function LifeView() {
               <h3 className="moment__title">{opened.title}</h3>
               <p className="moment__excerpt">{opened.excerpt}</p>
               <div className="moment-modal__foot">
-                <button type="button" className="btn btn--ghost" onClick={() => setOpened(null)}>
+                <button
+                  ref={closeRef}
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setOpened(null)}
+                >
                   关闭
                 </button>
               </div>

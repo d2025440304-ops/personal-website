@@ -42,6 +42,7 @@ afterEach(cleanup)
 describe('Nav：频道与章节结构', () => {
   it('渲染四个频道 tab，默认技术频道选中', () => {
     render(<Nav onChannelChange={vi.fn()} />)
+    expect(document.querySelector('.nav__logo img')).toHaveAttribute('src', expect.stringContaining('avatar.webp'))
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['生活', '学习', '技术', '感悟'])
     expect(screen.getByRole('tab', { name: '技术' })).toHaveAttribute('aria-selected', 'true')

@@ -57,6 +57,12 @@ describe('meetsTarget：前导零判定', () => {
     expect(meetsTarget(new Uint32Array([1, 0, 0, 0, 0, 0, 0, 0]), 32)).toBe(false)
   })
 
+  it('bits=36：跨到第二个字的高 4 位检查正确', () => {
+    expect(meetsTarget(new Uint32Array([0, 0x0fffffff, 0, 0, 0, 0, 0, 0]), 36)).toBe(true)
+    expect(meetsTarget(new Uint32Array([0, 0x10000000, 0, 0, 0, 0, 0, 0]), 36)).toBe(false)
+    expect(meetsTarget(new Uint32Array([1, 0, 0, 0, 0, 0, 0, 0]), 36)).toBe(false)
+  })
+
   it('边界：恰好差一位', () => {
     // 0x0000_0001 的前 31 位都是 0，第 32 位是 1
     expect(meetsTarget(new Uint32Array([0x00000001, 0, 0, 0, 0, 0, 0, 0]), 31)).toBe(true)

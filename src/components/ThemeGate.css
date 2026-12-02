@@ -14,6 +14,11 @@
   font-family: var(--font-sans, sans-serif);
   isolation: isolate;
   user-select: none;
+  transition: opacity 300ms ease 800ms;
+}
+
+.tgate--lifting {
+  opacity: 0;
 }
 
 .tgate__stage,
@@ -691,6 +696,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tgate {
+    transition-delay: 0ms;
+  }
+
   .tgate__life-tile,
   .tgate__study-column,
   .tgate__study-scan,

@@ -82,6 +82,17 @@ describe('toHex', () => {
     const zeros = new Uint32Array(8)
     expect(toHex(zeros)).toBe('0'.repeat(64))
   })
+
+  it.each([
+    [0x00000000, '00000000'],
+    [0xffffffff, 'ffffffff'],
+    [0x01234567, '01234567'],
+    [0x89abcdef, '89abcdef'],
+  ])('uint32 0x%s 按 8 位小写十六进制输出', (word, expected) => {
+    const words = new Uint32Array(8)
+    words[0] = word
+    expect(toHex(words).slice(0, 8)).toBe(expected)
+  })
 })
 
 describe('createPrefixHasher：挖矿用的 midstate 哈希器', () => {
@@ -121,6 +132,38 @@ describe('createPrefixHasher：挖矿用的 midstate 哈希器', () => {
       expect(h).toBe(ref('x'.repeat(63) + String(nonce)))
       expect(h).not.toBe(prev) // 不同输入不可能得到同一哈希
       prev = h
+    }
+  })
+
+  it('覆盖所有连续十进制进位边界并与 Node crypto 逐位一致', () => {
+    const ranges: [number, number][] = [
+      [8, 12],
+      [98, 102],
+      [998, 1002],
+      [9998, 10002],
+    ]
+    for (const [start, end] of ranges) {
+      const hasher = createPrefixHasher('carry:')
+      for (let nonce = start; nonce <= end; nonce++) {
+        expect(toHex(hasher.hash(nonce))).toBe(ref(`carry:${nonce}`))
+      }
+    }
+  })
+
+  it('跳号后继续顺序递增仍保持正确', () => {
+    const prefix = 'jump:'.repeat(12)
+    const hasher = createPrefixHasher(prefix)
+    for (const nonce of [98, 99, 100, 103, 104, 999, 1000, 1001, 42, 43, 44]) {
+      expect(toHex(hasher.hash(nonce))).toBe(ref(`${prefix}${nonce}`))
+    }
+  })
+
+  it('nonce 跨越 55→56→57 字节 SHA-256 填充边界', () => {
+    const prefix = 'x'.repeat(53)
+    const hasher = createPrefixHasher(prefix)
+    for (const [nonce, length] of [[9, 54], [10, 55], [99, 55], [100, 56], [999, 56], [1000, 57]]) {
+      expect(`${prefix}${nonce}`).toHaveLength(length)
+      expect(toHex(hasher.hash(nonce))).toBe(ref(`${prefix}${nonce}`))
     }
   })
 

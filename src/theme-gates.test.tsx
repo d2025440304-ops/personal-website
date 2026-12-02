@@ -64,6 +64,25 @@ afterEach(() => {
   cleanup()
 })
 
+describe('主题门：全幅视觉与焦点', () => {
+  it('LifeGate uses five full-bleed slices and focuses its enter action when ready', () => {
+    window.matchMedia = (query: string) => makeMediaQuery(true, query)
+    render(<LifeGate onLift={vi.fn()} onDone={vi.fn()} onBackToPortal={vi.fn()} />)
+    act(() => vi.advanceTimersByTime(0))
+    expect(document.querySelectorAll('.tgate__life-tile')).toHaveLength(5)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '进入生活' }))
+    expect(document.querySelector('.tgate__life-tile')).toHaveStyle({ clipPath: 'inset(0 80% 0 0%)' })
+  })
+
+  it('ThoughtsGate renders its full-screen dove image without a stretched canvas dependency', () => {
+    window.matchMedia = (query: string) => makeMediaQuery(true, query)
+    render(<ThoughtsGate onLift={vi.fn()} onDone={vi.fn()} onBackToPortal={vi.fn()} />)
+    act(() => vi.advanceTimersByTime(0))
+    expect(document.querySelector('.tgate__thoughts-image img')).toHaveAttribute('src', expect.stringContaining('void-doves.webp'))
+    expect(screen.getByRole('button', { name: '进入感悟' })).toBeInTheDocument()
+  })
+})
+
 describe.each(cases)('$name：减弱动效下的离场契约', ({ Gate, dialogLabel, enterLabel, chipsLabel, chipsCount }) => {
   const setup = () => {
     const onLift = vi.fn()

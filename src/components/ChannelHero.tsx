@@ -1,4 +1,7 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
+import rooftopSky from '../assets/rooftop-sky.webp'
+import voidDoves from '../assets/void-doves.webp'
+import TiledImage from './TiledImage'
 import './Hero.css'
 
 type Props = {
@@ -10,13 +13,14 @@ type Props = {
   primaryHref: string
   secondaryLabel: string
   secondaryHref: string
+  /** 频道首屏视觉：楼顶摄影、黑场白鸽或学习蓝图网格 */
+  visual?: 'rooftop' | 'doves' | 'blueprint'
 }
 
-const FOLLOW = 0.08
-
 /**
- * 频道共用首屏
- * 与技术首屏共用 Hero.css 与鼠标跟随光场，仅按频道替换标题与环境光色相。
+ * 频道共用全幅首屏
+ * 生活使用暖调楼顶摄影，感悟使用黑场白鸽，学习使用单色建筑网格；
+ * 三类视觉都保持满幅、直角和底部编辑排版。
  */
 function ChannelHero({
   lines,
@@ -27,47 +31,12 @@ function ChannelHero({
   primaryHref,
   secondaryLabel,
   secondaryHref,
+  visual = 'blueprint',
 }: Props) {
-  const heroRef = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    const hero = heroRef.current
-    if (!hero || !window.matchMedia('(pointer: fine)').matches) return
-
-    const cur = { x: 0.68, y: 0.32 }
-    const target = { ...cur }
-    let raf = 0
-
-    const tick = () => {
-      cur.x += (target.x - cur.x) * FOLLOW
-      cur.y += (target.y - cur.y) * FOLLOW
-      hero.style.setProperty('--mx', `${cur.x * 100}%`)
-      hero.style.setProperty('--my', `${cur.y * 100}%`)
-      raf =
-        Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.001
-          ? requestAnimationFrame(tick)
-          : 0
-    }
-
-    const onMove = (e: PointerEvent) => {
-      const r = hero.getBoundingClientRect()
-      target.x = (e.clientX - r.left) / r.width
-      target.y = (e.clientY - r.top) / r.height
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-
-    hero.addEventListener('pointermove', onMove)
-    return () => {
-      hero.removeEventListener('pointermove', onMove)
-      cancelAnimationFrame(raf)
-    }
-  }, [])
-
   return (
     <section
-      className="hero"
+      className={`hero hero--channel hero--${visual}`}
       id="top"
-      ref={heroRef}
       style={
         {
           '--hero-hue': `var(${hueVar})`,
@@ -75,19 +44,41 @@ function ChannelHero({
         } as CSSProperties
       }
     >
-      <div className="hero__light" aria-hidden="true" />
-      <div className="hero__grid" aria-hidden="true" />
+      {visual === 'rooftop' && (
+        <TiledImage
+          src={rooftopSky}
+          position="var(--hero-image-pos, 58% 30%)"
+          className="hero__visual hero__visual--rooftop"
+        />
+      )}
+
+      {visual === 'doves' && (
+        <div className="hero__doves" aria-hidden="true">
+          <img src={voidDoves} alt="" width="506" height="508" />
+        </div>
+      )}
+
+      {visual === 'blueprint' && (
+        <div className="hero__blueprint" aria-hidden="true">
+          <span className="hero__blueprint-index">02</span>
+          <span className="hero__blueprint-rule" />
+        </div>
+      )}
+
+      <div className="hero__scrim" aria-hidden="true" />
 
       <div className="container hero__inner">
-        <h1 className="hero__title">
-          {lines.map((line, i) => (
-            <span className="hero__line" key={line}>
-              <span className="text-sheen" style={{ animationDelay: `${120 + i * 90}ms` }}>
-                {line}
+        <div className="hero__copy">
+          <h1 className="hero__title">
+            {lines.map((line, i) => (
+              <span className="hero__line" key={line}>
+                <span className="text-sheen" style={{ animationDelay: `${120 + i * 90}ms` }}>
+                  {line}
+                </span>
               </span>
-            </span>
-          ))}
-        </h1>
+            ))}
+          </h1>
+        </div>
 
         <div className="hero__foot">
           <p className="hero__lede">{lede}</p>

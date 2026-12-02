@@ -1,0 +1,30 @@
+/* 竖向拼贴图片：五条切片共用同一背景，对齐成一整幅 */
+
+.tiled-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+
+.tiled-image__tile {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.08);
+  transform-origin: center;
+  will-change: clip-path, transform;
+  animation: tiled-image-unfold 860ms var(--ease, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation-delay: calc(140ms + var(--tile-index, 0) * 90ms);
+}
+
+@keyframes tiled-image-unfold {
+  from {
+    clip-path: inset(100% var(--tile-right, 0%) 0 var(--tile-left, 0%));
+    transform: scale(1.08);
+  }
+
+  to {
+    clip-path: inset(0 var(--tile-right, 0%) 0 var(--tile-left, 0%));
+    transform: scale(1);
+  }
+}

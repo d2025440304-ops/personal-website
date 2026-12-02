@@ -1,17 +1,20 @@
+import rooftopSky from '../assets/rooftop-sky.webp'
+import voidDoves from '../assets/void-doves.webp'
+import liveFrame from '../assets/live-frame.webp'
+
 /**
  * 「生活」频道内容数据
  * --------------------------------------------
  * 使用说明：
  *   日后想新增或修改生活记录，只需要直接编辑本文件里的数组即可：
- *   - LIFE_MOMENTS：每条代表一张暗室胶片切片；若填入 image（如 '/photos/xxx.jpg' 或 import 的图片），
- *     卡片和放大弹窗会自动显示真实照片，不填则以暗室底片构图呈现。
- *   - LIFE_RHYTHM：三组日常偏好标签（最近常听 / 城市角落 / 日常器物）。
- *   - LIFE_GATE_FRAMES：进入「生活」频道前播放的暗室胶片开场里的 4 帧底片。
+ *   - LIFE_MOMENTS：每条代表一张切片；填入 image 后卡片与放大层会显示真实照片。
+ *   - LIFE_RHYTHM：三组日常偏好标签（最近常听 / 常去的地方 / 手边工具）。
+ *   - LIFE_GATE_FRAMES：进入「生活」频道前播放的 4 帧开场。
  */
 
 export const LIFE_HERO = {
-  lines: ['写代码之外，', '把光线、街角和日常，', '洗成几格暗室底片。'],
-  lede: '这里不谈性能和架构，只留住走路时抬起头看到的瞬间、常听的唱片和桌边器物。',
+  lines: ['楼顶风很大，', '街角的光很慢。'],
+  lede: '这里不聊性能和架构，只放日常拍下的画面、常听的专辑和手边器物。',
   primaryLabel: '看切片',
   secondaryLabel: '日常坐标',
 }
@@ -28,78 +31,81 @@ export type LifeMoment = {
   title: string
   excerpt: string
   exif: string
-  /** 底片主色调（RGB 三元组），用于未放图时的暗室氛围构图 */
+  /** 切片主色调（RGB 三元组），用于未放图时的暗色构图 */
   accentTint: string
-  /** 预留真实照片地址；填入后自动替换为照片展示 */
+  /** 真实照片地址；填入后自动替换为照片展示 */
   image?: string
 }
 
 export const LIFE_MOMENTS: LifeMoment[] = [
   {
-    id: 'sunset-overpass',
+    id: 'rooftop-corner',
     frameNo: '09A',
     date: '2026-10',
-    location: '晚高峰天桥',
+    location: '乐山街口',
+    category: '城市',
+    title: '白瓷砖转角把天切开',
+    excerpt: '旧楼的瓷砖、钢蓝的天和路牌边缘挤在同一个画面里。站在街角往上看，城市忽然只剩线条和风。',
+    exif: '35mm · f/4.0 · 1/500s',
+    accentTint: '125 162 191',
+    image: rooftopSky,
+  },
+  {
+    id: 'void-doves',
+    frameNo: '14A',
+    date: '2026-09',
+    location: '黑场边上',
     category: '光影',
-    title: '五点半的逆光与车流尾灯',
-    excerpt: '下课穿过天桥时太阳刚压到楼宇边缘，玻璃幕墙把整条街道染成暖琥珀色，脚步不自觉慢了半拍。',
-    exif: '35mm · f/2.0 · 1/250s',
-    accentTint: '232 168 96',
+    title: '黑场里只剩两翼白',
+    excerpt: '没有背景可以解释，也没有多余颜色。视线只能跟着翅膀的边缘走，直到两只鸟拉开距离。',
+    exif: '50mm · f/2.0 · 1/1000s',
+    accentTint: '224 220 212',
+    image: voidDoves,
+  },
+  {
+    id: 'live-crowd',
+    frameNo: '21A',
+    date: '2026-08',
+    location: 'livehouse 前排',
+    category: '日常',
+    title: '闪光灯扫过人群那一秒',
+    excerpt: '小图反而适合这张现场：手臂、帽檐、白色卫衣和一片粗糙的黑，像记忆里真正剩下的部分。',
+    exif: '28mm · f/2.8 · 1/60s',
+    accentTint: '201 155 102',
+    image: liveFrame,
   },
   {
     id: 'late-convenience',
-    frameNo: '14A',
-    date: '2026-09',
+    frameNo: '24A',
+    date: '2026-07',
     location: '街角便利店',
     category: '城市',
-    title: '零点后的冷白灯箱',
-    excerpt: '写完一个模块下楼买热美式，整条街只剩便利店玻璃窗亮着，把湿漉漉的柏油路切出一条亮边。',
+    title: '零点后的便利店灯箱',
+    excerpt: '写完一个模块下楼买热美式。街上只剩玻璃灯箱亮着，湿气把路面压成一条暗色镜面。',
     exif: '50mm · f/1.8 · 1/60s',
-    accentTint: '124 186 218',
+    accentTint: '125 162 191',
   },
   {
     id: 'rainy-desk',
-    frameNo: '21A',
-    date: '2026-08',
+    frameNo: '27A',
+    date: '2026-06',
     location: '书桌窗台',
     category: '日常',
-    title: '雨天台灯与半杯手冲',
-    excerpt: '雨点敲在窗框上的时候最适合安静看点闲书，浅烘豆子凉了一半，桌面只有台灯那一圈暖光。',
+    title: '雨天台灯和半杯手冲',
+    excerpt: '雨点敲窗的时候不适合开新坑。把书摊在台灯下，咖啡凉了一半，页面反而看得很慢。',
     exif: '28mm · f/2.8 · 1/80s',
-    accentTint: '214 152 108',
+    accentTint: '201 155 102',
   },
   {
     id: 'harbor-ferry',
-    frameNo: '27A',
-    date: '2026-06',
-    location: '海边渡口',
-    category: '光影',
-    title: '退潮后留在礁石上的反光',
-    excerpt: '傍晚风很大，水面被吹成细碎的银箔，远处的轮渡鸣笛拖得很长，像把时间拉宽了一点。',
-    exif: '35mm · f/4.0 · 1/500s',
-    accentTint: '188 164 218',
-  },
-  {
-    id: 'old-alley',
     frameNo: '32A',
     date: '2026-05',
-    location: '老街巷口',
-    category: '城市',
-    title: '梧桐树影落在砖墙上的下午',
-    excerpt: '没有目的地的散步总能撞见安静的小院，三点钟的树影斜着爬上斑驳灰墙，风一吹就晃起来。',
-    exif: '40mm · f/2.0 · 1/320s',
-    accentTint: '206 176 116',
-  },
-  {
-    id: 'film-rolls',
-    frameNo: '36A',
-    date: '2026-03',
-    location: '桌角托盘',
-    category: '日常',
-    title: '待冲洗的几卷负片与旧耳机',
-    excerpt: '把零碎的周末装进塑料暗盒里，等攒够三四卷再一起送去冲洗，留一点延迟满足的期待。',
-    exif: '35mm · f/2.8 · 1/100s',
-    accentTint: '164 178 214',
+    location: '江边渡口',
+    category: '光影',
+    title: '退潮后的礁石反光',
+    excerpt: '风把水面吹碎，反光亮一阵暗一阵。远处轮渡鸣笛很长，站在岸边的人都没有说话。',
+    exif: '35mm · f/4.0 · 1/500s',
+    accentTint: '138 176 168',
   },
 ]
 
@@ -113,15 +119,15 @@ export const LIFE_RHYTHM: LifeRhythmGroup[] = [
   {
     label: '最近常听',
     hueVar: '--hue-life',
-    tags: ['Post-Rock', 'Ambient Piano', 'City Pop', 'Lo-Fi Beats'],
+    tags: ['Melodic Rap', '中文说唱', 'Jazz Hip-Hop', 'Post-Rock'],
   },
   {
-    label: '城市角落',
+    label: '常去的地方',
     hueVar: '--hue-cc',
-    tags: ['傍晚天桥', '24h 书店', '江边步道', '老街咖啡馆'],
+    tags: ['江边步道', '老街巷口', '夜间便利店', '学校天台'],
   },
   {
-    label: '日常器物',
+    label: '手边工具',
     hueVar: '--hue-ds',
     tags: ['35mm 定焦', '机械键盘', '手冲壶', '方格笔记本'],
   },
@@ -139,29 +145,29 @@ export const LIFE_GATE_FRAMES: LifeGateFrame[] = [
   {
     frameNo: '09A',
     date: '2026.10',
-    place: '晚高峰天桥',
-    title: '五点半的逆光与车流尾灯',
-    exposure: '35mm · f/2.0 · 1/250s',
+    place: '乐山街口',
+    title: '白瓷砖转角把天切开',
+    exposure: '35mm · f/4.0 · 1/500s',
   },
   {
     frameNo: '14A',
     date: '2026.09',
+    place: '黑场边上',
+    title: '黑场里只剩两翼白',
+    exposure: '50mm · f/2.0 · 1/1000s',
+  },
+  {
+    frameNo: '21A',
+    date: '2026.08',
+    place: 'livehouse 前排',
+    title: '闪光灯扫过人群那一秒',
+    exposure: '28mm · f/2.8 · 1/60s',
+  },
+  {
+    frameNo: '24A',
+    date: '2026.07',
     place: '街角便利店',
-    title: '零点后的冷白灯箱',
+    title: '零点后的便利店灯箱',
     exposure: '50mm · f/1.8 · 1/60s',
-  },
-  {
-    frameNo: '27A',
-    date: '2026.06',
-    place: '海边渡口',
-    title: '退潮后留在礁石上的反光',
-    exposure: '35mm · f/4.0 · 1/500s',
-  },
-  {
-    frameNo: '36A',
-    date: '2026.03',
-    place: '桌角托盘',
-    title: '待冲洗的几卷负片与旧耳机',
-    exposure: '35mm · f/2.8 · 1/100s',
   },
 ]

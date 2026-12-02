@@ -1,131 +1,159 @@
-/* 轻量里程碑卡片：每段配一个编号徽标和左侧细色条，呼应项目展台的暗场玻璃质感 */
-.about__story {
+/* 作者档案：人像、metadata、细线行与直角规格表 */
+
+.about__layout {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(180px, 3fr) minmax(0, 9fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.about__identity {
+  position: sticky;
+  top: calc(104px + env(safe-area-inset-top));
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.about__avatar {
+  width: 160px;
+  height: 157px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  object-fit: cover;
+  background: var(--bg-frame);
+}
+
+.about__meta {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.about__story {
+  border-top: 1px solid var(--line-strong);
 }
 
 .about__step {
-  position: relative;
   display: grid;
-  grid-template-columns: 7.2em minmax(0, 1fr);
-  gap: 10px 20px;
-  align-items: baseline;
-  padding: 18px 22px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
-  transition: border-color 200ms ease;
-}
-
-.about__step::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 16px;
-  bottom: 16px;
-  width: 2px;
-  border-radius: 2px;
-  background: rgb(var(--hue) / 70%);
-}
-
-.about__step:hover {
-  border-color: rgb(var(--hue) / 36%);
-}
-
-.about__badge {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: color-mix(in srgb, rgb(var(--hue)) 65%, white);
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: 18px;
+  padding: clamp(18px, 3vh, 28px) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .about__num {
+  padding-top: 0.25em;
+  color: rgb(var(--hue));
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: rgb(var(--hue));
   font-variant-numeric: tabular-nums;
 }
 
-.about__desc {
-  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
-  line-height: 1.8;
-  color: var(--text-soft);
+.about__label {
+  font-family: var(--font-serif);
+  font-size: clamp(1.18rem, 2vw, 1.55rem);
+  font-weight: 900;
+  line-height: 1.25;
 }
 
-/* 三组事实：暗场分格面板 + 胶囊标签 */
+.about__desc {
+  max-width: 58em;
+  margin-top: 8px;
+  color: var(--text-soft);
+  font-size: clamp(0.96rem, 1.25vw, 1.06rem);
+  line-height: 1.82;
+}
+
+/* 规格表：外框与内部分隔全是 1px，标签保持直角 */
 .about__facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: clamp(28px, 5vh, 48px);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
-  overflow: hidden;
+  background: var(--bg-deep);
 }
 
 .about__facts > div {
-  padding: 20px 22px;
-  /* 用负外边距让相邻格的分隔线叠成一条 */
-  margin: 0 -1px -1px 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  padding: 18px;
+}
+
+.about__facts > div + div {
+  border-left: 1px solid var(--line);
 }
 
 .about__facts dt {
   margin-bottom: 12px;
-  font-size: 0.85rem;
-  color: var(--text-soft);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
 }
 
 .about__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .about__tag {
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--hue) / 28%);
-  background: rgb(var(--hue) / 8%);
-  font-size: 0.86rem;
-  line-height: 1.4;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--hue, var(--hue-tech)) / 34%);
+  border-radius: 0;
+  background: rgb(var(--hue, var(--hue-tech)) / 6%);
   color: var(--text);
+  font-size: 0.84rem;
+  line-height: 1.35;
   transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .about__tag:hover {
-  border-color: rgb(var(--hue) / 62%);
-  background: rgb(var(--hue) / 16%);
+  border-color: rgb(var(--hue, var(--hue-tech)) / 68%);
+  background: rgb(var(--hue, var(--hue-tech)) / 11%);
+}
+
+@media (max-width: 900px) {
+  .about__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .about__facts > div + div {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 @media (max-width: 720px) {
+  .about__layout {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .about__identity {
+    position: static;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .about__avatar {
+    width: 80px;
+    height: 79px;
+  }
+
   .about__step {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 16px 18px;
-  }
-
-  .about__step::before {
-    top: 14px;
-    bottom: 14px;
-  }
-
-  .about__facts {
-    grid-template-columns: 1fr;
-    margin-top: 24px;
+    grid-template-columns: 3.2em minmax(0, 1fr);
+    gap: 12px;
   }
 
   .about__facts > div {
-    padding: 18px;
+    padding: 16px;
   }
 }

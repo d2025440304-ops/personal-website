@@ -13,7 +13,8 @@ import './About.css'
 
 /**
  * 「生活」频道视图
- * 包含暗室胶片风格首屏、可按类别筛选与放大查看的胶片切片网格，以及日常坐标胶囊区。
+ * 全幅楼顶首屏 + 编辑接触印样切片网格；带图切片可以放大，
+ * 放大层锁滚动、Esc 关闭，低分辨率现场图始终保持中小尺寸。
  */
 function LifeView() {
   const [category, setCategory] = useState<LifeCategory>('全部')
@@ -24,13 +25,21 @@ function LifeView() {
       ? LIFE_MOMENTS
       : LIFE_MOMENTS.filter((m) => m.category === category)
 
+  // 放大层打开时锁定页面滚动，并统一支持 Esc 关闭
   useEffect(() => {
     if (!opened) return
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpened(null)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      root.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
   }, [opened])
 
   return (
@@ -44,6 +53,7 @@ function LifeView() {
         primaryHref="#moments"
         secondaryLabel={LIFE_HERO.secondaryLabel}
         secondaryHref="#rhythm"
+        visual="rooftop"
       />
 
       <section className="chapter" id="moments">
@@ -52,7 +62,7 @@ function LifeView() {
             <div>
               <h2 className="chapter__title text-sheen">切片</h2>
               <p className="space__intro">
-                留给光线与散步的胶片格，点击任一张可放大看完整随记与拍摄参数。
+                接触印样一样排开：街角、黑场、现场和桌面。点击任一帧看完整随记。
               </p>
             </div>
 
@@ -76,23 +86,30 @@ function LifeView() {
               <button
                 key={item.id}
                 type="button"
-                className="moment"
+                className={`moment ${item.image ? 'moment--photo' : ''} ${item.id === 'live-crowd' ? 'moment--small-photo' : ''}`}
                 style={{ '--tint': item.accentTint } as CSSProperties}
                 onClick={() => setOpened(item)}
               >
                 <div className="moment__frame">
                   {item.image ? (
-                    <img className="moment__img" src={item.image} alt={item.title} loading="lazy" />
+                    <img
+                      className={`moment__img ${item.id === 'live-crowd' ? 'moment__img--small' : ''}`}
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
+                    />
                   ) : (
-                    <div className="moment__film-overlay" aria-hidden="true">
-                      <div className="moment__film-top">
-                        <span>FRAME {item.frameNo}</span>
-                        <span>{item.date}</span>
-                      </div>
-                      <span className="moment__horizon" />
-                      <span className="moment__film-exif">{item.exif}</span>
-                    </div>
+                    <div className="moment__abstract" aria-hidden="true" />
                   )}
+
+                  <div className="moment__film-overlay" aria-hidden="true">
+                    <div className="moment__film-top">
+                      <span>FRAME {item.frameNo}</span>
+                      <span>{item.date}</span>
+                    </div>
+                    <span className="moment__horizon" />
+                    <span className="moment__film-exif">{item.exif}</span>
+                  </div>
                 </div>
 
                 <div className="moment__body">
@@ -116,9 +133,9 @@ function LifeView() {
           <div>
             <dl className="about__facts" style={{ marginTop: 0 }}>
               {LIFE_RHYTHM.map((group) => (
-                <div key={group.label}>
+                <div key={group.label} style={{ '--hue': `var(${group.hueVar})` } as CSSProperties}>
                   <dt>{group.label}</dt>
-                  <dd className="about__tags" style={{ '--hue': `var(${group.hueVar})` } as CSSProperties}>
+                  <dd className="about__tags">
                     {group.tags.map((tag) => (
                       <span className="about__tag" key={tag}>
                         {tag}
@@ -145,19 +162,25 @@ function LifeView() {
             style={{ '--tint': opened.accentTint } as CSSProperties}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="moment__frame">
+            <div className="moment-modal__media">
               {opened.image ? (
-                <img className="moment__img" src={opened.image} alt={opened.title} />
+                <img
+                  className={`moment-modal__img ${opened.id === 'live-crowd' ? 'moment-modal__img--small' : ''}`}
+                  src={opened.image}
+                  alt={opened.title}
+                />
               ) : (
-                <div className="moment__film-overlay" aria-hidden="true">
-                  <div className="moment__film-top">
-                    <span>FRAME {opened.frameNo}</span>
-                    <span>{opened.date}</span>
-                  </div>
-                  <span className="moment__horizon" />
-                  <span className="moment__film-exif">{opened.exif}</span>
-                </div>
+                <div className="moment__abstract moment__abstract--modal" aria-hidden="true" />
               )}
+
+              <div className="moment__film-overlay" aria-hidden="true">
+                <div className="moment__film-top">
+                  <span>FRAME {opened.frameNo}</span>
+                  <span>{opened.date}</span>
+                </div>
+                <span className="moment__horizon" />
+                <span className="moment__film-exif">{opened.exif}</span>
+              </div>
             </div>
 
             <div className="moment-modal__body">

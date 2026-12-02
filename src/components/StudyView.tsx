@@ -30,6 +30,7 @@ function StudyView() {
         primaryHref="#tracks"
         secondaryLabel={STUDY_HERO.secondaryLabel}
         secondaryHref="#notes"
+        visual="blueprint"
       />
 
       <section className="chapter" id="tracks">

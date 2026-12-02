@@ -33,6 +33,7 @@ function ThoughtsView() {
         primaryHref="#essays"
         secondaryLabel={THOUGHTS_HERO.secondaryLabel}
         secondaryHref="#fragments"
+        visual="doves"
       />
 
       <section className="chapter" id="essays">

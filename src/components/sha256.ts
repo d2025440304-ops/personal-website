@@ -32,18 +32,24 @@ const encoder = new TextEncoder()
 // 消息调度表在多次调用间复用，挖矿时不必每次都分配
 const W = new Uint32Array(64)
 
+// 字节值 → 两位十六进制串的查找表，toHex 每字节一次查表，不再 toString(16)
+const HEX_LUT: string[] = new Array(256)
+for (let i = 0; i < 256; i++) HEX_LUT[i] = i.toString(16).padStart(2, '0')
+
 /** 压缩 buf[off..off+64) 这一个 64 字节块，原地更新 8 字状态 h */
 function compress(h: Uint32Array, buf: Uint8Array, off: number) {
+  const k = K
+  const w = W
   for (let i = 0; i < 16; i++) {
     const j = off + (i << 2)
-    W[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0
+    w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0
   }
   for (let i = 16; i < 64; i++) {
-    const w15 = W[i - 15]
-    const w2 = W[i - 2]
+    const w15 = w[i - 15]
+    const w2 = w[i - 2]
     const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3)
     const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10)
-    W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0
+    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0
   }
 
   let a = h[0]
@@ -58,7 +64,7 @@ function compress(h: Uint32Array, buf: Uint8Array, off: number) {
   for (let i = 0; i < 64; i++) {
     const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
     const ch = (e & f) ^ (~e & g)
-    const t1 = (hh + S1 + ch + K[i] + W[i]) >>> 0
+    const t1 = (hh + S1 + ch + k[i] + w[i]) >>> 0
     const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
     const maj = (a & b) ^ (a & c) ^ (b & c)
     const t2 = (S0 + maj) >>> 0
@@ -132,39 +138,79 @@ export function createPrefixHasher(prefix: string): PrefixHasher {
   tail.set(bytes.subarray(consumed), 0)
   const defaultOut = new Uint32Array(8)
 
+  // 增量更新状态：nonce 每次 +1 时只做 O(1) 摊还的十进制进位，
+  // 并只清理上次写脏、这次需要归零的字节，而不是每次 fill 整个尾部。
+  let lastNonce = -2 // 初始值保证第一次调用一定走完整重写路径
+  let prevDLen = -1 // 上次的十进制位数（决定 bitLen 字节是否要重写）
+  let prevPos = 128 // 上次"数字 + 0x80"写到的位置（闭区间外）
+  let prevNeedEnd = 0 // 上次保证为零的区间右端（即上次 totalTail - 8）
+  let prevTotalTail = 0
+
   return {
     hash(nonce: number, out = defaultOut): Uint32Array {
-      let n = nonce
-      let dLen = 0
-      if (n === 0) {
-        DIGITS[0] = 48
-        dLen = 1
-      } else {
-        while (n > 0) {
-          const q = Math.floor(n / 10)
-          DIGITS[dLen++] = 48 + (n - q * 10)
-          n = q
+      let dLen: number
+      if (nonce === lastNonce + 1) {
+        // 顺序 nonce：直接在 tail 里做十进制加一（摊还 O(1)）
+        dLen = prevDLen
+        let i = remLen + dLen - 1
+        while (tail[i] === 57) {
+          tail[i] = 48 // '9' → '0'，进位继续向高位走
+          i--
         }
+        if (i < remLen) {
+          // 全 9（如 999→1000）：旧各位已被洗成 '0'，新最高位补 '0' 后再把最低旧位写 '1'
+          tail[remLen + dLen] = 48
+          tail[remLen] = 49
+          dLen++
+        } else {
+          tail[i]++
+        }
+      } else {
+        // 非顺序 nonce：完整重写十进制数字，保证 hash 纯函数、结果精确
+        let n = nonce
+        dLen = 0
+        if (n === 0) {
+          DIGITS[0] = 48
+          dLen = 1
+        } else {
+          while (n > 0) {
+            const q = Math.floor(n / 10)
+            DIGITS[dLen++] = 48 + (n - q * 10)
+            n = q
+          }
+        }
+        for (let i = dLen - 1; i >= 0; i--) tail[remLen + (dLen - 1 - i)] = DIGITS[i]
       }
 
-      let pos = remLen
-      for (let i = dLen - 1; i >= 0; i--) tail[pos++] = DIGITS[i]
-      tail[pos++] = 0x80
+      const pos = remLen + dLen + 1
+      tail[pos - 1] = 0x80
 
       const totalTail = pos <= 56 ? 64 : 128
-      tail.fill(0, pos, totalTail - 8)
+      const needEnd = totalTail - 8
+      // 只清理脏字节：上次写到 prevPos、上次清零到 prevNeedEnd
+      if (pos < prevPos) tail.fill(0, pos, prevPos < needEnd ? prevPos : needEnd)
+      if (needEnd > prevNeedEnd) tail.fill(0, pos > prevNeedEnd ? pos : prevNeedEnd, needEnd)
 
-      const bitLen = (consumed + remLen + dLen) * 8
-      const hi = Math.floor(bitLen / 0x100000000)
-      const lo = bitLen >>> 0
-      tail[totalTail - 8] = hi >>> 24
-      tail[totalTail - 7] = hi >>> 16
-      tail[totalTail - 6] = hi >>> 8
-      tail[totalTail - 5] = hi
-      tail[totalTail - 4] = lo >>> 24
-      tail[totalTail - 3] = lo >>> 16
-      tail[totalTail - 2] = lo >>> 8
-      tail[totalTail - 1] = lo
+      // bitLen 只随 dLen 变化；totalTail 变化时长度字节位置也会移动，必须重写
+      if (dLen !== prevDLen || totalTail !== prevTotalTail) {
+        const bitLen = (consumed + remLen + dLen) * 8
+        const hi = Math.floor(bitLen / 0x100000000)
+        const lo = bitLen >>> 0
+        tail[totalTail - 8] = hi >>> 24
+        tail[totalTail - 7] = hi >>> 16
+        tail[totalTail - 6] = hi >>> 8
+        tail[totalTail - 5] = hi
+        tail[totalTail - 4] = lo >>> 24
+        tail[totalTail - 3] = lo >>> 16
+        tail[totalTail - 2] = lo >>> 8
+        tail[totalTail - 1] = lo
+      }
+
+      lastNonce = nonce
+      prevDLen = dLen
+      prevPos = pos
+      prevNeedEnd = needEnd
+      prevTotalTail = totalTail
 
       out[0] = mid[0]
       out[1] = mid[1]
@@ -182,9 +228,12 @@ export function createPrefixHasher(prefix: string): PrefixHasher {
   }
 }
 
-/** 把 8 个 32 位字转成 64 位十六进制字符串 */
+/** 把 8 个 32 位字转成 64 位十六进制字符串（每字节查 HEX_LUT，4 次查表代替一次 toString） */
 export function toHex(words: Uint32Array): string {
   let out = ''
-  for (let i = 0; i < 8; i++) out += words[i].toString(16).padStart(8, '0')
+  for (let i = 0; i < 8; i++) {
+    const w = words[i]
+    out += HEX_LUT[w >>> 24] + HEX_LUT[(w >>> 16) & 0xff] + HEX_LUT[(w >>> 8) & 0xff] + HEX_LUT[w & 0xff]
+  }
   return out
 }

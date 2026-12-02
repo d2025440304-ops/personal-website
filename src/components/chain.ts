@@ -58,9 +58,17 @@ export function minerHeader(b: BlockInput, prev: string, miner: string): string 
   return `${header(b, prev)}${miner}\n`
 }
 
-/** 哈希的前 bits 位是否全为 0（bits ≤ 32，只需看第一个字） */
+/** 哈希的前 bits 位是否全为 0；bits ≤ 32 只看第一个字，超过 32 位要跨字检查（移位不能对 32 取模回绕） */
 export function meetsTarget(words: Uint32Array, bits: number): boolean {
-  return bits <= 0 || words[0] >>> (32 - bits) === 0
+  if (bits <= 0) return true
+  if (bits < 32) return words[0] >>> (32 - bits) === 0
+  if (words[0] !== 0) return false
+  let rem = bits - 32
+  for (let i = 1; rem > 0; i++, rem -= 32) {
+    const w = words[i]
+    if (rem >= 32 ? w !== 0 : w >>> (32 - rem) !== 0) return false
+  }
+  return true
 }
 
 /** 用写死的 nonce 依次算出前四块的哈希，顺手串起 prev 链 */
@@ -114,7 +122,7 @@ export function raceSync(heads: string[], bits: number): RaceResult {
   const hashers = heads.map(createPrefixHasher)
   const nonces = heads.map(() => 0)
   const words = heads.map(() => new Uint32Array(8))
-  for (let i = 0; i < heads.length; i++) hashers[i].hash(0, words[i])
+  // 不预先哈希 nonce 0：循环里每个矿工第一次轮到时自然会算自己的 nonce 0，避免重复哈希
   for (let k = Math.floor(Math.random() * heads.length); ; k = (k + 1) % heads.length) {
     hashers[k].hash(nonces[k], words[k])
     if (meetsTarget(words[k], bits)) return { winner: k, nonces, hashes: words.map(toHex) }

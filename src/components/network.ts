@@ -127,6 +127,11 @@ const dist2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 
 /** 线段 p1p2 与 p3p4 是否真正相交（只碰到端点不算） */
 function crosses(p1: Point, p2: Point, p3: Point, p4: Point): boolean {
+  // AABB 快速排除：包围盒都不相交的两条线段不可能相交，省掉四次叉积
+  if (Math.max(p1.x, p2.x) < Math.min(p3.x, p4.x)) return false
+  if (Math.max(p3.x, p4.x) < Math.min(p1.x, p2.x)) return false
+  if (Math.max(p1.y, p2.y) < Math.min(p3.y, p4.y)) return false
+  if (Math.max(p3.y, p4.y) < Math.min(p1.y, p2.y)) return false
   const side = (a: Point, b: Point, c: Point) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
   return side(p1, p2, p3) * side(p1, p2, p4) < 0 && side(p3, p4, p1) * side(p3, p4, p2) < 0
 }
@@ -140,6 +145,9 @@ function placeCards(rand: () => number, profile: LayoutProfile): { blocks: Point
   const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < gap.w && Math.abs(a.y - b.y) < gap.h
   const inBounds = (p: Point) => Math.abs(p.x) <= bound.w && Math.abs(p.y) <= bound.h
   const anywhere = () => ({ x: (rand() * 2 - 1) * bound.w, y: (rand() * 2 - 1) * bound.h })
+  // 距离区间比较直接用平方值，省掉每次候选都 Math.sqrt
+  const minerMin2 = minerMin * minerMin
+  const minerMax2 = minerMax * minerMax
 
   const blocks: Point[] = [anywhere()]
   for (let i = 1; i < 4; i++) {
@@ -149,9 +157,23 @@ function placeCards(rand: () => number, profile: LayoutProfile): { blocks: Point
       const angle = rand() * Math.PI * 2
       const d = stepMin + rand() * stepSpan
       const p = { x: prev.x + Math.cos(angle) * d, y: prev.y + Math.sin(angle) * d }
-      if (!inBounds(p) || blocks.some((b) => overlaps(b, p))) continue
+      if (!inBounds(p)) continue
+      let clash = false
+      for (let j = 0; j < blocks.length; j++) {
+        if (overlaps(blocks[j], p)) {
+          clash = true
+          break
+        }
+      }
+      if (clash) continue
       // 新的一段不能和更早的段相交（紧挨着的上一段共享端点，不用查）
-      if (blocks.slice(0, -2).some((b, j) => crosses(b, blocks[j + 1], prev, p))) continue
+      for (let j = 0; j < blocks.length - 2; j++) {
+        if (crosses(blocks[j], blocks[j + 1], prev, p)) {
+          clash = true
+          break
+        }
+      }
+      if (clash) continue
       blocks.push(p)
       placed = true
     }
@@ -163,10 +185,31 @@ function placeCards(rand: () => number, profile: LayoutProfile): { blocks: Point
   const miners: Point[] = []
   for (let t = 0; t < 700 && miners.length < MINER_COUNT; t++) {
     const p = anywhere()
-    if ([...blocks, ...miners].some((b) => overlaps(b, p))) continue
-    const d = Math.sqrt(dist2(p, tail))
-    if (d < minerMin || d > minerMax) continue
-    if (blocks.slice(0, -2).some((b, j) => crosses(b, blocks[j + 1], tail, p))) continue
+    let clash = false
+    for (let j = 0; j < blocks.length; j++) {
+      if (overlaps(blocks[j], p)) {
+        clash = true
+        break
+      }
+    }
+    if (!clash) {
+      for (let j = 0; j < miners.length; j++) {
+        if (overlaps(miners[j], p)) {
+          clash = true
+          break
+        }
+      }
+    }
+    if (clash) continue
+    const d2 = dist2(p, tail)
+    if (d2 < minerMin2 || d2 > minerMax2) continue
+    for (let j = 0; j < blocks.length - 2; j++) {
+      if (crosses(blocks[j], blocks[j + 1], tail, p)) {
+        clash = true
+        break
+      }
+    }
+    if (clash) continue
     miners.push(p)
   }
   return miners.length === MINER_COUNT ? { blocks, miners } : null
@@ -217,12 +260,42 @@ export function buildWorld(
   const spread = { w: half.w + 140, h: half.h + 110 }
   const cardsNow: Point[] = [...blocks, ...miners]
   const peers: Peer[] = []
+  // 均匀空间哈希网格（格子 90px）：距离小于 90 的点必落在相邻 3x3 格内，
+  // 用它替代每次候选都 O(N) 扫描全部已撒节点
+  const CELL = 90
+  const CELL_KEY_SCALE = 8192
+  const CELL_KEY_OFFSET = 2048
+  const grid = new Map<number, number[]>()
+  const cellKey = (cx: number, cy: number) => (cx + CELL_KEY_OFFSET) * CELL_KEY_SCALE + (cy + CELL_KEY_OFFSET)
+  const MIN_PEER_D2 = 90 * 90
   let guard = 0
   while (peers.length < profile.peerCount && guard++ < profile.peerCount * 40) {
     const x = (rand() * 2 - 1) * spread.w
     const y = (rand() * 2 - 1) * spread.h
-    const nearCard = cardsNow.some((b) => Math.abs(b.x - x) < CARD_HALF.w + 40 && Math.abs(b.y - y) < CARD_HALF.h + 30)
-    const nearPeer = peers.some((p) => dist2(p, { x, y }) < 90 * 90)
+    let nearCard = false
+    for (let j = 0; j < cardsNow.length; j++) {
+      const b = cardsNow[j]
+      if (Math.abs(b.x - x) < CARD_HALF.w + 40 && Math.abs(b.y - y) < CARD_HALF.h + 30) {
+        nearCard = true
+        break
+      }
+    }
+    let nearPeer = false
+    const cx = Math.floor(x / CELL)
+    const cy = Math.floor(y / CELL)
+    for (let gx = cx - 1; gx <= cx + 1 && !nearPeer; gx++) {
+      for (let gy = cy - 1; gy <= cy + 1 && !nearPeer; gy++) {
+        const cell = grid.get(cellKey(gx, gy))
+        if (!cell) continue
+        for (let j = 0; j < cell.length; j++) {
+          const q = peers[cell[j]]
+          if ((q.x - x) ** 2 + (q.y - y) ** 2 < MIN_PEER_D2) {
+            nearPeer = true
+            break
+          }
+        }
+      }
+    }
     if (nearCard || nearPeer) continue
 
     // 大多数节点从"自己所在的方向"飞入，少数从随机方向斜插进来，形成交错
@@ -236,23 +309,55 @@ export function buildWorld(
       dx: Math.cos(angle) * far,
       dy: Math.sin(angle) * far,
     })
+    const k = cellKey(cx, cy)
+    const cell = grid.get(k)
+    if (cell) cell.push(peers.length - 1)
+    else grid.set(k, [peers.length - 1])
   }
 
   // 连线：每个节点连最近的两个节点，每个历史区块连最近的三个节点，每个矿工连最近的两个节点
   const edges: Edge[] = []
-  const seen = new Set<string>()
+  // 去重用节点下标的整数键（小端 × 总节点数 + 大端）代替坐标字符串拼接
+  const nodeIndex = new Map<Point, number>()
+  let nodeCount = 0
+  for (const p of peers) nodeIndex.set(p, nodeCount++)
+  for (const b of blocks) nodeIndex.set(b, nodeCount++)
+  for (const m of miners) nodeIndex.set(m, nodeCount++)
+  const seen = new Set<number>()
   const addEdge = (a: Point, b: Point, delay: number, miner: number | null = null) => {
-    const key = [a.x, a.y, b.x, b.y].join(',')
-    const rev = [b.x, b.y, a.x, a.y].join(',')
-    if (seen.has(key) || seen.has(rev)) return
+    const ia = nodeIndex.get(a)!
+    const ib = nodeIndex.get(b)!
+    const key = (ia < ib ? ia : ib) * nodeCount + (ia < ib ? ib : ia)
+    if (seen.has(key)) return
     seen.add(key)
     edges.push({ a, b, delay, gossip: rand() < 0.3, miner })
   }
-  const nearestPeers = (p: Point, n: number) =>
-    peers
-      .filter((q) => q !== p)
-      .sort((m, k) => dist2(p, m) - dist2(p, k))
-      .slice(0, n)
+  // O(k·N) 的 top-k 选择（k ≤ 3，复用 scratch 数组，不做 filter+sort 的中间分配）；
+  // 距离相等时后到的排后面，与稳定 sort 的平局顺序一致
+  const bestD = new Float64Array(4)
+  const bestP: Peer[] = new Array(4)
+  const nearestPeers = (p: Point, n: number): Peer[] => {
+    let count = 0
+    for (let i = 0; i < peers.length; i++) {
+      const q = peers[i]
+      if (q === p) continue
+      const d = dist2(p, q)
+      if (count === n) {
+        if (d >= bestD[n - 1]) continue
+      } else {
+        count++
+      }
+      let pos = count - 1
+      while (pos > 0 && bestD[pos - 1] > d) {
+        bestD[pos] = bestD[pos - 1]
+        bestP[pos] = bestP[pos - 1]
+        pos--
+      }
+      bestD[pos] = d
+      bestP[pos] = q
+    }
+    return bestP.slice(0, count)
+  }
 
   for (const p of peers) {
     for (const q of nearestPeers(p, 2)) addEdge(p, q, Math.max(p.delay, q.delay) + 0.55)

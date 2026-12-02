@@ -36,6 +36,17 @@ const REPORT_MS = 45
 // 每次时间片工作时长，定期让出事件循环以便及时响应 terminate
 const SLICE_MS = 12
 
+/** 可复用的 xorshift32 伪随机源（热循环里替代 Math.random） */
+function makeRng(seed: number): () => number {
+  let s = seed | 0 || 0x9e3779b9
+  return () => {
+    s ^= s << 13
+    s ^= s >>> 17
+    s ^= s << 5
+    return (s >>> 0) / 4294967296
+  }
+}
+
 let runToken = 0
 
 scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
@@ -62,10 +73,23 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
   // 初始化每个矿工的初始哈希用于首次展示
   for (let k = 0; k < n; k++) hashers[k].hash(0, words[k])
 
-  let turn = Math.floor(Math.random() * n)
+  const rand = makeRng((Math.random() * 2 ** 32) >>> 0)
+  let turn = Math.floor(rand() * n)
   let lastRetarget = 0
   let lastReport = 0
   const start = performance.now()
+
+  // 下一拍：优先走 MessageChannel 零延迟让出（postMessage 是宏任务但不受 4ms 钳制），
+  // 否则回退 setTimeout。每局一条独立通道：旧局在途消息只会叫醒旧 step，
+  // 被 runToken 打断后不会再调度，也不会并入新局的循环
+  let schedule: () => void
+  if (typeof MessageChannel !== 'undefined') {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => step()
+    schedule = () => channel.port2.postMessage(0)
+  } else {
+    schedule = () => setTimeout(step, 0)
+  }
 
   const step = () => {
     if (token !== runToken) return
@@ -74,7 +98,7 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
 
     outer: do {
       const k = turn % n
-      const burst = 16 + Math.floor(Math.random() * 48)
+      const burst = 16 + Math.floor(rand() * 48)
       const hasher = hashers[k]
       const out = words[k]
       for (let b = 0; b < burst; b++) {
@@ -122,7 +146,7 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
       })
     }
 
-    setTimeout(step, 0)
+    schedule()
   }
 
   step()

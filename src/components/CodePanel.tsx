@@ -60,6 +60,9 @@ function highlight(line: string): ReactNode[] {
   return out
 }
 
+// 25 行源码的着色结果只与源码有关，模块加载时算一次，避免每次渲染重复跑正则 matchAll
+const HIGHLIGHTED_LINES = LINES.map(highlight)
+
 type TraceStep = {
   arr: number[]
   lt: number
@@ -67,10 +70,26 @@ type TraceStep = {
   gt: number
   /** 当前步骤对应的源码行号（264–288） */
   lines: number[]
+  /** 与 lines 等价的集合，激活行检查从 O(k) 降到 O(1) */
+  lineSet: ReadonlySet<number>
   /** 这一步刚发生交换的两个下标 */
   swapped: [number, number] | null
   note: string
   done: boolean
+}
+
+/** 造一个 TraceStep：lines 与 lineSet 一次建好 */
+function stepOf(
+  arr: number[],
+  lt: number,
+  i: number,
+  gt: number,
+  lines: number[],
+  swapped: [number, number] | null,
+  note: string,
+  done: boolean,
+): TraceStep {
+  return { arr, lt, i, gt, lines, lineSet: new Set(lines), swapped, note, done }
 }
 
 const DEFAULT_ARRAY = [4, 6, 2, 4, 7, 4, 1, 4, 3]
@@ -100,16 +119,7 @@ function buildSteps(initial: number[]): TraceStep[] {
   let i = 0
   let gt = a.length - 1
   const out: TraceStep[] = [
-    {
-      arr: [...a],
-      lt,
-      i,
-      gt,
-      lines: [],
-      swapped: null,
-      note: `key = ${key}，点「运行」或「单步」看三路划分`,
-      done: false,
-    },
+    stepOf([...a], lt, i, gt, [], null, `key = ${key}，点「运行」或「单步」看三路划分`, false),
   ]
 
   while (i <= gt) {
@@ -119,55 +129,54 @@ function buildSteps(initial: number[]): TraceStep[] {
       ;[a[i], a[lt]] = [a[lt], a[i]]
       lt++
       i++
-      out.push({
-        arr: [...a],
-        lt,
-        i,
-        gt,
-        lines: [266, 269, 270, 271],
-        swapped: pair[0] === pair[1] ? null : pair,
-        note: `${val} < ${key}，换到左侧区间，lt 与 i 同步右移`,
-        done: false,
-      })
+      out.push(
+        stepOf(
+          [...a],
+          lt,
+          i,
+          gt,
+          [266, 269, 270, 271],
+          pair[0] === pair[1] ? null : pair,
+          `${val} < ${key}，换到左侧区间，lt 与 i 同步右移`,
+          false,
+        ),
+      )
     } else if (val > key) {
       const pair: [number, number] = [i, gt]
       ;[a[i], a[gt]] = [a[gt], a[i]]
       gt--
-      out.push({
-        arr: [...a],
-        lt,
-        i,
-        gt,
-        lines: [273, 277, 278],
-        swapped: pair[0] === pair[1] ? null : pair,
-        note: `${val} > ${key}，换到右侧区间，gt 左移、i 留原位复查`,
-        done: false,
-      })
+      out.push(
+        stepOf(
+          [...a],
+          lt,
+          i,
+          gt,
+          [273, 277, 278],
+          pair[0] === pair[1] ? null : pair,
+          `${val} > ${key}，换到右侧区间，gt 左移、i 留原位复查`,
+          false,
+        ),
+      )
     } else {
       i++
-      out.push({
-        arr: [...a],
-        lt,
-        i,
-        gt,
-        lines: [280, 282],
-        swapped: null,
-        note: `${val} == ${key}，留在中间区间，i 右移`,
-        done: false,
-      })
+      out.push(
+        stepOf([...a], lt, i, gt, [280, 282], null, `${val} == ${key}，留在中间区间，i 右移`, false),
+      )
     }
   }
 
-  out.push({
-    arr: [...a],
-    lt,
-    i,
-    gt,
-    lines: [287, 288],
-    swapped: null,
-    note: `划分完成：中间 ${gt - lt + 1} 个等于 ${key} 的元素不再递归`,
-    done: true,
-  })
+  out.push(
+    stepOf(
+      [...a],
+      lt,
+      i,
+      gt,
+      [287, 288],
+      null,
+      `划分完成：中间 ${gt - lt + 1} 个等于 ${key} 的元素不再递归`,
+      true,
+    ),
+  )
   return out
 }
 
@@ -283,9 +292,9 @@ function CodePanel() {
 
       <pre className="code__body">
         <code>
-          {LINES.map((line, idx) => {
+          {HIGHLIGHTED_LINES.map((segments, idx) => {
             const lineNo = FIRST_LINE + idx
-            const active = current.lines.includes(lineNo)
+            const active = current.lineSet.has(lineNo)
             return (
               <span
                 className={`code__line ${active ? 'code__line--active' : ''}`}
@@ -295,7 +304,7 @@ function CodePanel() {
                 <span className="code__no" aria-hidden="true">
                   {lineNo}
                 </span>
-                {highlight(line)}
+                {segments}
                 {'\n'}
               </span>
             )

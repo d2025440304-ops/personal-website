@@ -438,8 +438,13 @@
   color: var(--text);
 }
 
+/* 焦点指示放在外框上（ WCAG 2.4.7 ）：输入框本体免 outline，容器亮边补位 */
 .qt__textarea:focus {
   outline: none;
+}
+
+.qt__box:focus-within {
+  border-color: rgb(var(--hue-qt) / 55%);
 }
 
 .qt__output {

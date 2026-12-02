@@ -131,8 +131,10 @@ function StageVisual({
   })
   const flat = demoActive || !project.shot
 
-  if (demoActive && !mountedDemo) {
-    setMountedDemo(true)
+  // 首次切到试玩时在事件里挂载 demo；切回只隐藏不卸载
+  const handleToggleDemo = () => {
+    if (!demoActive) setMountedDemo(true)
+    onToggleDemo()
   }
 
   useEffect(() => {
@@ -258,7 +260,7 @@ function StageVisual({
             type="button"
             className={`stage__toggle ${demoActive ? 'stage__toggle--active' : ''}`}
             aria-pressed={demoActive}
-            onClick={onToggleDemo}
+            onClick={handleToggleDemo}
           >
             {demoActive ? '返回截图' : project.demoLabel}
           </button>

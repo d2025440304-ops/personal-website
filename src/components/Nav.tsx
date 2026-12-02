@@ -57,13 +57,21 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   return (
     <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
       <div className="container nav__inner">
-        <a className="nav__logo" href="#top">
+        <a
+          className="nav__logo"
+          href="#top"
+          onClick={(e) => {
+            // #top 锚点只随 tech 频道的 Hero 渲染，这里统一改为脚本回顶，四个频道都有效
+            e.preventDefault()
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        >
           <img className="nav__avatar" src={avatarImg} alt="" width="26" height="26" />
           <span>Dai</span>
         </a>
 
         {onChannelChange && (
-          <div className="nav__channels" role="tablist" aria-label="切换频道">
+          <div className="nav__channels" role="group" aria-label="切换频道">
             {CHANNEL_ORDER.map((id) => {
               const meta = CHANNELS[id]
               const isCurrent = id === channel
@@ -71,8 +79,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                 <button
                   key={id}
                   type="button"
-                  role="tab"
-                  aria-selected={isCurrent}
+                  aria-pressed={isCurrent}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
                   style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
                   onClick={() => onChannelChange(id)}

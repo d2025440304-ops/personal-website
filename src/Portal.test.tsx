@@ -10,7 +10,7 @@ import Portal from './components/Portal'
 
 afterEach(cleanup)
 
-const setup = (initialChannel = 'tech' as const) => {
+const setup = (initialChannel: 'tech' | 'study' = 'tech') => {
   const onSelect = vi.fn()
   const onSkip = vi.fn()
   render(<Portal initialChannel={initialChannel} onSelect={onSelect} onSkip={onSkip} />)
@@ -18,12 +18,16 @@ const setup = (initialChannel = 'tech' as const) => {
 }
 
 const cardTitles = () =>
-  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__label')?.textContent)
+  screen
+    .getAllByRole('listitem')
+    .map((c) => c.querySelector('.portal__label')?.textContent)
 
-/** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
-const cards = () => screen.getAllByRole('listitem')
-const card = (label: '生活' | '学习' | '技术' | '感悟') =>
-  cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
+/** 每行是 ul > li > button；交互目标是行内按钮 */
+const card = (label: '生活' | '学习' | '技术' | '感悟') => {
+  const idx = (['生活', '学习', '技术', '感悟'] as const).indexOf(label)
+  const li = screen.getAllByRole('listitem')[idx]
+  return li.querySelector('button') as HTMLElement
+}
 
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
@@ -95,5 +99,33 @@ describe('Portal：数字键快捷选择', () => {
     fireEvent.keyDown(window, { key: 'a' })
     fireEvent.keyDown(window, { key: 'Enter' })
     expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('长按重复与输入法组合态的数字不触发', () => {
+    const { onSelect } = setup()
+    fireEvent.keyDown(window, { key: '1', repeat: true })
+    fireEvent.keyDown(window, { key: '2', isComposing: true })
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+describe('Portal：焦点进出', () => {
+  it('打开时焦点交给当前频道的行按钮', () => {
+    setup('study')
+    const studyRow = card('学习')
+    expect(document.activeElement).toBe(studyRow)
+  })
+
+  it('关闭后焦点归还给唤出索引层的元素', () => {
+    // 先渲染唤出者并聚焦，再挂载索引层——对应真实交互顺序
+    const opener = render(<button type="button">唤出索引</button>).getByText(
+      '唤出索引',
+    )
+    opener.focus()
+    const portal = render(
+      <Portal initialChannel="tech" onSelect={vi.fn()} onSkip={vi.fn()} onClose={vi.fn()} />,
+    )
+    portal.unmount()
+    expect(document.activeElement).toBe(opener)
   })
 })

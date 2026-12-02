@@ -7,9 +7,9 @@
 
 .gate {
   --gate-ink: var(--text);
-  --gate-soft: rgb(233 236 241 / 56%);
-  --gate-faint: rgb(233 236 241 / 11%);
-  --glow: 169 189 255;
+  --gate-soft: rgb(240 239 234 / 56%);
+  --gate-faint: rgb(240 239 234 / 11%);
+  --glow: 125 168 201;
   --seam: 50vh;
 
   position: fixed;
@@ -129,7 +129,7 @@
   padding: 18px 20px 16px;
   transform: translate(-50%, -50%);
   border: 1px solid var(--gate-faint);
-  border-radius: 14px;
+  border-radius: 2px;
   background: linear-gradient(180deg, rgb(22 28 39 / 96%), rgb(14 18 26 / 96%));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 6%),
@@ -151,7 +151,7 @@
 }
 
 .gate--ready .block:hover {
-  border-color: rgb(233 236 241 / 28%);
+  border-color: rgb(240 239 234 / 28%);
 }
 
 /* 正在查看的那一块 */
@@ -375,7 +375,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgb(233 236 241 / 45%);
+  color: rgb(240 239 234 / 45%);
 }
 
 /* ---------- 翻看与进入 ---------- */
@@ -400,7 +400,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--gate-faint);
-  border-radius: 999px;
+  border-radius: 2px;
   background: transparent;
   font-family: var(--font-mono);
   font-size: 0.85rem;
@@ -414,7 +414,7 @@
 
 .gate__chip:hover {
   color: var(--gate-ink);
-  border-color: rgb(233 236 241 / 30%);
+  border-color: rgb(240 239 234 / 30%);
 }
 
 .gate__chip[aria-current='true'] {
@@ -451,7 +451,7 @@
 
 .gate__enter:hover {
   background: #fff;
-  box-shadow: 0 8px 32px -8px rgb(var(--glow) / 60%);
+  
 }
 
 /* 块状光标：打字时常亮 */

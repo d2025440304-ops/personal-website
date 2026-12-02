@@ -10,8 +10,8 @@
  */
 
 export const LIFE_HERO = {
-  lines: ['写代码之外，', '把光线、街角和日常，', '洗成几格暗室底片。'],
-  lede: '这里不谈性能和架构，只留住走路时抬起头看到的瞬间、常听的唱片和桌边器物。',
+  lines: ['写代码之外，', '把光线、街角和日常，', '洗成几格底片。'],
+  lede: '这里不谈性能和架构，只留住走路时抬头看见的瞬间、常听的唱片和桌边的东西。',
   primaryLabel: '看切片',
   secondaryLabel: '日常坐标',
 }
@@ -42,7 +42,7 @@ export const LIFE_MOMENTS: LifeMoment[] = [
     location: '晚高峰天桥',
     category: '光影',
     title: '五点半的逆光与车流尾灯',
-    excerpt: '下课穿过天桥时太阳刚压到楼宇边缘，玻璃幕墙把整条街道染成暖琥珀色，脚步不自觉慢了半拍。',
+    excerpt: '下课过天桥，太阳刚好压到楼顶，整条街的玻璃都被染成琥珀色。我站着看了一会儿，脚步慢了半拍。',
     exif: '35mm · f/2.0 · 1/250s',
     accentTint: '232 168 96',
   },
@@ -53,7 +53,7 @@ export const LIFE_MOMENTS: LifeMoment[] = [
     location: '街角便利店',
     category: '城市',
     title: '零点后的冷白灯箱',
-    excerpt: '写完一个模块下楼买热美式，整条街只剩便利店玻璃窗亮着，把湿漉漉的柏油路切出一条亮边。',
+    excerpt: '写完一个模块下楼买热美式，街上只剩便利店的玻璃还亮着，在湿柏油路上切出一道亮边。',
     exif: '50mm · f/1.8 · 1/60s',
     accentTint: '124 186 218',
   },
@@ -97,7 +97,7 @@ export const LIFE_MOMENTS: LifeMoment[] = [
     location: '桌角托盘',
     category: '日常',
     title: '待冲洗的几卷负片与旧耳机',
-    excerpt: '把零碎的周末装进塑料暗盒里，等攒够三四卷再一起送去冲洗，留一点延迟满足的期待。',
+    excerpt: '周末的零碎事先装进暗盒，攒够三四卷再一起送去冲洗——故意留一点盼头。',
     exif: '35mm · f/2.8 · 1/100s',
     accentTint: '164 178 214',
   },

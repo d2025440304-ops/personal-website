@@ -1,69 +1,37 @@
 import type { CSSProperties } from 'react'
 import './About.css'
 
-/**
- * 关于板块
- * 只讲仓库能证明的事：从 C 手写数据结构，到 Swift 和 TypeScript 做能用的东西。
- * 用轻量里程碑卡片与胶囊标签收束中后段节奏，和前半段的项目展台保持一致。
- */
-
 const milestones = [
-  {
-    index: '01',
-    label: '起步',
-    hue: 'var(--hue-ds)',
-    text: '我从 C 起步，把课本上的数据结构一个个亲手实现、配测试跑通——这是后面所有项目的地基。',
-  },
-  {
-    index: '02',
-    label: '工具',
-    hue: 'var(--hue-qt)',
-    text: '后来做了两个自己每天在用的东西。一个是 macOS 原生的即时翻译，按热键就出来，不打断手上的事；另一个是给 Claude Code 命令行套的桌面界面，把命令行里的对话挪进一个真正的桌面窗口。',
-  },
-  {
-    index: '03',
-    label: '当下',
-    hue: 'var(--hue-cc)',
-    text: '最近在补计算机基础和 C++ 工程化，也在备考蓝桥杯。这个网站本身也是练手的一部分。',
-  },
+  { index: '01', label: '起步', hue: 'var(--hue-ds)', text: '上手是从 C 开始的。课本上的数据结构我一个个自己实现、配测试跑通——后面所有项目都搭在这上面。' },
+  { index: '02', label: '工具', hue: 'var(--hue-qt)', text: '后来做了两个自己每天都在用的东西：一个 macOS 热键翻译面板，按一下就弹出来，不抢当前窗口的焦点；一个给 Claude Code 命令行套的桌面界面，把对话搬进真正的窗口里。' },
+  { index: '03', label: '当下', hue: 'var(--hue-cc)', text: '最近在补计算机基础和 C++ 工程化，也在备考蓝桥杯。这个网站本身也是一次练手。' },
 ]
 
 const factGroups = [
-  {
-    term: '写过的语言',
-    hue: 'var(--hue-ds)',
-    items: ['C', 'C++', 'Swift', 'TypeScript'],
-  },
-  {
-    term: '常用技术栈',
-    hue: 'var(--hue-cc)',
-    items: ['Git', 'Linux', 'GDB', 'CMake', 'Electron', 'React', 'SQLite'],
-  },
-  {
-    term: '正在学',
-    hue: 'var(--hue-qt)',
-    items: ['数据结构与算法', '操作系统', '计算机网络', 'C++ 工程化'],
-  },
+  { term: '写过的语言', hue: 'var(--hue-ds)', items: ['C', 'C++', 'Swift', 'TypeScript'] },
+  { term: '常用的家什', hue: 'var(--hue-cc)', items: ['Git', 'Linux', 'GDB', 'CMake', 'Electron', 'React', 'SQLite'] },
+  { term: '正在学', hue: 'var(--hue-qt)', items: ['数据结构与算法', '操作系统', '计算机网络', 'C++ 工程化'] },
 ]
 
+/** 关于板块：编辑部档案栏 + 编年细线表 + 事实表 */
 function About() {
   return (
-    <section className="chapter" id="about">
+    <section className="chapter about" id="about">
       <div className="container chapter__grid">
-        <h2 className="chapter__title text-sheen">关于</h2>
+        <div className="about__side">
+          <p className="idx-head"><span className="idx-num">02</span><span className="idx-slash">/</span><span className="idx-en">ABOUT</span></p>
+          <h2 className="chapter__title">关于</h2>
+          <div className="about__portrait">
+            <img src="/covers/portrait.webp" alt="Dai 的头像" width="334" height="328" decoding="async" />
+          </div>
+          <p className="about__identity">DAI · BACKEND · 11 REPOS</p>
+        </div>
 
         <div>
           <ol className="about__story">
             {milestones.map((m) => (
-              <li
-                className="about__step"
-                key={m.index}
-                style={{ '--hue': m.hue } as CSSProperties}
-              >
-                <span className="about__badge">
-                  <span className="about__num">{m.index}</span>
-                  <span>{m.label}</span>
-                </span>
+              <li className="about__step" key={m.index} style={{ '--hue': m.hue } as CSSProperties}>
+                <span className="about__badge"><span className="about__num">{m.index}</span><span>{m.label}</span></span>
                 <p className="about__desc">{m.text}</p>
               </li>
             ))}
@@ -75,11 +43,7 @@ function About() {
                 <dt>{group.term}</dt>
                 <dd>
                   <ul className="about__tags">
-                    {group.items.map((item) => (
-                      <li className="about__tag" key={item}>
-                        {item}
-                      </li>
-                    ))}
+                    {group.items.map((item) => <li className="about__tag" key={item}>{item}</li>)}
                   </ul>
                 </dd>
               </div>

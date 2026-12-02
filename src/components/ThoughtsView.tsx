@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { memo, useState, type CSSProperties } from 'react'
 import {
   THOUGHTS_ESSAYS,
   THOUGHTS_FRAGMENTS,
@@ -25,6 +25,7 @@ function ThoughtsView() {
   return (
     <div style={{ '--space-hue': 'var(--hue-thoughts)' } as CSSProperties}>
       <ChannelHero
+        channel="thoughts"
         lines={THOUGHTS_HERO.lines}
         lede={THOUGHTS_HERO.lede}
         hueVar="--hue-thoughts"
@@ -127,4 +128,4 @@ function ThoughtsView() {
   )
 }
 
-export default ThoughtsView
+export default memo(ThoughtsView)

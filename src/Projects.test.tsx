@@ -23,7 +23,7 @@ describe('Projects：三个展台', () => {
     expect(names[1]).toContain('Claude Code GUI')
     expect(names[2]).toContain('DataStructure')
     expect(names[2]).toContain('Employment')
-    const links = screen.getAllByRole('link', { name: '在 GitHub 查看源码' })
+    const links = screen.getAllByRole('link', { name: '去 GitHub 看源码' })
     expect(links).toHaveLength(3)
     expect(links[0]).toHaveAttribute('href', 'https://github.com/d2025440304-ops/QuickTrans_macOS')
     expect(links[1]).toHaveAttribute('href', 'https://github.com/d2025440304-ops/Claude-code-GUI')

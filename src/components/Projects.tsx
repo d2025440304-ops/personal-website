@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -95,17 +95,6 @@ const projects: Project[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-type TiltState = {
-  rx: number
-  ry: number
-  tx: number
-  ty: number
-  gx: number
-  gy: number
-  active: boolean
-  raf: number
-}
-
 function StageVisual({
   project,
   demoActive,
@@ -118,100 +107,13 @@ function StageVisual({
   onToggleDemo: () => void
 }) {
   const [mountedDemo, setMountedDemo] = useState(false)
-  const tiltRef = useRef<HTMLDivElement>(null)
-  const stateRef = useRef<TiltState>({
-    rx: 0,
-    ry: 0,
-    tx: 0,
-    ty: 0,
-    gx: 50,
-    gy: 35,
-    active: false,
-    raf: 0,
-  })
-  const flat = demoActive || !project.shot
-
-  if (demoActive && !mountedDemo) {
-    setMountedDemo(true)
-  }
-
-  useEffect(() => {
-    const st = stateRef.current
-    return () => cancelAnimationFrame(st.raf)
-  }, [])
-
-  const scheduleTilt = () => {
-    const st = stateRef.current
-    if (st.raf) return
-    const tick = () => {
-      st.raf = 0
-      const el = tiltRef.current
-      if (!el) return
-      st.rx += (st.tx - st.rx) * 0.16
-      st.ry += (st.ty - st.ry) * 0.16
-      el.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`)
-      el.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`)
-      el.style.setProperty('--gx', `${st.gx.toFixed(1)}%`)
-      el.style.setProperty('--gy', `${st.gy.toFixed(1)}%`)
-
-      if (Math.abs(st.tx - st.rx) > 0.03 || Math.abs(st.ty - st.ry) > 0.03) {
-        st.raf = requestAnimationFrame(tick)
-      }
-    }
-    st.raf = requestAnimationFrame(tick)
-  }
-
-  // 代码面板或切换到互动面板时把倾角归零，避免操作时面板晃动
-  useEffect(() => {
-    if (!flat) return
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
-  }, [flat])
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (flat || e.pointerType !== 'mouse') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const el = tiltRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    if (!r.width || !r.height) return
-    const nx = (e.clientX - r.left) / r.width
-    const ny = (e.clientY - r.top) / r.height
-    const st = stateRef.current
-    st.tx = (0.5 - ny) * 8.5
-    st.ty = (nx - 0.5) * 10
-    st.gx = nx * 100
-    st.gy = ny * 100
-    if (!st.active) {
-      st.active = true
-      el.classList.add('stage__tilt--active')
-    }
-    scheduleTilt()
-  }
-
-  const onPointerLeave = () => {
-    const st = stateRef.current
-    st.tx = 0
-    st.ty = 0
-    st.active = false
-    tiltRef.current?.classList.remove('stage__tilt--active')
-    scheduleTilt()
-  }
+  if (demoActive && !mountedDemo) setMountedDemo(true)
 
   return (
     <div className="stage__visual">
       <div className="stage__glow" aria-hidden="true" />
       <div className="stage__motion">
-        <div
-          ref={tiltRef}
-          className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
-          onPointerMove={onPointerMove}
-          onPointerLeave={onPointerLeave}
-        >
+        <div className="stage__media">
           {project.shot ? (
             <>
               <div hidden={demoActive}>
@@ -230,19 +132,12 @@ function StageVisual({
                     loading="lazy"
                     decoding="async"
                   />
-                  <span className="frame-btn__hint" aria-hidden="true">
-                    放大查看
-                  </span>
+                  <span className="frame-btn__hint" aria-hidden="true">看大图</span>
                 </button>
               </div>
-
               {mountedDemo && (
                 <div hidden={!demoActive}>
-                  {project.key === 'quicktranslate' ? (
-                    <QuickTranslateDemo />
-                  ) : (
-                    <ClaudeGuiDemo />
-                  )}
+                  {project.key === 'quicktranslate' ? <QuickTranslateDemo /> : <ClaudeGuiDemo />}
                 </div>
               )}
             </>
@@ -251,7 +146,6 @@ function StageVisual({
           )}
         </div>
       </div>
-
       {project.shot && (
         <div className="stage__bar">
           <button
@@ -271,50 +165,8 @@ function StageVisual({
 function Projects() {
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
   const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
-  const stageRefs = useRef<(HTMLElement | null)[]>([])
   const closeRef = useRef<HTMLButtonElement>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
-
-  // 不支持 CSS 滚动驱动动画的浏览器（如部分 Safari / Firefox）：用轻量 Observer 做渐亮兜底
-  useEffect(() => {
-    if (
-      typeof CSS !== 'undefined' &&
-      typeof CSS.supports === 'function' &&
-      CSS.supports('animation-timeline', 'view()')
-    ) {
-      return
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    const els = stageRefs.current.filter((el): el is HTMLElement => el !== null)
-    if (!els.length || typeof IntersectionObserver === 'undefined') return
-
-    for (const el of els) {
-      const rect = el.getBoundingClientRect()
-      if (rect.top > window.innerHeight * 0.92) {
-        el.dataset.reveal = 'wait'
-      }
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const target = entry.target as HTMLElement
-            target.dataset.reveal = 'in'
-            observer.unobserve(target)
-          }
-        }
-      },
-      { threshold: 0.14 },
-    )
-
-    for (const el of els) {
-      if (el.dataset.reveal === 'wait') observer.observe(el)
-    }
-
-    return () => observer.disconnect()
-  }, [])
 
   // 大图检视打开时锁滚动、聚焦关闭按钮、支持 Esc 退出，关闭后归还焦点
   useEffect(() => {
@@ -349,16 +201,13 @@ function Projects() {
     <section className="works" id="projects">
       <div className="container works__head">
         <h2 className="works__title text-sheen">项目</h2>
-        <p className="works__lede">三个仓库，从 C 到 Swift 再到 TypeScript。每个都写清了我在里面解决的那个难点，也能直接点开试玩。</p>
+        <p className="works__lede">三个仓库，从 C 到 Swift 再到 TypeScript。难点都写在旁边，能试玩的都留了入口。</p>
       </div>
 
       {projects.map((p, idx) => (
         <article
           className={`stage stage--${p.layout} ${demoOpen[p.key] ? 'stage--demo' : ''}`}
           key={p.key}
-          ref={(el) => {
-            stageRefs.current[idx] = el
-          }}
           style={{ '--hue': p.hue } as CSSProperties}
         >
           <div className="container stage__inner">
@@ -382,7 +231,7 @@ function Projects() {
                 <p className="stage__what">{p.what}</p>
                 <p className="stage__detail">{p.detail}</p>
                 <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
-                  在 GitHub 查看源码
+                  去 GitHub 看源码
                 </a>
               </div>
             </div>
@@ -417,7 +266,6 @@ function Projects() {
             />
             <figcaption className="lightbox__cap">
               <span className="lightbox__name">{lightbox.name}</span>
-              <span className="lightbox__alt">{lightbox.shot.alt}</span>
             </figcaption>
           </figure>
         </div>
@@ -426,4 +274,4 @@ function Projects() {
   )
 }
 
-export default Projects
+export default memo(Projects)

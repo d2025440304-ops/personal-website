@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { memo, useState, type CSSProperties } from 'react'
 import { STUDY_HERO, STUDY_NOTES, STUDY_TRACKS } from '../data/study'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
@@ -22,6 +22,7 @@ function StudyView() {
   return (
     <div style={{ '--space-hue': 'var(--hue-study)' } as CSSProperties}>
       <ChannelHero
+        channel="study"
         lines={STUDY_HERO.lines}
         lede={STUDY_HERO.lede}
         hueVar="--hue-study"
@@ -142,4 +143,4 @@ function StudyView() {
   )
 }
 
-export default StudyView
+export default memo(StudyView)

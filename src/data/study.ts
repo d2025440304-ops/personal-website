@@ -10,7 +10,7 @@
 
 export const STUDY_HERO = {
   lines: ['从系统调用、网络协议，', '到亲手写通每一行实现，', '把零散概念接成网络。'],
-  lede: '学习不是把名词背下来，而是找到概念之间的因果连线，直到能独立推演一遍。',
+  lede: '不是把名词背下来，是找到概念之间的因果，直到能自己推一遍。',
   primaryLabel: '看主线',
   secondaryLabel: '笔记与书单',
 }
@@ -34,7 +34,7 @@ export const STUDY_TRACKS: StudyTrack[] = [
     status: '深入中',
     progress: 72,
     hueVar: '--hue-study',
-    summary: '顺着虚拟内存、页表映射与进程调度往下挖，用小实验验证锁竞争、无锁队列与条件变量的边界条件。',
+    summary: '从虚拟内存、页表一路挖到进程调度，用小实验验证锁竞争、无锁队列和条件变量到底卡在哪。',
     topics: ['虚拟内存', 'epoll 事件循环', 'Mutex / Condvar', '内存屏障'],
   },
   {
@@ -76,7 +76,7 @@ export const STUDY_NOTES: StudyNote[] = [
     date: '2026-11',
     title: '为什么流式输出也要做节流落盘',
     topic: '本地持久化',
-    summary: '逐 token 写磁盘会放大 I/O，完全等结束再写又怕中途崩溃丢上下文，节流增量写与 WAL 刚好取到折中。',
+    summary: '逐 token 写磁盘太碎，等结束再写又怕崩溃丢上下文——节流增量写加 WAL 正好卡在中间。',
     takeaways: [
       '把高频内存追加与低频事务提交解耦，避免事件循环卡顿',
       '用单调递增序号标识 checkpoint，恢复时天然幂等',
@@ -118,7 +118,7 @@ export const STUDY_NOTES: StudyNote[] = [
     summary: '同样是 O(N²) 的二维数组遍历，换一下内外层循环顺序，L1 Cache 命中率就能差出一个数量级。',
     takeaways: [
       '步长为 1 的连续访问能吃满硬件预取器',
-      '算法复杂度里的常数项在真实硬件上往往决定体感速度',
+      '同一个 O(N²) 遍历，换一下循环顺序，L1 命中率差出一个数量级——复杂度里的常数项决定真实手感',
     ],
   },
   {

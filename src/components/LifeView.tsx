@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useState, type CSSProperties } from 'react'
 import {
   LIFE_CATEGORIES,
   LIFE_HERO,
@@ -36,6 +36,7 @@ function LifeView() {
   return (
     <div style={{ '--space-hue': 'var(--hue-life)' } as CSSProperties}>
       <ChannelHero
+        channel="life"
         lines={LIFE_HERO.lines}
         lede={LIFE_HERO.lede}
         hueVar="--hue-life"
@@ -182,4 +183,4 @@ function LifeView() {
   )
 }
 
-export default LifeView
+export default memo(LifeView)

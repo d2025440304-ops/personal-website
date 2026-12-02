@@ -1,188 +1,67 @@
+/* 联系：纯夜黑收尾屏，双鸽无缝融黑，左侧超大宋体邮箱 */
 .contact {
   position: relative;
   isolation: isolate;
-  padding-bottom: calc(36px + env(safe-area-inset-bottom));
+  min-height: 78svh;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
   overflow: hidden;
+  background: var(--bg-deep);
 }
-
-/* 收尾的一团光，从页面底部升起，呼应首屏 */
-.contact::before {
-  content: '';
+.contact__doves {
   position: absolute;
-  left: 50%;
-  bottom: -420px;
-  width: min(1200px, 140vw);
-  height: 700px;
+  top: 16%;
+  right: clamp(20px, 8vw, 150px);
   z-index: -1;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgb(var(--contact-hue, var(--hue-qt)) / 26%), rgb(var(--hue-cc) / 8%) 60%, transparent);
-  filter: blur(30px);
-  pointer-events: none;
+  width: min(460px, 38vw);
+  height: auto;
+  opacity: 0.82;
+  mix-blend-mode: lighten;
+  filter: contrast(1.08);
+  animation: contact-doves-in 880ms var(--ease) both, contact-doves-breathe 3.6s ease-in-out 1s infinite alternate;
 }
-
-/* 暗场玻璃展卡：收束邮箱与行动入口，承接前半段展台质感 */
-.contact__card {
-  padding: clamp(24px, 4vw, 40px);
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 4.5%), rgb(233 236 241 / 1.2%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 7%),
-    0 32px 72px -36px rgb(0 0 0 / 70%);
-}
-
-.contact__lede {
-  font-size: 1.02rem;
-  color: var(--text-soft);
-}
-
-/* 邮箱就是这一段的标题级元素：宋体大字，下划线从左画出 */
+.contact__card { max-width: 780px; }
+.contact__lede { color: var(--text-soft); font-size: 1.02rem; }
 .contact__email {
   display: inline-block;
-  margin-top: 14px;
+  margin-top: 18px;
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: clamp(1.38rem, 4vw, 3.1rem);
+  font-size: clamp(1.6rem, 3.8vw, 3.2rem);
   line-height: 1.3;
   overflow-wrap: anywhere;
-  background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 2px no-repeat;
-  transition: background-size 320ms var(--ease);
+  color: var(--text);
+  background: linear-gradient(var(--day1-red), var(--day1-red)) left bottom / 0 2px no-repeat;
+  transition: background-size 260ms var(--ease);
 }
-
-.contact__email:hover {
-  background-size: 100% 2px;
-}
-
-.contact__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin-top: 24px;
-}
-
+.contact__email:hover { background-size: 100% 2px; }
+.contact__actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 26px; }
 .contact__pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgb(233 236 241 / 4%);
-  font-size: 0.9rem;
-  color: var(--text-soft);
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms var(--ease);
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--line-strong); border-radius: 2px;
+  background: transparent; color: var(--text-soft); font-size: 0.9rem; cursor: pointer;
+  transition: transform 180ms var(--ease), border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
-
-.contact__pill:hover {
-  background: rgb(233 236 241 / 9%);
-  border-color: rgb(233 236 241 / 32%);
-  color: var(--text);
-  transform: translateY(-2px);
-}
-
-.contact__pill:active {
-  transform: none;
-}
-
-.contact__pill--primary {
-  border-color: rgb(var(--hue-qt) / 48%);
-  background: rgb(var(--hue-qt) / 12%);
-  color: var(--text);
-}
-
-.contact__pill--primary:hover {
-  border-color: rgb(var(--hue-qt) / 76%);
-  background: rgb(var(--hue-qt) / 22%);
-}
-
-.contact__pill--done {
-  border-color: rgb(var(--hue-cc) / 70%);
-  background: rgb(var(--hue-cc) / 16%);
-  color: var(--text);
-}
-
-/* 页脚栏：左版权与源码，右访客区块凭证与重看开场 */
+.contact__pill:hover { transform: translateY(-2px); border-color: rgb(240 239 234 / 52%); background: rgb(240 239 234 / 6%); color: var(--text); }
+.contact__pill--primary, .contact__pill--done { color: var(--text); }
 .contact__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 28px;
-  margin-top: clamp(72px, 12vh, 128px);
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-  font-size: 0.85rem;
-  color: var(--text-soft);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 28px; margin-top: clamp(72px, 12vh, 128px); padding-top: 20px;
+  border-top: 1px solid var(--line-solid); font-size: 0.85rem; color: var(--text-soft);
 }
-
-.contact__gate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-.contact__receipt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-.contact__zeros {
-  color: var(--accent);
-}
-
-.contact__miner {
-  color: rgb(233 236 241 / 45%);
-}
-
-.contact__replay {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  font-size: 0.85rem;
-  color: var(--text-soft);
-  cursor: pointer;
-  transition: color 160ms ease;
-}
-
-.contact__replay:hover {
-  color: var(--text);
-}
-
+.contact__gate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.contact__receipt { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.contact__zeros { color: var(--accent); }
+.contact__miner { color: var(--text-muted); }
+.contact__replay { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text-soft); font-size: 0.85rem; cursor: pointer; }
+.contact__replay:hover { color: var(--text); }
+@keyframes contact-doves-in { from { opacity: 0; transform: translate3d(-22px,18px,0) scale(.95); } to { opacity: .82; transform: none; } }
+@keyframes contact-doves-breathe { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(4px,-7px,0) scale(1.018); } }
 @media (max-width: 720px) {
-  .contact__card {
-    padding: 20px 18px;
-  }
-
-  .contact__email {
-    font-size: clamp(1.18rem, 5.2vw, 1.85rem);
-  }
-
-  .contact__actions {
-    margin-top: 20px;
-  }
-
-  .contact__foot {
-    margin-top: 48px;
-    padding-top: 20px;
-    gap: 10px 16px;
-  }
-
-  .contact__gate {
-    width: 100%;
-    justify-content: space-between;
-  }
+  .contact__doves { top: 7%; right: 4vw; width: 220px; opacity: .42; }
+  .contact__email { font-size: clamp(1.12rem, 5.4vw, 1.65rem); }
+  .contact__gate { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact__doves { animation: none; opacity: .82; transform: none; }
 }

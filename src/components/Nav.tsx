@@ -56,8 +56,12 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   return (
     <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
       <div className="container nav__inner">
-        <a className="nav__logo" href="#top">
-          Dai
+        <a className="nav__logo" href="#top" aria-label="Dai 回到顶部">
+          <span className="nav__avatar" aria-hidden="true">
+            <img src="/covers/portrait.webp" alt="" width="334" height="328" decoding="async" />
+            <i />
+          </span>
+          <span className="nav__name">Dai</span>
         </a>
 
         {onChannelChange && (
@@ -102,7 +106,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
 
           {onOpenPortal && (
             <button type="button" className="nav__portal" onClick={onOpenPortal}>
-              门扉
+              换个门
             </button>
           )}
         </div>

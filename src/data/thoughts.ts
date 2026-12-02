@@ -8,8 +8,8 @@
  */
 
 export const THOUGHTS_HERO = {
-  lines: ['在喧闹的进度条之外，', '给慢下来、想明白的时候，', '留一间安静的暗室。'],
-  lede: '写给自己的笔记碎片：关于秩序、工具为什么顺手，以及做一件事时怎么守住节奏。',
+  lines: ['在喧闹的进度条之外，', '给慢下来、想明白的时候，', '留一间暗室。'],
+  lede: '写给自己的碎片：关于秩序、工具为什么顺手，还有做事时怎么守住节奏。',
   primaryLabel: '读札记',
   secondaryLabel: '看句摘',
 }
@@ -33,8 +33,8 @@ export const THOUGHTS_ESSAYS: ThoughtEssay[] = [
     num: '01',
     date: '2026-11',
     topic: '秩序',
-    title: '克制比堆满更难，也更耐用',
-    lead: '刚开始做页面或写工具总想把所有本事都摆在第一屏，后来才发现真正让人愿意留下来的，往往是那些没放上去的东西。',
+    title: '克制比堆满更难。',
+    lead: '刚开始做页面总想把本事全摆在第一屏。后来发现，让人愿意留下来的恰恰是没放上去的东西。',
     paragraphs: [
       '写小工具时也是这样：一个热键弹出来的翻译窗，只要把原句、译文和语言切换摆对位置就够了，多塞一个无关面板，反而打断原本的专注。',
       '做完加法后再忍痛做减法，把多余的边框、不必要的动画和炫技删掉，剩下的结构才会自己站稳。',
@@ -87,7 +87,7 @@ export type ThoughtFragment = {
 export const THOUGHTS_FRAGMENTS: ThoughtFragment[] = [
   {
     id: 'frag-1',
-    quote: '真正好用的工具，是做完事之后让你几乎忘了它的存在。',
+    quote: '好用的工具，用完就想不起来它。',
     context: '写完热键翻译面板后记下',
     date: '2026-11',
   },
@@ -99,7 +99,7 @@ export const THOUGHTS_FRAGMENTS: ThoughtFragment[] = [
   },
   {
     id: 'frag-3',
-    quote: '慢下来不是偷懒，是为了看清哪一步根本不用走。',
+    quote: '慢下来不是偷懒，是看清哪一步压根不用走。',
     context: '夜行散步',
     date: '2026-09',
   },
@@ -117,7 +117,7 @@ export const THOUGHTS_FRAGMENTS: ThoughtFragment[] = [
   },
   {
     id: 'frag-6',
-    quote: '留白不是空的，它是让主要的那句话有地方呼吸。',
+    quote: '留白不是空着，是让主句有地方喘气。',
     context: '版式调整',
     date: '2026-06',
   },

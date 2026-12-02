@@ -26,9 +26,9 @@
 .space__filter {
   min-height: 38px;
   padding: 0 15px;
-  border-radius: 999px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: rgb(233 236 241 / 3%);
+  background: rgb(240 239 234 / 3%);
   font-size: 0.86rem;
   color: var(--text-soft);
   cursor: pointer;
@@ -62,9 +62,9 @@
 
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1%));
+  background: linear-gradient(180deg, rgb(240 239 234 / 4%), rgb(240 239 234 / 1%));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 6%),
     0 24px 52px -34px rgb(0 0 0 / 78%);
@@ -126,7 +126,7 @@
 .moment__film-exif {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: rgb(233 236 241 / 62%);
+  color: rgb(240 239 234 / 62%);
 }
 
 .moment__body {
@@ -170,12 +170,12 @@
   justify-content: center;
   padding: max(20px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
   background: rgb(5 7 11 / 88%);
-  backdrop-filter: blur(8px);
+  
 }
 
 .moment-modal__card {
   width: min(680px, 100%);
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line-strong);
   background: var(--bg-raised);
   overflow: hidden;
@@ -212,9 +212,9 @@
   flex-direction: column;
   gap: 14px;
   padding: 22px;
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 4%), rgb(233 236 241 / 1.2%));
+  background: linear-gradient(180deg, rgb(240 239 234 / 4%), rgb(240 239 234 / 1.2%));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
@@ -244,7 +244,7 @@
 
 .track__status {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   border: 1px solid rgb(var(--track-hue) / 36%);
   background: rgb(var(--track-hue) / 10%);
   color: var(--text);
@@ -265,15 +265,15 @@
 
 .track__bar {
   height: 4px;
-  border-radius: 999px;
-  background: rgb(233 236 241 / 8%);
+  border-radius: 2px;
+  background: rgb(240 239 234 / 8%);
   overflow: hidden;
 }
 
 .track__bar > span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 2px;
   background: rgb(var(--track-hue));
 }
 
@@ -286,7 +286,7 @@
 
 .track__tag {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -299,9 +299,9 @@
 }
 
 .note {
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
+  background: linear-gradient(180deg, rgb(240 239 234 / 3.5%), rgb(240 239 234 / 1%));
   transition: border-color 180ms ease;
 }
 
@@ -386,9 +386,9 @@
 }
 
 .essay {
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 3.8%), rgb(233 236 241 / 1%));
+  background: linear-gradient(180deg, rgb(240 239 234 / 3.8%), rgb(240 239 234 / 1%));
   transition: border-color 180ms ease;
 }
 
@@ -457,9 +457,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 22px;
-  border-radius: 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgb(233 236 241 / 3.5%), rgb(233 236 241 / 1%));
+  background: linear-gradient(180deg, rgb(240 239 234 / 3.5%), rgb(240 239 234 / 1%));
 }
 
 .fragment__quote {
@@ -489,4 +489,64 @@
   .essay__full {
     padding: 14px 18px 18px;
   }
+}
+
+
+/* ---------- UI 重构覆盖：底线 Tab、1px 实线列表、纯黑底片索引卡 ---------- */
+.space__filter {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.space__filter--active {
+  border-color: var(--day1-red);
+  background: transparent;
+}
+.moment,
+.track,
+.note,
+.essay,
+.fragment,
+.moment-modal__card {
+  border-radius: 2px;
+  background: var(--bg-deep);
+  box-shadow: none;
+}
+.moment__frame {
+  background: #020304;
+  border-bottom-color: var(--line-solid);
+}
+.moment__film-overlay {
+  background:
+    linear-gradient(180deg, rgb(4 5 6 / 18%), rgb(4 5 6 / 68%)),
+    repeating-linear-gradient(to bottom, transparent 0 7px, rgb(240 239 234 / 2.5%) 7px 8px);
+}
+.moment__horizon { background: linear-gradient(90deg, transparent, rgb(var(--tint) / 48%), transparent); }
+.moment__body { border-top: 0; }
+.moment__title,
+.track__title,
+.note__title,
+.essay__title,
+.fragment__quote { letter-spacing: -0.01em; }
+.track { border-left: 2px solid rgb(var(--track-hue) / 62%); padding-left: 24px; }
+.track::before { content: none; }
+.track__status,
+.track__tag {
+  border-radius: 2px;
+  background: transparent;
+}
+.track__bar { height: 2px; border-radius: 0; }
+.track__bar > span { border-radius: 0; }
+.note,
+.essay { border-left: 0; border-right: 0; border-radius: 0; background: transparent; }
+.note__trigger,
+.essay__trigger { min-height: 64px; }
+.note__list li::before { border-radius: 0; background: var(--day1-red); }
+.fragment { position: relative; padding-top: 28px; }
+.fragment::before { content: ''; position: absolute; top: 12px; left: 22px; width: 18px; height: 2px; background: var(--day1-red); }
+@media (max-width: 720px) {
+  .space__filter { min-height: 44px; }
 }

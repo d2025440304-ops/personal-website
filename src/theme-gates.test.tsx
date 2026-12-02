@@ -29,7 +29,7 @@ const cases = [
   {
     name: 'LifeGate（暗室胶片）',
     Gate: LifeGate,
-    dialogLabel: '生活开场：暗室胶片曝光',
+    dialogLabel: '生活开场：暗室快门',
     enterLabel: '进入生活',
     chipsLabel: '切换底片帧',
     chipsCount: LIFE_GATE_FRAMES.length,
@@ -37,7 +37,7 @@ const cases = [
   {
     name: 'StudyGate（知识脉络）',
     Gate: StudyGate,
-    dialogLabel: '学习开场：知识脉络点亮',
+    dialogLabel: '学习开场：坐标矩阵',
     enterLabel: '进入学习',
     chipsLabel: '切换知识主线',
     chipsCount: STUDY_GATE_GRAPH.length,
@@ -45,7 +45,7 @@ const cases = [
   {
     name: 'ThoughtsGate（光波涟漪）',
     Gate: ThoughtsGate,
-    dialogLabel: '感悟开场：光波涟漪凝聚',
+    dialogLabel: '感悟开场：白鸽显影',
     enterLabel: '进入感悟',
     chipsLabel: '切换短札',
     chipsCount: Math.min(THOUGHTS_FRAGMENTS.length, 4),

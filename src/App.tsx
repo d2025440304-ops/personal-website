@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isChannelId, type ChannelId } from './data/channels'
 import Portal from './components/Portal'
 import Gate from './components/Gate'
@@ -96,6 +96,7 @@ function App() {
   )
   const [receipt, setReceipt] = useState<GuestReceipt | null>(loadReceipt)
   const [gateRun, setGateRun] = useState(0)
+  const [wipeRun, setWipeRun] = useState(0)
 
   const selectFromPortal = useCallback((next: ChannelId) => {
     setChannel(next)
@@ -134,6 +135,7 @@ function App() {
     syncSpaceParam(next)
     window.scrollTo({ top: 0, behavior: 'instant' })
     setGateRun((n) => n + 1)
+    setWipeRun((n) => n + 1)
   }, [])
 
   const replayGate = useCallback(() => {
@@ -146,6 +148,12 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'instant' })
     setPhase('portal')
   }, [])
+
+  useEffect(() => {
+    if (!wipeRun) return
+    const timer = window.setTimeout(() => setWipeRun(0), 420)
+    return () => window.clearTimeout(timer)
+  }, [wipeRun])
 
   const hold = phase === 'portal' || phase === 'gate'
 
@@ -175,6 +183,8 @@ function App() {
           onOpenPortal={openPortal}
         />
       </div>
+
+      {wipeRun > 0 && <div key={wipeRun} className="channel-wipe channel-wipe--run" aria-hidden="true" />}
 
       {phase === 'portal' && (
         <Portal initialChannel={channel} onSelect={selectFromPortal} onSkip={skipFromPortal} />

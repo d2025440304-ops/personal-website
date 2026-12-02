@@ -1,144 +1,262 @@
-/* 首屏：大字落在第一眼黄金区，背后是光场和网格 */
+/* 首屏：100dvh 满屏出血摄影，四条约 25% 宽竖向幕条单次揭示 */
 .hero {
-  --mx: 68%;
-  --my: 32%;
-
   position: relative;
   isolation: isolate;
   min-height: 100svh;
-  display: flex;
-  align-items: center;
-  padding-block: clamp(80px, 9vh, 108px) clamp(112px, 16vh, 176px);
+  height: 100dvh;
   overflow: hidden;
+  background: var(--bg-deep);
 }
 
-/* 光场：一盏跟着鼠标走的主光，加两团固定的环境光（颜色取自两张作品截图） */
-.hero__light {
+.hero__media,
+.hero__parallax,
+.hero__img {
   position: absolute;
   inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(560px circle at var(--mx) var(--my), rgb(var(--hero-hue, var(--hue-tech)) / 20%), transparent 65%),
-    radial-gradient(900px circle at 92% -10%, rgb(var(--hero-hue, var(--hue-qt)) / 24%), transparent 60%),
-    radial-gradient(800px circle at -5% 105%, rgb(var(--hero-hue-2, var(--hue-cc)) / 14%), transparent 60%);
+  width: 100%;
+  height: 100%;
 }
 
-/* 网格只在光圈里显形，像手电筒照出来的 */
-.hero__grid {
+.hero__parallax {
+  transform: scale(1.02);
+  will-change: transform;
+}
+
+.hero__img {
+  object-fit: cover;
+  animation: hero-photo-in 950ms var(--ease) both;
+}
+
+.hero__img--rooftop {
+  object-position: 50% 28%;
+  transform: scale(1.06);
+}
+
+.hero__img--life {
+  object-position: 86% 82%;
+  transform: scale(1.24);
+  filter: sepia(0.14) contrast(1.05) brightness(0.78);
+}
+
+.hero__img--study {
+  object-position: 92% 38%;
+  transform: scale(1.18);
+  filter: grayscale(0.88) contrast(1.18) brightness(0.42);
+}
+
+.hero__blueprint {
   position: absolute;
   inset: 0;
-  z-index: -1;
   background-image:
-    linear-gradient(to right, rgb(233 236 241 / 7%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(233 236 241 / 7%) 1px, transparent 1px);
-  background-size: 64px 64px;
-  background-position: center;
-  -webkit-mask-image: radial-gradient(420px circle at var(--mx) var(--my), #000, transparent 72%);
-  mask-image: radial-gradient(420px circle at var(--mx) var(--my), #000, transparent 72%);
+    linear-gradient(to right, rgb(var(--county-blue-rgb) / 22%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--county-blue-rgb) / 22%) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent);
 }
 
-/* 首屏底部渐隐到页面底色，和下一段自然接上 */
-.hero::after {
-  content: '';
+.hero__doves {
   position: absolute;
-  inset: auto 0 0;
-  height: 160px;
-  z-index: -1;
-  background: linear-gradient(transparent, var(--bg));
+  top: 13%;
+  right: clamp(20px, 9vw, 150px);
+  z-index: 1;
+  width: min(540px, 44vw);
+  height: auto;
+  opacity: 0;
+  mix-blend-mode: lighten;
+  filter: contrast(1.08);
+  animation:
+    doves-in 880ms var(--ease) 120ms both,
+    doves-breathe 3.6s ease-in-out 1.2s infinite alternate;
+}
+
+.hero--thoughts {
+  background: var(--bg-deep);
+}
+
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, rgb(8 9 11 / 72%) 0%, rgb(8 9 11 / 28%) 48%, transparent 78%),
+    linear-gradient(180deg, rgb(4 5 6 / 38%) 0%, rgb(4 5 6 / 12%) 34%, rgb(8 9 11 / 56%) 68%, rgb(8 9 11 / 94%) 92%, #08090b 100%);
+}
+
+.hero__strips {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   pointer-events: none;
 }
 
-.hero__title {
-  font-size: clamp(2rem, 7.4vw, 6.6rem);
-  line-height: 1.14;
-  letter-spacing: -0.01em;
-  margin-bottom: clamp(32px, 5.5vh, 56px);
+.hero__strip {
+  background: var(--bg-deep);
+  transform-origin: top;
+  animation: hero-strip-out 520ms var(--ease-hard) calc(var(--i) * 65ms) both;
 }
 
-/* 每行一个遮罩，内层 span 从遮罩下方升上来 */
+.hero__sign {
+  position: absolute;
+  top: calc(var(--nav-h) + 18px + env(safe-area-inset-top));
+  right: var(--gutter);
+  z-index: 5;
+}
+
+.hero__inner {
+  position: relative;
+  z-index: 5;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
+}
+
+.hero__title {
+  max-width: 10.5em;
+  margin-bottom: clamp(24px, 4vh, 44px);
+  font-size: clamp(3.2rem, 6.4vw, 5.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
 .hero__line {
   display: block;
   overflow: hidden;
-  /* 给宋体的下伸部留出空间，避免被遮罩裁掉 */
   padding-bottom: 0.06em;
 }
 
 .hero__line > span {
   display: inline-block;
-  animation: hero-rise 900ms var(--ease) both;
+  color: var(--text);
+  animation: hero-rise 720ms var(--ease) both;
 }
 
 .hero__foot {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px 48px;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-  animation: hero-fade 700ms ease 480ms both;
+  gap: 22px 44px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: hero-foot-in 480ms ease 420ms both;
 }
 
 .hero__lede {
-  max-width: 38em;
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  max-width: 38ch;
   color: var(--text-soft);
-  text-wrap: pretty;
+  font-size: clamp(0.95rem, 1.25vw, 1.06rem);
 }
 
 .hero__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@keyframes hero-strip-out {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); }
 }
 
 @keyframes hero-rise {
-  from { transform: translateY(105%); }
-  to   { transform: none; }
+  from { transform: translateY(108%); }
+  to { transform: translateY(0); }
 }
 
-@keyframes hero-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+@keyframes hero-foot-in {
+  to { opacity: 1; transform: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__line > span,
-  .hero__foot {
-    animation: none;
-  }
+@keyframes hero-photo-in {
+  from { scale: 1.1; filter: brightness(0.75); }
+  to { scale: 1; filter: brightness(1); }
+}
+
+@keyframes doves-in {
+  from { opacity: 0; transform: translate3d(-22px, 18px, 0) scale(0.95); }
+  to { opacity: 0.92; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes doves-breathe {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(4px, -7px, 0) scale(1.018); }
+}
+
+/* 入场终端还盖着时，首屏动画停在第一帧；幕布开始上卷才放开 */
+.site[data-intro='hold'] .hero__strip,
+.site[data-intro='hold'] .hero__line > span,
+.site[data-intro='hold'] .hero__foot,
+.site[data-intro='hold'] .hero__img,
+.site[data-intro='hold'] .hero__doves {
+  animation-play-state: paused;
 }
 
 @media (max-width: 720px) {
   .hero {
-    min-height: min(92svh, 680px);
-    align-items: center;
-    padding-block: calc(80px + env(safe-area-inset-top)) 64px;
+    min-height: 100svh;
+    height: auto;
+  }
+
+  .hero__img--rooftop { object-position: 42% 24%; }
+  .hero__img--life,
+  .hero__img--study { object-position: 40% 22%; }
+
+  .hero__doves {
+    top: 10%;
+    right: 4vw;
+    width: min(260px, 70vw);
+    opacity: 0.8;
+  }
+
+  .hero__sign {
+    top: calc(var(--nav-h) + 10px + env(safe-area-inset-top));
+    right: var(--gutter);
+  }
+
+  .hero__inner {
+    justify-content: flex-end;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
   }
 
   .hero__title {
-    font-size: clamp(2.15rem, 8.8vw, 3.2rem);
-    line-height: 1.18;
-    margin-bottom: 32px;
+    margin-top: 45svh;
+    margin-bottom: 24px;
+    font-size: clamp(2.1rem, 9.2vw, 2.75rem);
   }
 
   .hero__foot {
-    padding-top: 22px;
-    gap: 20px;
+    display: grid;
+    gap: 18px;
   }
-}
 
-@media (max-width: 560px) {
   .hero__actions {
-    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
   }
-  .hero__actions .btn {
-    flex: 1 1 100%;
-  }
+
+  .hero__actions .btn { min-height: 46px; padding-inline: 10px; }
 }
 
-/* 入场终端还盖着时，首屏动画停在第一帧；幕布开始上卷才放开 */
-.site[data-intro='hold'] .hero__line > span,
-.site[data-intro='hold'] .hero__foot {
-  animation-play-state: paused;
+@media (max-width: 359px) {
+  .hero__title { font-size: clamp(1.85rem, 8.8vw, 2.2rem); }
+  .hero__sign { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__strip { display: none; }
+  .hero__line > span,
+  .hero__foot,
+  .hero__img,
+  .hero__doves {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .hero__doves { opacity: 0.92 !important; }
 }

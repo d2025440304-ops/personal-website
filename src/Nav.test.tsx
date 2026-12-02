@@ -78,7 +78,7 @@ describe('Nav：频道与章节结构', () => {
   it('传了 onOpenPortal 时渲染门扉按钮并回调', () => {
     const onOpenPortal = vi.fn()
     render(<Nav onOpenPortal={onOpenPortal} />)
-    fireEvent.click(screen.getByRole('button', { name: '门扉' }))
+    fireEvent.click(screen.getByRole('button', { name: '换个门' }))
     expect(onOpenPortal).toHaveBeenCalledOnce()
   })
 })

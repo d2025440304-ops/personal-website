@@ -217,25 +217,45 @@ export function buildWorld(
   const spread = { w: half.w + 140, h: half.h + 110 }
   const cardsNow: Point[] = [...blocks, ...miners]
   const peers: Peer[] = []
+  const PEER_GRID = 90
+  const peerGrid = new Map<string, Peer[]>()
+  const putPeer = (p: Peer) => {
+    const key = `${Math.floor(p.x / PEER_GRID)},${Math.floor(p.y / PEER_GRID)}`
+    const bucket = peerGrid.get(key)
+    if (bucket) bucket.push(p)
+    else peerGrid.set(key, [p])
+  }
   let guard = 0
   while (peers.length < profile.peerCount && guard++ < profile.peerCount * 40) {
     const x = (rand() * 2 - 1) * spread.w
     const y = (rand() * 2 - 1) * spread.h
     const nearCard = cardsNow.some((b) => Math.abs(b.x - x) < CARD_HALF.w + 40 && Math.abs(b.y - y) < CARD_HALF.h + 30)
-    const nearPeer = peers.some((p) => dist2(p, { x, y }) < 90 * 90)
-    if (nearCard || nearPeer) continue
+    if (nearCard) continue
+    const cx = Math.floor(x / PEER_GRID)
+    const cy = Math.floor(y / PEER_GRID)
+    let nearPeer = false
+    for (let gy = cy - 1; gy <= cy + 1 && !nearPeer; gy++) {
+      for (let gx = cx - 1; gx <= cx + 1 && !nearPeer; gx++) {
+        for (const q of peerGrid.get(`${gx},${gy}`) ?? []) {
+          if (dist2(q, { x, y }) < 90 * 90) { nearPeer = true; break }
+        }
+      }
+    }
+    if (nearPeer) continue
 
     // 大多数节点从"自己所在的方向"飞入，少数从随机方向斜插进来，形成交错
     const angle = rand() < 0.7 ? Math.atan2(y, x) : rand() * Math.PI * 2
     const far = 900 + rand() * 700
-    peers.push({
+    const peer = {
       x,
       y,
       r: rand() < 0.15 ? 4.5 : 2.5,
       delay: 0.05 + rand() * 1.3,
       dx: Math.cos(angle) * far,
       dy: Math.sin(angle) * far,
-    })
+    }
+    peers.push(peer)
+    putPeer(peer)
   }
 
   // 连线：每个节点连最近的两个节点，每个历史区块连最近的三个节点，每个矿工连最近的两个节点
@@ -248,11 +268,40 @@ export function buildWorld(
     seen.add(key)
     edges.push({ a, b, delay, gossip: rand() < 0.3, miner })
   }
-  const nearestPeers = (p: Point, n: number) =>
+  // 近邻查询先走均匀网格候选；环形扩张不足或边界不确定时才退回全量排序
+  const NEAR_GRID = 180
+  const nearGrid = new Map<string, Peer[]>()
+  for (const q of peers) {
+    const key = `${Math.floor(q.x / NEAR_GRID)},${Math.floor(q.y / NEAR_GRID)}`
+    const bucket = nearGrid.get(key)
+    if (bucket) bucket.push(q)
+    else nearGrid.set(key, [q])
+  }
+  const allNearest = (p: Point, n: number) =>
     peers
       .filter((q) => q !== p)
       .sort((m, k) => dist2(p, m) - dist2(p, k))
       .slice(0, n)
+  const nearestPeers = (p: Point, n: number) => {
+    const cx = Math.floor(p.x / NEAR_GRID)
+    const cy = Math.floor(p.y / NEAR_GRID)
+    let candidates: Peer[] = []
+    for (let radius = 1; radius <= 4; radius++) {
+      candidates = []
+      for (let gy = cy - radius; gy <= cy + radius; gy++) {
+        for (let gx = cx - radius; gx <= cx + radius; gx++) {
+          candidates.push(...(nearGrid.get(`${gx},${gy}`) ?? []))
+        }
+      }
+      candidates = candidates.filter((q) => q !== p)
+      if (candidates.length < n) continue
+      candidates.sort((m, k) => dist2(p, m) - dist2(p, k))
+      const kth = dist2(p, candidates[n - 1])
+      // 网格外任何点至少还有 radius × cell 的坐标间隔，已不可能更近时即可截断
+      if ((radius * NEAR_GRID) ** 2 >= kth) return candidates.slice(0, n)
+    }
+    return allNearest(p, n)
+  }
 
   for (const p of peers) {
     for (const q of nearestPeers(p, 2)) addEdge(p, q, Math.max(p.delay, q.delay) + 0.55)

@@ -227,7 +227,7 @@ function drawNetworkCanvas(
     const k = drawP < 1 ? easeOut(drawP) : 1
 
     ctx.lineWidth = 1
-    ctx.strokeStyle = `rgba(233, 236, 241, ${alpha.toFixed(3)})`
+    ctx.strokeStyle = `rgba(240, 239, 234, ${alpha.toFixed(3)})`
     ctx.beginPath()
     ctx.moveTo(ax, ay)
     ctx.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k)
@@ -262,7 +262,7 @@ function drawNetworkCanvas(
 
         ctx.lineCap = 'round'
         ctx.lineWidth = 7
-        ctx.strokeStyle = 'rgba(169, 189, 255, 0.35)'
+        ctx.strokeStyle = 'rgba(125, 168, 201, 0.35)'
         ctx.beginPath()
         ctx.moveTo(x0, y0)
         ctx.lineTo(x1, y1)
@@ -281,7 +281,7 @@ function drawNetworkCanvas(
   // 2. 历史区块之间的 prev 链
   ctx.lineWidth = 2
   ctx.lineCap = 'butt'
-  ctx.strokeStyle = 'rgba(169, 189, 255, 0.7)'
+  ctx.strokeStyle = 'rgba(125, 168, 201, 0.7)'
   for (let i = 0; i < world.blocks.length - 1; i++) {
     const p0 = world.blocks[i]
     const p1 = world.blocks[i + 1]
@@ -328,12 +328,12 @@ function drawNetworkCanvas(
     const py = sy(wy)
     const r = p.r * cam.s
 
-    ctx.fillStyle = `rgba(169, 189, 255, ${(0.09 * t).toFixed(3)})`
+    ctx.fillStyle = `rgba(125, 168, 201, ${(0.09 * t).toFixed(3)})`
     ctx.beginPath()
     ctx.arc(px, py, r * 4, 0, Math.PI * 2)
     ctx.fill()
 
-    ctx.fillStyle = `rgba(233, 236, 241, ${(0.78 * t).toFixed(3)})`
+    ctx.fillStyle = `rgba(240, 239, 234, ${(0.78 * t).toFixed(3)})`
     ctx.beginPath()
     ctx.arc(px, py, Math.max(1.2, r), 0, Math.PI * 2)
     ctx.fill()
@@ -598,6 +598,38 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     }
     moveCam(overview(v, world.half), step === STEP_NET ? 2600 : 600)
   }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw])
+
+  // Canvas 时钟只在页面可见且 Gate 仍在视口内运行；隐藏/lift 时立即停帧
+  useEffect(() => {
+    const root = canvasRef.current?.closest('.gate')
+    let intersecting = true
+    const sync = () => {
+      if (document.hidden || !intersecting || liftingRef.current) {
+        if (rafRef.current) cancelAnimationFrame(rafRef.current)
+        rafRef.current = 0
+      } else {
+        scheduleDraw()
+      }
+    }
+    const observer = typeof IntersectionObserver === 'undefined' || !root
+      ? null
+      : new IntersectionObserver(([entry]) => {
+          intersecting = Boolean(entry?.isIntersecting)
+          sync()
+        })
+    if (root) observer?.observe(root)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [scheduleDraw])
+
+  useEffect(() => {
+    if (!lifting) return
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = 0
+  }, [lifting])
 
   // 挖矿比赛：优先用 Web Worker 离线算哈希，不支持时自动降级到轻量主线程时间片
   useEffect(() => {

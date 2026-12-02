@@ -183,8 +183,15 @@ export function createPrefixHasher(prefix: string): PrefixHasher {
 }
 
 /** 把 8 个 32 位字转成 64 位十六进制字符串 */
+const HEX = '0123456789abcdef'
+
 export function toHex(words: Uint32Array): string {
-  let out = ''
-  for (let i = 0; i < 8; i++) out += words[i].toString(16).padStart(8, '0')
-  return out
+  const chars = new Array<string>(64)
+  for (let i = 0; i < 8; i++) {
+    const w = words[i]
+    for (let shift = 28; shift >= 0; shift -= 4) {
+      chars[i * 8 + ((28 - shift) >> 2)] = HEX[(w >>> shift) & 0xf]
+    }
+  }
+  return chars.join('')
 }

@@ -31,8 +31,8 @@ type WorkerScope = {
 
 const scope = globalThis as unknown as WorkerScope
 
-// 进度推送间隔（约 22fps，数字清晰可读且几乎不占主线程渲染）
-const REPORT_MS = 45
+// 进度推送间隔（约 12fps，数字仍清晰可读，同时进一步减少主线程 React 渲染）
+const REPORT_MS = 80
 // 每次时间片工作时长，定期让出事件循环以便及时响应 terminate
 const SLICE_MS = 12
 
@@ -74,7 +74,7 @@ scope.onmessage = (e: MessageEvent<MineWorkerRequest>) => {
 
     outer: do {
       const k = turn % n
-      const burst = 16 + Math.floor(Math.random() * 48)
+      const burst = 48
       const hasher = hashers[k]
       const out = words[k]
       for (let b = 0; b < burst; b++) {

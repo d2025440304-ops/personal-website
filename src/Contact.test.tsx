@@ -53,16 +53,22 @@ describe('Contact：静态渲染', () => {
     expect(screen.getByRole('button', { name: '重看开场' })).toBeInTheDocument()
   })
 
-  it('有凭证时展示区块号、前导零、矿工 id，title 带完整数据', () => {
+  it('有凭证时展示紧凑摘要，details 展开后可见完整数据', () => {
     render(<Contact receipt={receipt} onReplay={() => {}} />)
     const el = document.querySelector('.contact__receipt')
-    expect(el).not.toBeNull()
+    expect(el?.tagName).toBe('DETAILS')
     expect(el?.textContent).toContain('#4')
     expect(el?.textContent).toContain('0000') // 前导零单独包了一层
     expect(el?.textContent).toContain('abcdef')
     expect(el?.textContent).toContain('miner a1b2')
-    expect(el?.getAttribute('title')).toContain(receipt.hash)
-    expect(el?.getAttribute('title')).toContain('nonce 12345')
+    expect(el?.textContent).toContain(`hash ${receipt.hash}`)
+    expect(el?.textContent).toContain('nonce 12345')
+
+    const summary = el?.querySelector('summary')
+    expect(summary).not.toBeNull()
+    expect(el).not.toHaveAttribute('open')
+    fireEvent.click(summary as HTMLElement)
+    expect(el).toHaveAttribute('open')
   })
 
   it('凭证只在技术频道展示：生活频道不回连挖矿记录', () => {

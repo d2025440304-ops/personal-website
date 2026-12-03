@@ -87,12 +87,46 @@
 }
 
 .contact__receipt {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+}
+
+.contact__receipt summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.contact__receipt summary::-webkit-details-marker {
+  display: none;
+}
+
+.contact__receipt-toggle::before {
+  content: '+';
+  color: var(--text-faint);
+}
+
+.contact__receipt[open] .contact__receipt-toggle::before {
+  content: '−';
+}
+
+.contact__receipt-full {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  display: grid;
+  gap: 5px;
+  width: min(78vw, 560px);
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-deep);
+  overflow-wrap: anywhere;
 }
 
 .contact__zeros {

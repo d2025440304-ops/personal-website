@@ -107,17 +107,23 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
 
           <div className="contact__gate">
             {channel === 'tech' && receipt && (
-              <span
-                className="contact__receipt"
-                title={`block #${receipt.index}  hash ${receipt.hash}  nonce ${receipt.nonce}  miner ${receipt.miner}`}
-              >
-                <span>#{receipt.index}</span>
-                <span>
-                  <span className="contact__zeros">{zeros}</span>
-                  {shortRest}…
-                </span>
-                <span className="contact__miner">miner {receipt.miner}</span>
-              </span>
+              <details className="contact__receipt">
+                <summary aria-label={`展开区块 ${receipt.index} 完整凭证`}>
+                  <span>#{receipt.index}</span>
+                  <span>
+                    <span className="contact__zeros">{zeros}</span>
+                    {shortRest}…
+                  </span>
+                  <span className="contact__miner">miner {receipt.miner}</span>
+                  <span className="contact__receipt-toggle" aria-hidden="true" />
+                </summary>
+                <div className="contact__receipt-full">
+                  <span>block #{receipt.index}</span>
+                  <code>hash {receipt.hash}</code>
+                  <span>nonce {receipt.nonce}</span>
+                  <span>miner {receipt.miner}</span>
+                </div>
+              </details>
             )}
             <button type="button" className="contact__replay" onClick={onReplay}>
               重看开场

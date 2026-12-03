@@ -98,7 +98,7 @@ function LifeView() {
               >
                 <div className="moment__frame">
                   {item.image ? (
-                    <img className="moment__img" src={item.image} alt={item.title} loading="lazy" />
+                    <img className="moment__img" src={item.image} alt="" loading="lazy" />
                   ) : (
                     <div className="moment__film-overlay" aria-hidden="true">
                       <div className="moment__film-top">
@@ -163,7 +163,7 @@ function LifeView() {
           >
             <div className="moment__frame">
               {opened.image ? (
-                <img className="moment__img" src={opened.image} alt={opened.title} />
+                <img className="moment__img" src={opened.image} alt="" />
               ) : (
                 <div className="moment__film-overlay" aria-hidden="true">
                   <div className="moment__film-top">

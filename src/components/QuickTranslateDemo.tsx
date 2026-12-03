@@ -222,7 +222,7 @@ function QuickTranslateDemo() {
   const anyDown = endpoints.some((e) => e.broken || e.cooldownUntil > now)
 
   return (
-    <div className="frame demo demo--qt" aria-label="QuickTranslate 并发竞速互动演示">
+    <div className="frame demo demo--qt" role="group" aria-label="QuickTranslate 并发竞速互动演示">
       <div className="demo__head">
         <button type="button" className="demo__dir" onClick={toggleDirection}>
           {dir === 'en-zh' ? 'English → 中文' : '中文 → English'}
@@ -293,7 +293,7 @@ function QuickTranslateDemo() {
         </div>
       </div>
 
-      <div className="qt__race" aria-label="四端点并发竞速状态">
+      <div className="qt__race" role="group" aria-label="四端点并发竞速状态">
         {endpoints.map((ep) => {
           const coolingSec = Math.max(0, Math.ceil((ep.cooldownUntil - now) / 1000))
           const isCooling = coolingSec > 0

@@ -143,7 +143,7 @@ function ClaudeGuiDemo() {
       : Math.max(1, Math.floor(progress * session.diffLines.length))
 
   return (
-    <div className="frame demo demo--cc" aria-label="Claude Code GUI 流式持久化互动演示">
+    <div className="frame demo demo--cc" role="group" aria-label="Claude Code GUI 流式持久化互动演示">
       <div className="demo__head">
         <div className="demo__tabs" role="tablist" aria-label="会话列表">
           {SESSIONS.map((s, idx) => (
@@ -205,7 +205,7 @@ function ClaudeGuiDemo() {
           </div>
         </div>
 
-        <div className="cc__diff" aria-label="代码改动预览">
+        <div className="cc__diff" role="group" aria-label="代码改动预览">
           <p className="cc__diff-file">{session.diffFile}</p>
           <pre className="cc__diff-body">
             <code>

@@ -90,7 +90,21 @@ describe('Gate：Web Worker 不可用时的降级路径', () => {
           if (now.some((n, k) => n > first[k])) engaged = true
         }
         // 还没出块的话，时间片必然已推进过 nonce
-        if (document.querySelector('.block--won') === null) expect(engaged).toBe(true)
+        if (document.querySelector('.block--won') === null) {
+          expect(engaged).toBe(true)
+
+          // 降级读数与 Worker 协议一致：每行 hash 恰是该行当前 nonce 的真实摘要
+          const tip = buildHistory()[3].hash
+          const rows = [...document.querySelectorAll('.race > li')]
+          for (const row of rows) {
+            const id = row.querySelector('.race__id')?.textContent ?? ''
+            const nonce = Number((row.querySelector('.race__nonce')?.textContent ?? '').replace(/,/g, ''))
+            const hash = row.querySelector('.race__hash')?.textContent ?? ''
+            expect(hash).toMatch(/^[0-9a-f]{64}$/)
+            const head = minerHeader(visitorInput(), tip, id)
+            expect(toHex(sha256(`${head}${nonce}`))).toBe(hash)
+          }
+        }
       }
 
       // 3) 挖到出块：胜者区块定格（10 bits，1024 次期望尝试内必然发生）

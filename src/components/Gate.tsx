@@ -702,6 +702,8 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         } while (performance.now() - t0 < 2)
 
         const elapsed = performance.now() - start
+        // 与 Worker 协议一致：快照里的 hash 对齐当前 nonce（败者停在上一个 nonce 的哈希）
+        for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
         const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
         if (won >= 0) {
           setMine({ ...snapshot, winner: won, foundMs: elapsed })

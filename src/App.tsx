@@ -144,8 +144,10 @@ function App() {
       setPortalOpen(false)
       setPhase('done')
       switchChannel(next)
+      // 索引层卸载后焦点交还正文，不跌回 body
+      focusMain()
     },
-    [switchChannel],
+    [switchChannel, focusMain],
   )
 
   const closePortal = useCallback(
@@ -154,8 +156,10 @@ function App() {
       setPortalOpen(false)
       setPhase('done')
       switchChannel(next)
+      // 索引层卸载后焦点交还正文，不跌回 body
+      focusMain()
     },
-    [switchChannel],
+    [switchChannel, focusMain],
   )
 
   const liftTech = useCallback((nextReceipt: GuestReceipt | null) => {

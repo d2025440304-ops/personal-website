@@ -102,11 +102,27 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     expect(portal()).toBeInTheDocument()
     expect(site).toHaveAttribute('data-intro', 'hold')
 
-    fireEvent.click(card('学习'))
-    await act(async () => {})
+    // 索引层选频道后焦点交还正文：jsdom 的原生 rAF 不受假时间控制，捕获后手动冲一拍
+    const rafCbs: FrameRequestCallback[] = []
+    const origRaf = window.requestAnimationFrame
+    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      rafCbs.push(cb)
+      return rafCbs.length
+    }) as typeof window.requestAnimationFrame
+    try {
+      fireEvent.click(card('学习'))
+      await act(async () => {})
+      act(() => {
+        for (const cb of [...rafCbs]) cb(performance.now())
+        rafCbs.length = 0
+      })
+    } finally {
+      window.requestAnimationFrame = origRaf
+    }
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.location.search).toContain('space=study')
     expect(document.getElementById('tracks')).not.toBeNull()
+    expect(document.getElementById('main')).toHaveFocus()
   })
 
   it('索引层直接进入：不播任何开场，直达频道空间', async () => {

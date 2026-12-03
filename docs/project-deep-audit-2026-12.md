@@ -56,3 +56,7 @@
 - README 按新架构重写；新增回归测试：worker 读数一致性 ×2、冷却到期 ×1、模态契约 ×1、深链 ×2、索引聚焦 ×1
 
 **随并行线演进而失效/被替代的审计项**：三主题门修复（组件已删）、StudyView 进度条 progressbar（进度条已删）、Portal ul>li>button（并行线用「去掉列表角色」的等价方案落地）、旧视觉系统的对比度数值（需对新冷调设计另行复核）、og:image 与模态可滚动（并行线已做）。
+
+## 复审收尾（Recheck Closure）
+
+总指挥对整合批次逐项复审通过（8/8），另提三条新发现，本轮全部落地：降级挖矿路径的读数同样按 Worker 协议对齐当前 nonce（`Gate.tsx` 快照前逐矿工重算，配套 Gate.fallback 一致性断言：每行 hash 可由该行 nonce 独立重算）；索引层选频道/直接进入后焦点交还 `<main>`（不跌回 body，配套 journey 全链路焦点断言）；CI concurrency group 按事件与 PR 号隔离（main 部署不再取消进行中的 PR 校验跑）。

@@ -5,7 +5,6 @@
  *   日后想更新学习主线、读书笔记或知识图谱节点，直接修改下列数组即可：
  *   - STUDY_TRACKS：正在推进或已成体系的知识主线（含进度百分比与关键词胶囊）。
  *   - STUDY_NOTES：笔记与书单卡片，点击卡片可展开查看核心要点 takeaways。
- *   - STUDY_GATE_GRAPH：开场「知识脉络点亮」动画里的 4 个核心簇及子概念。
  */
 
 export const STUDY_HERO = {
@@ -132,39 +131,5 @@ export const STUDY_NOTES: StudyNote[] = [
       '竞速场景必须显式处理所有子任务均失败的聚合错误',
       '对失败节点记录 60s 冷却时间，减少无意义重试开销',
     ],
-  },
-]
-
-export type StudyGateCluster = {
-  id: string
-  label: string
-  sub: string
-  nodes: string[]
-}
-
-export const STUDY_GATE_GRAPH: StudyGateCluster[] = [
-  {
-    id: 'os',
-    label: '操作系统',
-    sub: '调度 · 虚存 · 同步原语',
-    nodes: ['页表映射', 'epoll', 'Mutex', '无锁队列', '上下文切换'],
-  },
-  {
-    id: 'net',
-    label: '网络协议',
-    sub: '传输 · 多路复用 · 容错',
-    nodes: ['TCP 状态机', 'TLS 握手', 'HTTP/2', '连接池', '退避冷却'],
-  },
-  {
-    id: 'algo',
-    label: '数据结构',
-    sub: '分治 · 树 · 复杂度分析',
-    nodes: ['三路快排', '二叉堆', '红黑树', '哈希散列', '单测驱动'],
-  },
-  {
-    id: 'sys',
-    label: '工程系统',
-    sub: '持久化 · 并发 · 观测性',
-    nodes: ['SQLite WAL', 'Midstate', 'Web Worker', '流式状态', '性能剖析'],
   },
 ]

@@ -9,7 +9,6 @@ export type ChannelMeta = {
   en: string
   hueVar: string
   portalDesc: string
-  gateTag: string
   sections: { id: string; label: string }[]
 }
 
@@ -21,7 +20,6 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     en: 'LIFE',
     hueVar: '--hue-life',
     portalDesc: '胶片、街角和日常器物——不谈技术，只留光线。',
-    gateTag: '暗室胶片曝光',
     sections: [
       { id: 'moments', label: '切片' },
       { id: 'rhythm', label: '日常' },
@@ -35,7 +33,6 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     en: 'STUDY',
     hueVar: '--hue-study',
     portalDesc: '操作系统、网络、算法：正在一条条啃的主线。',
-    gateTag: '知识脉络点亮',
     sections: [
       { id: 'tracks', label: '主线' },
       { id: 'notes', label: '笔记' },
@@ -49,7 +46,6 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     en: 'TECH',
     hueVar: '--hue-tech',
     portalDesc: '三个能点开试玩的仓库：翻译面板、桌面 GUI、C 手写数据结构。',
-    gateTag: 'SHA-256 区块挖矿',
     sections: [
       { id: 'projects', label: '项目' },
       { id: 'about', label: '关于' },
@@ -63,7 +59,6 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
     en: 'THOUGHTS',
     hueVar: '--hue-thoughts',
     portalDesc: '写给自己的短札记，和一闪而过的句子。',
-    gateTag: '光波涟漪凝聚',
     sections: [
       { id: 'essays', label: '札记' },
       { id: 'fragments', label: '句摘' },
@@ -73,5 +68,6 @@ export const CHANNELS: Record<ChannelId, ChannelMeta> = {
 }
 
 export function isChannelId(v: string | null | undefined): v is ChannelId {
-  return v === 'life' || v === 'study' || v === 'tech' || v === 'thoughts'
+  // 从 CHANNEL_ORDER 派生：新增频道只改一处，不会漏改这里导致 ?space= 静默失效
+  return (CHANNEL_ORDER as readonly string[]).includes(v as string)
 }

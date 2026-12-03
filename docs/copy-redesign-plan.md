@@ -1,6 +1,6 @@
 # 文案重构方案（Copy Redesign Plan）
 
-- **状态**：待用户确认 / 待工程收口落地（本方案只读调研，不改任何 `src/` 代码）
+- **状态**：主体已落地（Hero 两行楼顶标题、Portal 纯文字目录等均已上线；三个主题开场随视觉重建整体删除，相关章节作废）。本文为当时的只读调研方案，行号与「待确认」状态已过期，仅供追溯。
 - **负责人**：Mistral Large 4（接手 Claude 的文案策划；Claude 三个文案子任务全部 402 失败，未产出内容）
 - **范围**：`index.html` meta + 全站用户可见文案（Portal / Hero / 频道 Hero / Projects / About / Contact / 三个主题开场的提示文案 / `src/data/*.ts` 里的展示文案）
 - **依据**：`docs/copy-improvement-plan.md`（两轮审查结论全部保留）、用户 Q1/Q2 原始需求

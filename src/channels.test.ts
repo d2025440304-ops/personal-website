@@ -3,7 +3,7 @@ import { CHANNELS, CHANNEL_ORDER, isChannelId } from './data/channels'
 
 /**
  * 频道数据的结构不变量。
- * App / Nav / Portal / 各频道门都信任这些字段：id 唯一、章节锚点不重复、
+ * App / Nav / Portal 都信任这些字段：id 唯一、章节锚点不重复、
  * 末章固定是「联系」（Nav 触底点亮逻辑依赖它）。改数据时这些断了会很难查。
  */
 
@@ -22,7 +22,6 @@ describe('channels：四频道结构', () => {
       expect(meta.en, id).toMatch(/^[A-Z]+$/)
       expect(meta.hueVar, id).toMatch(/^--hue-[a-z]+$/)
       expect(meta.portalDesc.length, id).toBeGreaterThan(0)
-      expect(meta.gateTag.length, id).toBeGreaterThan(0)
       expect(meta.sections.length, id).toBeGreaterThan(0)
     }
   })

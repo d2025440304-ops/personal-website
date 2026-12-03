@@ -1,6 +1,6 @@
 # 文案改进计划（Copy Improvement Plan）
 
-- **状态**：已实施并验证完成
+- **状态**：已完结，仅供追溯。后续多轮重构（六 Agent 联合重构、rooftop archive 视觉重建）已再次改写大部分文案与行号；本文的「建议文案」与行号引用不再对应现状，请勿按本文执行改动。当时落地的版本以 commit `c6278e9` / `4809f79` 为准。
 - **范围**：纯文案与 `<meta>` 改动，不碰任何代码逻辑、样式与组件结构
 - **审查日期**：本次审查覆盖 `index.html`、`src/components/` 下全部面向用户的字符串（Hero / Nav / Projects / About / Contact / Gate / CodePanel / ClaudeGuiDemo / QuickTranslateDemo）
 

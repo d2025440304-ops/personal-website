@@ -6,7 +6,6 @@
  *   - LIFE_MOMENTS：每条代表一张暗室胶片切片；若填入 image（如 '/photos/xxx.jpg' 或 import 的图片），
  *     卡片和放大弹窗会自动显示真实照片，不填则以暗室底片构图呈现。
  *   - LIFE_RHYTHM：三组日常偏好标签（最近常听 / 城市角落 / 日常器物）。
- *   - LIFE_GATE_FRAMES：进入「生活」频道前播放的暗室胶片开场里的 4 帧底片。
  */
 
 export const LIFE_HERO = {
@@ -124,44 +123,5 @@ export const LIFE_RHYTHM: LifeRhythmGroup[] = [
     label: '日常器物',
     hueVar: '--hue-ds',
     tags: ['35mm 定焦', '机械键盘', '手冲壶', '方格笔记本'],
-  },
-]
-
-export type LifeGateFrame = {
-  frameNo: string
-  date: string
-  place: string
-  title: string
-  exposure: string
-}
-
-export const LIFE_GATE_FRAMES: LifeGateFrame[] = [
-  {
-    frameNo: '09A',
-    date: '2026.10',
-    place: '晚高峰天桥',
-    title: '五点半的逆光与车流尾灯',
-    exposure: '35mm · f/2.0 · 1/250s',
-  },
-  {
-    frameNo: '14A',
-    date: '2026.09',
-    place: '街角便利店',
-    title: '零点后的冷白灯箱',
-    exposure: '50mm · f/1.8 · 1/60s',
-  },
-  {
-    frameNo: '27A',
-    date: '2026.06',
-    place: '海边渡口',
-    title: '退潮后留在礁石上的反光',
-    exposure: '35mm · f/4.0 · 1/500s',
-  },
-  {
-    frameNo: '36A',
-    date: '2026.03',
-    place: '桌角托盘',
-    title: '待冲洗的几卷负片与旧耳机',
-    exposure: '35mm · f/2.8 · 1/100s',
   },
 ]

@@ -148,6 +148,11 @@ export function createPrefixHasher(prefix: string): PrefixHasher {
 
   return {
     hash(nonce: number, out = defaultOut): Uint32Array {
+      // 前置校验：负数/非整数/超 MAX_SAFE_INTEGER 会走错增量路径或写穿 DIGITS（16 位十进制上限），
+      // 与其静默返回错哈希（负数还会污染前缀缓冲、破坏后续调用），不如显式拒绝。
+      if (!Number.isInteger(nonce) || nonce < 0 || nonce > Number.MAX_SAFE_INTEGER) {
+        throw new RangeError(`nonce 必须是 [0, 2^53) 内的整数，收到 ${nonce}`)
+      }
       let dLen: number
       if (nonce === lastNonce + 1) {
         // 顺序 nonce：直接在 tail 里做十进制加一（摊还 O(1)）

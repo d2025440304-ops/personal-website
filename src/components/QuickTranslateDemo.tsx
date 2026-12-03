@@ -82,6 +82,7 @@ function QuickTranslateDemo() {
 
   const timersRef = useRef<number[]>([])
   const runIdRef = useRef(0)
+  const copyTimerRef = useRef(0)
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) window.clearTimeout(id)
@@ -89,12 +90,24 @@ function QuickTranslateDemo() {
   }, [])
 
   useEffect(() => clearTimers, [clearTimers])
+  // 复制反馈的定时器独立跟踪：连点不叠加，卸载不漏清
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
 
-  // 只要有端点处于冷却中，每秒刷新一次倒计时
+  // 只要有端点处于冷却中，每 500ms 刷新倒计时；冷却到期把端点归位「待命」，
+  // 否则状态会永久停在「冷却跳过」，恢复队列按钮也随之消失
   const hasCooldown = endpoints.some((e) => e.cooldownUntil > now)
   useEffect(() => {
     if (!hasCooldown) return
-    const id = window.setInterval(() => setNow(Date.now()), 500)
+    const id = window.setInterval(() => {
+      const ts = Date.now()
+      setNow(ts)
+      setEndpoints((prev) => {
+        if (!prev.some((e) => e.status === 'cooldown' && e.cooldownUntil <= ts)) return prev
+        return prev.map((e) =>
+          e.status === 'cooldown' && e.cooldownUntil <= ts ? { ...e, status: 'idle' } : e,
+        )
+      })
+    }, 500)
     return () => window.clearInterval(id)
   }, [hasCooldown])
 
@@ -215,7 +228,8 @@ function QuickTranslateDemo() {
     try {
       await navigator.clipboard?.writeText(output)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800)
     } catch {
       // 忽略剪贴板权限拒绝
     }

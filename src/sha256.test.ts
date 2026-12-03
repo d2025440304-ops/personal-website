@@ -183,4 +183,17 @@ describe('createPrefixHasher：挖矿用的 midstate 哈希器', () => {
     expect(toHex(hasher.hash(42))).toBe(toHex(hasher.hash(42)))
     expect(toHex(hasher.hash(42))).toBe(ref('p42'))
   })
+
+  it('非法 nonce（负数/非整数/超 MAX_SAFE_INTEGER）显式拒绝，且不污染后续调用', () => {
+    const hasher = createPrefixHasher('carry:')
+    for (const bad of [-1, -42, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => hasher.hash(bad)).toThrow(RangeError)
+    }
+    // 曾经的回归：hash(-1) 走完整路径后 lastNonce=-1，紧接 hash(0) 会被误判为顺序递增，
+    // 在前缀缓冲里做十进制进位、永久污染这个 hasher。拒绝非法输入后必须仍然正确。
+    expect(toHex(hasher.hash(0))).toBe(ref('carry:0'))
+    expect(toHex(hasher.hash(1))).toBe(ref('carry:1'))
+    expect(toHex(hasher.hash(9))).toBe(ref('carry:9'))
+    expect(toHex(hasher.hash(10))).toBe(ref('carry:10'))
+  })
 })

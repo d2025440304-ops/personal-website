@@ -208,19 +208,19 @@ function CodePanel() {
   const atEnd = stepIdx >= steps.length - 1
   const stepping = current.lines.length > 0
 
+  // updater 保持纯函数（StrictMode 会 double-invoke）：到末步返回同值，
+  // 停表交给下面的 effect，避免把 setPlaying 副作用塞进 updater
   useEffect(() => {
     if (!playing) return
     const timer = window.setInterval(() => {
-      setStepIdx((prev) => {
-        if (prev >= steps.length - 1) {
-          setPlaying(false)
-          return prev
-        }
-        return prev + 1
-      })
+      setStepIdx((prev) => (prev >= steps.length - 1 ? prev : prev + 1))
     }, PLAY_INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [playing, steps.length])
+
+  useEffect(() => {
+    if (playing && atEnd) setPlaying(false)
+  }, [playing, atEnd])
 
   const togglePlay = () => {
     if (playing) {

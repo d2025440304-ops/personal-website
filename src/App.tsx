@@ -155,7 +155,8 @@ function App() {
     setPortalOpen(false)
   }, [])
 
-  const hold = phase === 'gate' || portalOpen
+  // lifting（幕布上卷）期间也锁住主站：此时点导航会 gateRun++ 让重播中的门整个重挂
+  const hold = phase !== 'done' || portalOpen
 
   return (
     <>

@@ -384,6 +384,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  const doneTimerRef = useRef(0)
 
   // 视口与镜头状态全放在 ref 里，由单个 rAF 循环驱动，避免拖拽/缩放触发 React 重渲染
   const viewportRef = useRef<Viewport>(readViewport())
@@ -405,6 +406,8 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     wonStart: 0,
   })
   const rafRef = useRef(0)
+  // syncCanvas 只做尺寸同步；step 经 ref 读取，避免它进 deps 后每次换阶段都把运镜动画 snap 成硬切
+  const stepRef = useRef(step)
 
   // 拖拽与双指缩放：记录当前所有按下的指针；单指平移，双指捏合缩放
   const pointersRef = useRef<Map<number, Point>>(new Map())
@@ -529,8 +532,20 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
           }
         : null
     onLift(receipt)
-    window.setTimeout(onDone, LIFT_MS)
+    doneTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
+
+  // 卸载时清掉离场定时器：陈旧的 onDone 会把重播中的新 Gate 强制收场
+  useEffect(
+    () => () => {
+      if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current)
+    },
+    [],
+  )
+
+  useEffect(() => {
+    stepRef.current = step
+  }, [step])
 
   // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
   useEffect(() => {
@@ -545,9 +560,9 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         const ctx = canvas.getContext('2d')
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
-      if (step >= STEP_READY) {
+      if (stepRef.current >= STEP_READY) {
         moveCam(closeUp(v, posOf(focusRef.current)), 0)
-      } else if (step >= STEP_NET) {
+      } else if (stepRef.current >= STEP_NET) {
         moveCam(overview(v, world.half), 0)
       } else {
         scheduleDraw()
@@ -560,7 +575,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [step, world, posOf, moveCam, scheduleDraw])
+  }, [world, posOf, moveCam, scheduleDraw])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {
@@ -775,6 +790,12 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    // pointerdown 即 capture：拖出窗口/元素外释放也能收到 pointerup，避免残留指针被误判成双指
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // 某些触摸场景下指针已释放则忽略
+    }
     const cur = camRef.current.cur
 
     if (pointersRef.current.size === 1) {
@@ -892,7 +913,11 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="入场动画"
-      onClick={() => !ready && skipToEnd()}
+      onClick={(e) => {
+        // 顶部按钮自理点击；否则「直接进入」会先冒泡到这里白算一遍 skipToEnd
+        if (e.target instanceof Element && e.target.closest('.gate__top-actions')) return
+        if (!ready) skipToEnd()
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

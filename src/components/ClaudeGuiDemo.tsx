@@ -61,6 +61,7 @@ function ClaudeGuiDemo() {
   const [flashSaved, setFlashSaved] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const flashTimerRef = useRef(0)
   const streamLenRef = useRef(streamLen)
   const savedLenRef = useRef(savedLen)
   const lastFlushRef = useRef(0)
@@ -76,6 +77,8 @@ function ClaudeGuiDemo() {
   }, [])
 
   useEffect(() => stopTimer, [stopTimer])
+  // 保存闪烁的定时器独立跟踪：连点不叠加，卸载不漏清
+  useEffect(() => () => window.clearTimeout(flashTimerRef.current), [])
 
   const startStream = useCallback(
     (fromLen: number, spec: SessionSpec) => {
@@ -102,7 +105,8 @@ function ClaudeGuiDemo() {
           setSavedLen(next)
           setCheckpoints((c) => c + 1)
           setFlashSaved(true)
-          window.setTimeout(() => setFlashSaved(false), 260)
+          window.clearTimeout(flashTimerRef.current)
+          flashTimerRef.current = window.setTimeout(() => setFlashSaved(false), 260)
         }
 
         if (finished) {

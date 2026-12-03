@@ -20,7 +20,7 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/main.tsx', 'src/test/**'],
       // 门槛取实测基线（见各仓库 README/AGENTS）留出余量：
-      // jsdom 盲区（Canvas 绘制、鼠标光场）拖低了均分，属已知可接受范围
+      // jsdom 盲区（Canvas 绘制、真实浏览器运镜）拖低了均分，属已知可接受范围
       thresholds: {
         statements: 70,
         branches: 62,

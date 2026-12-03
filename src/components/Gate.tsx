@@ -48,6 +48,8 @@ const RETARGET_AFTER_MS = 4400
 const RETARGET_EVERY_MS = 700
 // 快进时用的难度：约 4000 次尝试，几毫秒内完成
 const FAST_BITS = 12
+// 挖矿总时长上限：超时直接降到快进难度补齐，避免弱机长时间占用 CPU
+const MINE_TOTAL_CAP_MS = 12_000
 
 // step：0..COMMAND.length 是命令打到第几个字，之后每 +1 进入下一段
 const TYPED_END = COMMAND.length
@@ -683,6 +685,40 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     let worker: Worker | null = null
     let raf = 0
     let fallbackStarted = false
+    let finished = false
+    const startedAt = performance.now()
+
+    /** 后台恢复或超时兜底：直接用快进难度同步比完，凭证规则与自然出块一致 */
+    const finishFast = () => {
+      if (!active || finished || document.visibilityState === 'hidden') return
+      finished = true
+      worker?.terminate()
+      worker = null
+      cancelAnimationFrame(raf)
+      const result = raceSync(heads, FAST_BITS)
+      setMine({
+        ...result,
+        bits: FAST_BITS,
+        rate: 0,
+        foundMs: performance.now() - startedAt,
+      })
+      setStep(STEP_WON)
+    }
+
+    /** 页面进入后台时立即停止真实挖矿；Worker 状态不可恢复，回前台直接低难度补齐 */
+    const onVisibility = () => {
+      if (finished) return
+      if (document.visibilityState === 'hidden') {
+        worker?.terminate()
+        worker = null
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else {
+        finishFast()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    const capTimer = window.setTimeout(finishFast, MINE_TOTAL_CAP_MS)
 
     /** Worker 不可用时的降级路径：零分配 midstate 哈希器 + 每帧最多 2ms，避免移动端首屏长阻塞 */
     const startFallback = () => {
@@ -730,6 +766,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
         const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
         if (won >= 0) {
+          finished = true
           setMine({ ...snapshot, winner: won, foundMs: elapsed })
           setStep(STEP_WON)
           return
@@ -758,7 +795,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       worker.onerror = failToFallback
       worker.onmessageerror = failToFallback
       worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
+        if (!active || finished) return
         const msg = e.data
         setMine({
           nonces: msg.nonces,
@@ -769,6 +806,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
           foundMs: msg.foundMs,
         })
         if (msg.type === 'won') {
+          finished = true
           worker?.terminate()
           worker = null
           setStep(STEP_WON)
@@ -788,6 +826,8 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
 
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.clearTimeout(capTimer)
       worker?.terminate()
       cancelAnimationFrame(raf)
     }

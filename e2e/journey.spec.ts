@@ -173,4 +173,47 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     }
     expect(new Set(scales).size).toBeGreaterThanOrEqual(5)
   })
+
+
+  test('页面后台化会终止挖矿 Worker，回前台立即补齐胜者', async ({ page }) => {
+    // 用一个永不回包的假 Worker 把「一直挖不到」变成确定性场景；
+    // 它同时记录 terminate 次数，用来断言 hidden 时真的停掉了后台哈希计算。
+    await page.addInitScript(() => {
+      const state = { constructed: 0, terminated: 0 }
+      ;(window as unknown as { __fakeMiner: typeof state }).__fakeMiner = state
+      window.Worker = class {
+        onmessage: ((e: MessageEvent) => void) | null = null
+        onerror: ((e: ErrorEvent) => void) | null = null
+        onmessageerror: ((e: MessageEvent) => void) | null = null
+        constructor() {
+          state.constructed++
+        }
+        postMessage() {}
+        terminate() {
+          state.terminated++
+        }
+      } as unknown as typeof Worker
+    })
+    await page.goto('/')
+
+    await expect(page.locator('.block--live')).toHaveCount(4, { timeout: GATE_TIMEOUT })
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __fakeMiner: { constructed: number } }).__fakeMiner.constructed))
+      .toBe(1)
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __fakeMiner: { terminated: number } }).__fakeMiner.terminated))
+      .toBe(1)
+    await expect(page.locator('.block--won')).toHaveCount(0)
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect(page.locator('.block--won')).toBeVisible({ timeout: 2_000 })
+  })
 })

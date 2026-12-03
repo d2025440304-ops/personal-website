@@ -149,3 +149,105 @@ describe('Gate：Web Worker 不可用时的降级路径', () => {
     }
   })
 })
+
+
+/** 给 G4 测试安装可手动驱动的假时间与 rAF；返回恢复函数 */
+function installManualClock() {
+  let fakeNow = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (fakeNow += 5))
+
+  const origRaf = window.requestAnimationFrame
+  const origCancel = window.cancelAnimationFrame
+  const rafQueue = new Map<number, FrameRequestCallback>()
+  let rafSeq = 0
+  window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+    rafQueue.set(++rafSeq, cb)
+    return rafSeq
+  }) as typeof window.requestAnimationFrame
+  window.cancelAnimationFrame = ((id: number) => {
+    rafQueue.delete(id)
+  }) as typeof window.cancelAnimationFrame
+
+  const restore = () => {
+    window.requestAnimationFrame = origRaf
+    window.cancelAnimationFrame = origCancel
+  }
+  return { restore }
+}
+
+/** 走完打字与网络成形，进入 STEP_MINE（四个候选矿工块出现） */
+function advanceToMining() {
+  let guard = 0
+  while (document.querySelectorAll('.block--live').length < 4 && guard++ < 200) {
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+  }
+  expect(document.querySelectorAll('.block--live')).toHaveLength(4)
+}
+
+/** 从已定胜者的 Gate 点击「进入主页」，返回可验证凭证 */
+function liftAndReadReceipt(onLift: ReturnType<typeof vi.fn>): GuestReceipt {
+  act(() => {
+    vi.advanceTimersByTime(1400)
+  })
+  fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+  expect(onLift).toHaveBeenCalledTimes(1)
+  const receipt = onLift.mock.calls[0][0] as GuestReceipt
+  const tip = buildHistory()[3].hash
+  const head = minerHeader(visitorInput(), tip, receipt.miner)
+  const words = sha256(`${head}${receipt.nonce}`)
+  expect(toHex(words)).toBe(receipt.hash)
+  expect(meetsTarget(words, receipt.bits)).toBe(true)
+  return receipt
+}
+
+describe('Gate：后台与总时长保护（G4）', () => {
+  it('页面 hidden 时停挖矿，visible 后用快进难度立即补齐且凭证可验证', () => {
+    const onLift = vi.fn()
+    const { restore } = installManualClock()
+    try {
+      render(<Gate onLift={onLift} onDone={vi.fn()} />)
+      advanceToMining()
+      expect(document.querySelector('.block--won')).toBeNull()
+
+      const visibility = vi.spyOn(document, 'visibilityState', 'get')
+      visibility.mockReturnValue('hidden')
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(document.querySelector('.block--won')).toBeNull()
+
+      visibility.mockReturnValue('visible')
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(document.querySelector('.block--won')).not.toBeNull()
+
+      const receipt = liftAndReadReceipt(onLift)
+      expect(receipt.bits).toBe(12) // FAST_BITS
+    } finally {
+      restore()
+    }
+  })
+
+  it('挖矿超过 12 秒未出块时，用快进难度兜底补齐', () => {
+    const onLift = vi.fn()
+    const { restore } = installManualClock()
+    try {
+      render(<Gate onLift={onLift} onDone={vi.fn()} />)
+      advanceToMining()
+      expect(document.querySelector('.block--won')).toBeNull()
+
+      act(() => {
+        vi.advanceTimersByTime(12_000)
+      })
+      expect(document.querySelector('.block--won')).not.toBeNull()
+
+      const receipt = liftAndReadReceipt(onLift)
+      expect(receipt.bits).toBe(12) // FAST_BITS
+    } finally {
+      restore()
+    }
+  })
+})

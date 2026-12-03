@@ -26,6 +26,7 @@ type MockProps = {
   onLift?: (receipt?: GuestReceipt | null) => void
   onDone?: () => void
   onBackToPortal?: () => void
+  suspended?: boolean
 }
 
 vi.mock('./components/Portal', () => ({
@@ -39,8 +40,8 @@ vi.mock('./components/Portal', () => ({
 }))
 
 vi.mock('./components/Gate', () => ({
-  default: ({ onLift, onDone, onBackToPortal }: MockProps) => (
-    <div data-testid="gate-mock">
+  default: ({ onLift, onDone, onBackToPortal, suspended }: MockProps) => (
+    <div data-testid="gate-mock" inert={suspended}>
       <button type="button" onClick={() => { onLift?.(RECEIPT); onDone?.() }}>mock-带凭证进入</button>
       <button type="button" onClick={() => { onLift?.(null); onDone?.() }}>mock-无凭证进入</button>
       {onBackToPortal && <button type="button" onClick={onBackToPortal}>mock-回门扉</button>}
@@ -155,7 +156,7 @@ describe('App：四频道门户状态机', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'mock-回门扉' }))
     expect(screen.getByTestId('portal-mock')).toBeInTheDocument()
-    expect(screen.getByTestId('gate-mock')).toBeInTheDocument()
+    expect(screen.getByTestId('gate-mock')).toHaveAttribute('inert')
   })
 
   it('页脚「切换门扉」：门扉回归', () => {

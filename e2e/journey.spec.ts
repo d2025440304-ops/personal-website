@@ -102,4 +102,30 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(page.locator('#essays')).toBeVisible()
     await expect(page).toHaveURL(/space=thoughts/)
   })
+
+  test('索引层覆盖区块门：Enter 选择频道，Esc 不会快进门扉', async ({ page }) => {
+    await page.goto('/')
+    const gate = page.getByRole('dialog', { name: '入场动画' })
+    await expect(gate).toBeVisible()
+
+    await page.getByRole('button', { name: '切换入口' }).click()
+    const portal = page.getByRole('dialog', { name: '频道索引' })
+    await expect(portal).toBeVisible()
+    await expect(gate).not.toHaveClass(/gate--ready/)
+
+    await page.keyboard.press('Escape')
+    await expect(portal).toBeHidden()
+    await expect(gate).toBeVisible()
+    await expect(gate).not.toHaveClass(/gate--ready/)
+
+    await page.getByRole('button', { name: '进入主页' }).waitFor({ state: 'visible', timeout: GATE_TIMEOUT })
+    await page.getByRole('button', { name: '切换入口' }).click()
+    const life = row(page, '生活')
+    await life.focus()
+    await page.keyboard.press('Enter')
+
+    await expect(portal).toBeHidden()
+    await expect(page.locator('#moments')).toBeVisible()
+    await expect(gate).toBeHidden()
+  })
 })

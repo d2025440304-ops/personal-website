@@ -358,9 +358,11 @@ type Props = {
   onDone: () => void
   /** 回到四选一入口门扉 */
   onBackToPortal?: () => void
+  /** 频道索引打开时暂停门扉交互 */
+  suspended?: boolean
 }
 
-function Gate({ onLift, onDone, onBackToPortal }: Props) {
+function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
@@ -425,6 +427,13 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const dragRef = useRef<{ px: number; py: number; cx: number; cy: number; moved: boolean } | null>(null)
   const pinchRef = useRef<{ dist: number; cx: number; cy: number; s: number; wx: number; wy: number } | null>(null)
   const suppressClickRef = useRef(false)
+
+  useEffect(() => {
+    if (!suspended) return
+    pointersRef.current.clear()
+    dragRef.current = null
+    pinchRef.current = null
+  }, [suspended])
 
   const ready = step >= STEP_READY
   const winner = mine?.winner ?? null
@@ -532,27 +541,29 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 快进到最后一步：还没人挖到就以低难度当场比完 */
   const skipToEnd = useCallback(() => {
+    if (suspended) return
     setJumped(true)
     setMine((m) => (m?.winner != null ? m : mineFast()))
     focusRef.current = last
     setFocusIdx(last)
     setStep(STEP_READY)
-  }, [mineFast, last])
+  }, [suspended, mineFast, last])
 
   /** 翻看第 i 个区块：镜头飞过去，详情面板换成它 */
   const focusBlock = useCallback(
     (i: number) => {
+      if (suspended) return
       const next = (i + total) % total
       focusRef.current = next
       setFocusIdx(next)
       moveCam(closeUp(viewportRef.current, posOf(next)), 800)
     },
-    [total, posOf, moveCam],
+    [suspended, total, posOf, moveCam],
   )
 
   /** 开始离场：量出裂缝位置，通知父组件，等过渡结束再通知卸载 */
   const lift = useCallback(() => {
-    if (liftingRef.current) return
+    if (suspended || liftingRef.current) return
     liftingRef.current = true
     const h = window.innerHeight
     const r = blockRefs.current[focusIdx]?.getBoundingClientRect()
@@ -571,7 +582,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
         : null
     onLift(receipt)
     liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
-  }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
+  }, [suspended, focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
   // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
   useEffect(() => {
@@ -774,11 +785,15 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     if (ready) enterRef.current?.focus()
   }, [ready])
 
-  // 全局按键：没播完时任意键快进；播完后 ← → ↑ ↓ 翻看区块，Enter 进入
+  // 全局按键：动画中仅 Space / Enter / Escape 快进；完成后方向键翻看，Enter 进入
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (suspended || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
       if (!ready) {
-        skipToEnd()
+        if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ' || e.code === 'Space') {
+          e.preventDefault()
+          skipToEnd()
+        }
         return
       }
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -795,7 +810,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ready, lift, skipToEnd, focusBlock, focusIdx])
+  }, [suspended, ready, lift, skipToEnd, focusBlock, focusIdx])
 
   // 滚轮缩放：以指针所在的世界坐标为不动点，直接修改 camRef 不触发 React 重渲染
   useEffect(() => {
@@ -834,7 +849,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 拖拽平移 + 双指捏合缩放：直接改 camRef 并预约 rAF 重绘，零 React 重渲染 */
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
+    if (suspended || !ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const cur = camRef.current.cur
 
@@ -862,7 +877,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return
+    if (suspended || !pointersRef.current.has(e.pointerId)) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
     if (pointersRef.current.size >= 2 && pinchRef.current) {
@@ -896,6 +911,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (suspended) return
     pointersRef.current.delete(e.pointerId)
     if (pointersRef.current.size === 1) {
       const [rem] = [...pointersRef.current.values()]
@@ -912,7 +928,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 点区块：拖拽结束时的那次 click 不算 */
   const onBlockClick = (i: number) => {
-    if (suppressClickRef.current) {
+    if (suspended || suppressClickRef.current) {
       suppressClickRef.current = false
       return
     }
@@ -942,7 +958,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     lifting ? 'gate--lifting' : '',
     jumped || reduced ? 'gate--still' : '',
     ready ? 'gate--ready' : '',
-    dragging ? 'gate--dragging' : '',
+    dragging && !suspended ? 'gate--dragging' : '',
   ].join(' ')
 
   return (
@@ -953,7 +969,16 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="入场动画"
-      onClick={() => !ready && skipToEnd()}
+      inert={suspended}
+      onClick={(e) => {
+        if (
+          !suspended &&
+          !ready &&
+          !(e.target as HTMLElement).closest('.gate__hud, .gate__skip')
+        ) {
+          skipToEnd()
+        }
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

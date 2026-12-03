@@ -93,6 +93,44 @@ describe('Gate：减弱动效路径', () => {
     expect(onLift.mock.calls[0][0]).not.toBeNull()
   })
 
+  it('挂起时不会响应键盘或指针输入', () => {
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+    const onLift = vi.fn()
+    const { container } = render(
+      <Gate onLift={onLift} onDone={vi.fn()} suspended />,
+    )
+    const gate = screen.getByRole('dialog', { name: '入场动画' })
+
+    expect(gate).toHaveAttribute('inert')
+    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.click(gate)
+    fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+    expect(container.querySelector('.gate--ready')).toBeNull()
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Tab', false, false, false, false, false],
+    ['Shift', false, false, false, false, false],
+    ['r', true, false, false, false, false],
+    ['r', false, true, false, false, false],
+    ['r', false, false, true, false, false],
+    ['Enter', false, false, false, false, true],
+    ['Enter', false, false, false, true, false],
+    [' ', false, false, false, false, true],
+    ['Escape', false, false, false, false, true],
+  ])(
+    '未完成时按 %s（修饰键：%s/%s/%s/%s）仅允许明确的快进键',
+    (key, metaKey, ctrlKey, altKey, shiftKey, shouldSkip) => {
+      window.matchMedia = (query: string) => makeMediaQuery(false, query)
+      render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+      const gate = screen.getByRole('dialog', { name: '入场动画' })
+
+      fireEvent.keyDown(window, { key, metaKey, ctrlKey, altKey, shiftKey })
+      expect(gate.classList.contains('gate--ready')).toBe(shouldSkip)
+    },
+  )
+
   it('区块索引条完整：5 个翻看按钮（4 个预挖块 + 1 个访客块）', () => {
     render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
     const chips = within(screen.getByRole('navigation', { name: '区块索引' })).getAllByRole('button')

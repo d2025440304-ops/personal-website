@@ -126,3 +126,21 @@ describe('Gate：键盘翻看', () => {
     expect(chips[4]).toHaveAttribute('aria-current', 'true')
   })
 })
+
+describe('Gate：离场生命周期', () => {
+  it('离场途中被卸载时不再补发 onDone（否则会把刚回的门扉关掉）', () => {
+    const onLift = vi.fn()
+    const onDone = vi.fn()
+    const { unmount } = render(<Gate onLift={onLift} onDone={onDone} onBackToPortal={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '直接进入' }))
+    expect(onLift).toHaveBeenCalledTimes(1)
+
+    // 幕布还在收（LIFT_MS 未到）就被卸载：等价于这期间点了「切换入口」
+    unmount()
+    act(() => {
+      vi.advanceTimersByTime(1100)
+    })
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})

@@ -384,6 +384,9 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const enterRef = useRef<HTMLButtonElement>(null)
   const liftingRef = useRef(false)
+  // 离场定时器：组件先被卸载（例如点「切换入口」）时必须清掉，
+  // 否则它还会飘一次 onDone 到父组件，把用户刚打开的门扉直接关掉
+  const liftTimerRef = useRef<number | null>(null)
 
   // 视口与镜头状态全放在 ref 里，由单个 rAF 循环驱动，避免拖拽/缩放触发 React 重渲染
   const viewportRef = useRef<Viewport>(readViewport())
@@ -529,7 +532,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
           }
         : null
     onLift(receipt)
-    window.setTimeout(onDone, LIFT_MS)
+    liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
   // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
@@ -768,6 +771,13 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     root.style.overflow = 'hidden'
     return () => {
       root.style.overflow = prev
+    }
+  }, [])
+
+  // 卸载时收回离场定时器，避免它越过卸载继续驱动父组件的状态机
+  useEffect(() => {
+    return () => {
+      if (liftTimerRef.current !== null) window.clearTimeout(liftTimerRef.current)
     }
   }, [])
 

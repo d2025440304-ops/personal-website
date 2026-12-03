@@ -202,7 +202,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
       .toBe(1)
 
     await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await expect
@@ -211,7 +211,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(page.locator('.block--won')).toHaveCount(0)
 
     await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false })
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await expect(page.locator('.block--won')).toBeVisible({ timeout: 2_000 })

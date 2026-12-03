@@ -5,6 +5,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # PR 上只跑校验，不部署；否则坏掉的改动要等合进 main 才会被发现
+  pull_request:
+    branches: [main]
   # 允许在 Actions 页面手动触发
   workflow_dispatch:
 
@@ -36,6 +39,9 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
+      - name: 静态检查
+        run: npm run lint
+
       - name: 运行测试
         run: npm test
 
@@ -51,6 +57,8 @@ jobs:
           path: ./dist
 
   deploy:
+    # PR 只验证构建，不发布；用 push 或手动触发才算要上线
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -149,13 +149,12 @@ function ClaudeGuiDemo() {
   return (
     <div className="frame demo demo--cc" aria-label="Claude Code GUI 流式持久化互动演示">
       <div className="demo__head">
-        <div className="demo__tabs" role="tablist" aria-label="会话列表">
+        <div className="demo__tabs" role="group" aria-label="会话列表">
           {SESSIONS.map((s, idx) => (
             <button
               key={s.id}
               type="button"
-              role="tab"
-              aria-selected={idx === sessionIdx}
+              aria-pressed={idx === sessionIdx}
               className={`demo__chip ${idx === sessionIdx ? 'demo__chip--active' : ''}`}
               onClick={() => switchSession(idx)}
             >

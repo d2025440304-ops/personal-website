@@ -790,9 +790,12 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    // pointerdown 即 capture：拖出窗口/元素外释放也能收到 pointerup，避免残留指针被误判成双指
+    // pointerdown 即 capture：拖出窗口/元素外释放也能收到 pointerup，避免残留指针被误判成双指。
+    // 注意不能 capture 到根容器——Chromium 会把 click 重定向到「按下/抬起目标的公共祖先」，
+    // 区块卡片的 onClick 会因此永远收不到。capture 到按下所在的 .block（否则根），click 目标保持不变。
+    const captureEl = (e.target as HTMLElement).closest('.block') ?? e.currentTarget
     try {
-      e.currentTarget.setPointerCapture(e.pointerId)
+      captureEl.setPointerCapture(e.pointerId)
     } catch {
       // 某些触摸场景下指针已释放则忽略
     }

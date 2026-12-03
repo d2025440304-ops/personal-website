@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # GitHub Actions 每周检查，配合 pinned SHA 以 PR 形式升级
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # npm 依赖每周检查，目录为仓库根目录
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"

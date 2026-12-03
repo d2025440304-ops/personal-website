@@ -19,10 +19,8 @@ describe('channels：四频道结构', () => {
       expect(meta.id, id).toBe(id)
       expect(meta.index, id).toMatch(/^\d{2}$/)
       expect(meta.label, id).toBeTruthy()
-      expect(meta.en, id).toMatch(/^[A-Z]+$/)
       expect(meta.hueVar, id).toMatch(/^--hue-[a-z]+$/)
       expect(meta.portalDesc.length, id).toBeGreaterThan(0)
-      expect(meta.gateTag.length, id).toBeGreaterThan(0)
       expect(meta.sections.length, id).toBeGreaterThan(0)
     }
   })

@@ -32,7 +32,7 @@ function Hero() {
           <p className="hero__kicker">Dai · 大一 · 后端方向</p>
           <h1 className="hero__title">
             {TITLE_LINES.map((line, i) => (
-              <span className="hero__line" key={line}>
+              <span className="hero__line" key={i}>
                 <span style={{ animationDelay: `${150 + i * 70}ms` }}>{line}</span>
               </span>
             ))}

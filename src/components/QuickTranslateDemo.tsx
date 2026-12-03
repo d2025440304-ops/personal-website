@@ -133,7 +133,8 @@ function QuickTranslateDemo() {
           setNow(ts)
           setEndpoints((prev) =>
             prev.map((item) =>
-              item.id === ep.id
+              // 已被胜出者取消的端点不再翻成「请求失败」：取消是终态
+              item.id === ep.id && item.status === 'racing'
                 ? { ...item, status: 'failed', ms: failDelay, cooldownUntil: ts + COOLDOWN_MS }
                 : item,
             ),
@@ -196,8 +197,10 @@ function QuickTranslateDemo() {
       return {
         ...ep,
         broken: nextBroken,
-        cooldownUntil: nextBroken ? Date.now() + COOLDOWN_MS : 0,
-        status: nextBroken ? ('cooldown' as const) : ('idle' as const),
+        // 标记故障不等于已经在冷却：下一次请求时该端点先真的失败，再按失败进入 60 秒冷却。
+        // 否则「请求失败」这个状态要等一分钟才可能出现，演示等于没演示。
+        cooldownUntil: 0,
+        status: 'idle' as const,
         ms: null,
       }
     })
@@ -297,13 +300,15 @@ function QuickTranslateDemo() {
         {endpoints.map((ep) => {
           const coolingSec = Math.max(0, Math.ceil((ep.cooldownUntil - now) / 1000))
           const isCooling = coolingSec > 0
-          const effectiveStatus: EndpointStatus =
-            // 冷却到期后回落到「待命」，而不是永远停在「冷却跳过」
-            isCooling && ep.status !== 'failed'
-              ? 'cooldown'
-              : ep.status === 'cooldown'
-                ? 'idle'
-                : ep.status
+          const effectiveStatus: EndpointStatus = isCooling
+            ? // 刚失败的那一路在冷却里仍显示「请求失败」，把失败这件事说清楚
+              ep.status === 'failed'
+              ? 'failed'
+              : 'cooldown'
+            : // 冷却到期后回落到「待命」，不再停在「冷却跳过」或「请求失败」
+              ep.status === 'failed' || ep.status === 'cooldown'
+              ? 'idle'
+              : ep.status
           return (
             <div className={`qt__ep qt__ep--${effectiveStatus}`} key={ep.id}>
               <span className="qt__ep-name">{ep.name}</span>

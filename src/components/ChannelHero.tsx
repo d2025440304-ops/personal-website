@@ -1,12 +1,13 @@
 import doves from '../assets/void-doves.webp'
 import liveFrame from '../assets/live-frame.webp'
+import type { ChannelId } from '../data/channels'
 import './Hero.css'
 
 type Props = {
+  /** 频道 id：首屏插图与 --channel-hero 修饰类都由它决定，不再从色相变量里截字符串 */
+  channel: ChannelId
   lines: string[]
   lede: string
-  hueVar: string
-  hue2Var: string
   primaryLabel: string
   primaryHref: string
   secondaryLabel: string
@@ -19,15 +20,14 @@ type Props = {
  * 学习保持纯排版；三者通过不同视觉密度区分开。
  */
 function ChannelHero({
+  channel,
   lines,
   lede,
-  hueVar,
   primaryLabel,
   primaryHref,
   secondaryLabel,
   secondaryHref,
 }: Props) {
-  const channel = hueVar.replace('--hue-', '')
   const art = channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null
 
   return (
@@ -47,7 +47,7 @@ function ChannelHero({
         <div className="channel-hero__copy">
           <h1 className="channel-hero__title">
             {lines.map((line, i) => (
-              <span className="channel-hero__line" key={line}>
+              <span className="channel-hero__line" key={i}>
                 <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
               </span>
             ))}

@@ -138,25 +138,13 @@ function App() {
     setGateRun((n) => n + 1)
   }, [])
 
-  const chooseFromPortal = useCallback(
+  /** 从索引层进入一个频道：记下已入场、关掉索引、结束后把焦点交还正文 */
+  const enterFromPortal = useCallback(
     (next: ChannelId) => {
       writeStorage(KEY, '1')
       setPortalOpen(false)
       setPhase('done')
       switchChannel(next)
-      // 索引层卸载后焦点交还正文，不跌回 body
-      focusMain()
-    },
-    [switchChannel, focusMain],
-  )
-
-  const closePortal = useCallback(
-    (next: ChannelId) => {
-      writeStorage(KEY, '1')
-      setPortalOpen(false)
-      setPhase('done')
-      switchChannel(next)
-      // 索引层卸载后焦点交还正文，不跌回 body
       focusMain()
     },
     [switchChannel, focusMain],
@@ -221,8 +209,8 @@ function App() {
       {portalOpen && (
         <Portal
           initialChannel={channel}
-          onSelect={chooseFromPortal}
-          onSkip={closePortal}
+          onSelect={enterFromPortal}
+          onSkip={enterFromPortal}
           onClose={closePortalOverlay}
         />
       )}

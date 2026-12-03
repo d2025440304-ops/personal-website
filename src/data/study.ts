@@ -2,10 +2,9 @@
  * 「学习」频道内容数据
  * --------------------------------------------
  * 使用说明：
- *   日后想更新学习主线、读书笔记或知识图谱节点，直接修改下列数组即可：
- *   - STUDY_TRACKS：正在推进或已成体系的知识主线（含进度百分比与关键词胶囊）。
+ *   日后想更新学习主线或读书笔记，直接修改下列数组即可：
+ *   - STUDY_TRACKS：正在推进或已成体系的知识主线（关键词胶囊）。
  *   - STUDY_NOTES：笔记与书单卡片，点击卡片可展开查看核心要点 takeaways。
- *   - STUDY_GATE_GRAPH：开场「知识脉络点亮」动画里的 4 个核心簇及子概念。
  */
 
 export const STUDY_HERO = {
@@ -20,7 +19,6 @@ export type StudyTrack = {
   num: string
   title: string
   status: '深入中' | '已成体系' | '持续补充'
-  progress: number
   hueVar: string
   summary: string
   topics: string[]
@@ -32,7 +30,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '01',
     title: '操作系统与并发原语',
     status: '深入中',
-    progress: 72,
     hueVar: '--hue-study',
     summary: '顺着虚拟内存、页表映射与进程调度往下挖，用小实验验证锁竞争、无锁队列与条件变量的边界条件。',
     topics: ['虚拟内存', 'epoll 事件循环', 'Mutex / Condvar', '内存屏障'],
@@ -42,7 +39,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '02',
     title: '网络协议与本地存储',
     status: '持续补充',
-    progress: 64,
     hueVar: '--hue-cc',
     summary: '关注连接复用、超时退避与 WAL 日志持久化，尽量把书里的状态机落到实际抓包和崩溃恢复测试里。',
     topics: ['TCP 状态机', 'HTTP/2 多路复用', 'SQLite WAL', '指数退避'],
@@ -52,7 +48,6 @@ export const STUDY_TRACKS: StudyTrack[] = [
     num: '03',
     title: '数据结构与算法分析',
     status: '已成体系',
-    progress: 88,
     hueVar: '--hue-ds',
     summary: '用 C99 从零实现线性表、堆、平衡树与各类排序，给每个结构补全边界单测并对照时间复杂度曲线。',
     topics: ['三路快排', '二叉堆', '红黑树旋转', '复杂度推导'],
@@ -132,39 +127,5 @@ export const STUDY_NOTES: StudyNote[] = [
       '竞速场景必须显式处理所有子任务均失败的聚合错误',
       '对失败节点记录 60s 冷却时间，减少无意义重试开销',
     ],
-  },
-]
-
-export type StudyGateCluster = {
-  id: string
-  label: string
-  sub: string
-  nodes: string[]
-}
-
-export const STUDY_GATE_GRAPH: StudyGateCluster[] = [
-  {
-    id: 'os',
-    label: '操作系统',
-    sub: '调度 · 虚存 · 同步原语',
-    nodes: ['页表映射', 'epoll', 'Mutex', '无锁队列', '上下文切换'],
-  },
-  {
-    id: 'net',
-    label: '网络协议',
-    sub: '传输 · 多路复用 · 容错',
-    nodes: ['TCP 状态机', 'TLS 握手', 'HTTP/2', '连接池', '退避冷却'],
-  },
-  {
-    id: 'algo',
-    label: '数据结构',
-    sub: '分治 · 树 · 复杂度分析',
-    nodes: ['三路快排', '二叉堆', '红黑树', '哈希散列', '单测驱动'],
-  },
-  {
-    id: 'sys',
-    label: '工程系统',
-    sub: '持久化 · 并发 · 观测性',
-    nodes: ['SQLite WAL', 'Midstate', 'Web Worker', '流式状态', '性能剖析'],
   },
 ]

@@ -4,10 +4,8 @@ import {
   LIFE_HERO,
   LIFE_MOMENTS,
   LIFE_RHYTHM,
-  LIFE_GATE_FRAMES,
 } from './data/life'
 import {
-  STUDY_GATE_GRAPH,
   STUDY_HERO,
   STUDY_NOTES,
   STUDY_TRACKS,
@@ -50,15 +48,6 @@ describe('data/life：生活频道数据', () => {
     }
   })
 
-  it('LIFE_GATE_FRAMES：开场 4 帧底片齐全', () => {
-    expect(LIFE_GATE_FRAMES).toHaveLength(4)
-    expect(unique(LIFE_GATE_FRAMES.map((f) => f.frameNo))).toBe(true)
-    for (const f of LIFE_GATE_FRAMES) {
-      for (const field of [f.frameNo, f.date, f.place, f.title, f.exposure] as string[]) {
-        expect(field.length).toBeGreaterThan(0)
-      }
-    }
-  })
 
   it('LIFE_RHYTHM：三组日常坐标，标签非空且组内不重复', () => {
     expect(LIFE_RHYTHM.length).toBeGreaterThan(0)
@@ -79,12 +68,10 @@ describe('data/life：生活频道数据', () => {
 })
 
 describe('data/study：学习频道数据', () => {
-  it('STUDY_TRACKS：id 唯一、推进度 0–100、状态枚举合法', () => {
+  it('STUDY_TRACKS：id 唯一、状态枚举合法', () => {
     expect(STUDY_TRACKS.length).toBeGreaterThan(0)
     expect(unique(STUDY_TRACKS.map((t) => t.id))).toBe(true)
     for (const t of STUDY_TRACKS) {
-      expect(t.progress).toBeGreaterThanOrEqual(0)
-      expect(t.progress).toBeLessThanOrEqual(100)
       expect(['深入中', '已成体系', '持续补充']).toContain(t.status)
       expect(t.hueVar).toMatch(/^--hue-/)
       expect(t.title.length).toBeGreaterThan(0)
@@ -106,15 +93,6 @@ describe('data/study：学习频道数据', () => {
     expect(STUDY_NOTES.some((n) => n.kind === '书单')).toBe(true)
   })
 
-  it('STUDY_GATE_GRAPH：开场 4 个知识簇，簇 id 唯一、子概念非空', () => {
-    expect(STUDY_GATE_GRAPH).toHaveLength(4)
-    expect(unique(STUDY_GATE_GRAPH.map((c) => c.id))).toBe(true)
-    for (const c of STUDY_GATE_GRAPH) {
-      expect(c.label.length).toBeGreaterThan(0)
-      expect(c.sub.length).toBeGreaterThan(0)
-      expect(c.nodes.length).toBeGreaterThan(0)
-    }
-  })
 
   it('STUDY_HERO：首屏文案字段齐全', () => {
     expect(STUDY_HERO.lines.length).toBeGreaterThan(0)

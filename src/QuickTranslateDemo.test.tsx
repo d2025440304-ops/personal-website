@@ -16,6 +16,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   cleanup()
 })
 
@@ -87,52 +88,60 @@ describe('QuickTranslateDemo：竞速', () => {
 })
 
 describe('QuickTranslateDemo：故障与冷却', () => {
-  it('模拟故障：端点进入 60s 冷却，竞速时跳过；恢复队列一键复原', () => {
+  /** 把模拟延迟钉成确定值：按调用顺序取随机数（先故障延迟，再各端点延迟） */
+  const withRandom = (values: number[]) => {
+    let i = 0
+    vi.spyOn(Math, 'random').mockImplementation(() => values[Math.min(i++, values.length - 1)])
+  }
+
+  it('标记故障不立刻冷却：下一次请求先真的失败，再按失败计 60s 冷却', () => {
+    withRandom([0, 0.99, 0.99, 0.99]) // 故障 90ms 到，胜出约 352ms 才到
     render(<QuickTranslateDemo />)
 
-    // 手动置一个端点故障
-    const ep = screen.getAllByRole('button', { name: '模拟故障' })[0]
-    fireEvent.click(ep)
-    expect(ep.textContent).toBe('已设故障')
-    expect(epStates()[0]).toBe('冷却 60s')
-    expect(document.querySelector('.qt__ep--cooldown')).not.toBeNull()
+    const broken = screen.getAllByRole('button', { name: '模拟故障' })[0]
+    fireEvent.click(broken)
+    expect(broken.textContent).toBe('已设故障')
+    // 关键：此刻还没有冷却。故障要等下一次请求才暴露，否则「请求失败」一分钟内都看不到
+    expect(epStates()[0]).toBe('待命')
+    expect(document.querySelectorAll('.qt__ep--cooldown')).toHaveLength(0)
 
-    // 竞速：故障端点保持冷却被跳过（状态类不变），其余三路正常比
+    fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
+    finishRace()
+    expect(document.querySelectorAll('.qt__ep--failed')).toHaveLength(1)
+    expect(epStates()[0]).toBe('冷却 60s')
+
+    // 冷却期间再竞速：这一路被跳过，另外三路照常比
     fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
     expect(document.querySelectorAll('.qt__ep--cooldown')).toHaveLength(1)
     finishRace()
     expect(document.querySelectorAll('.qt__ep--cooldown')).toHaveLength(1)
-    expect(epStates().slice(1).filter((s) => s === '已取消')).toHaveLength(2)
 
-    // 恢复队列
+    // 恢复队列一键复原
     fireEvent.click(screen.getByRole('button', { name: '恢复队列' }))
     expect(epStates().every((s) => s === '待命')).toBe(true)
     expect(screen.getAllByRole('button', { name: '模拟故障' })).toHaveLength(4)
   })
 
-  it('冷却到期后的故障端点：竞速中真实失败并重新进入冷却', () => {
+  it('被抢先取消的故障端点不再翻成「请求失败」', () => {
+    // 胜出 95ms 先落地，故障定时器 199ms 才到期：取消是终态
+    withRandom([0.99, 0, 0.5, 0.5])
     render(<QuickTranslateDemo />)
-    fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
 
-    // 等 60s 冷却过期再竞速
-    act(() => {
-      vi.advanceTimersByTime(61_000)
-    })
+    fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
     fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
     finishRace()
 
-    // 故障端点这次真的去请求了（90–200ms 模拟延迟）：状态进入 failed 并重新计 60s 冷却
-    // （展示文案被倒计时覆盖，按状态类断言）
-    expect(document.querySelector('.qt__ep--failed')).not.toBeNull()
-    expect(screen.getByRole('button', { name: '恢复队列' })).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: '已设故障' })[0]) // 解除故障
-    expect(screen.queryByRole('button', { name: '恢复队列' })).toBeNull()
+    expect(epStates()[0]).toBe('已取消')
+    expect(document.querySelectorAll('.qt__ep--failed')).toHaveLength(0)
   })
 
-  it('冷却到期后（未竞速）回落到「待命」，不再停在「冷却跳过」', () => {
+  it('冷却到期后（未竞速）回落到「待命」，不再停在「请求失败」', () => {
+    withRandom([0, 0.99, 0.99, 0.99])
     render(<QuickTranslateDemo />)
 
     fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
+    fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
+    finishRace()
     expect(epStates()[0]).toBe('冷却 60s')
 
     // 快进 61s：冷却到期 + 至少一次 500ms 倒计时刷新，期间不发起新竞速
@@ -140,7 +149,7 @@ describe('QuickTranslateDemo：故障与冷却', () => {
       vi.advanceTimersByTime(61_000)
     })
 
-    // 第一个端点回到「待命」，而不是永远显示「冷却跳过」（故障标记仍在按钮上）
+    // 故障标记仍在按钮上，但状态回到「待命」，不再显示「冷却跳过」或「请求失败」
     expect(epStates()[0]).toBe('待命')
     expect(epStates().filter((s) => s === '冷却跳过')).toHaveLength(0)
   })

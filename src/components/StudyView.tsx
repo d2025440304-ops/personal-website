@@ -24,8 +24,7 @@ function StudyView() {
       <ChannelHero
         lines={STUDY_HERO.lines}
         lede={STUDY_HERO.lede}
-        hueVar="--hue-study"
-        hue2Var="--hue-cc"
+        channel="study"
         primaryLabel={STUDY_HERO.primaryLabel}
         primaryHref="#tracks"
         secondaryLabel={STUDY_HERO.secondaryLabel}

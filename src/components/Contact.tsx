@@ -29,7 +29,7 @@ type Props = {
 
 /**
  * 联系板块 + 页脚
- * 右栏用暗场玻璃展卡收束大号邮箱与胶囊操作按钮；
+ * 右栏是硬边细线围出的一格：大号邮箱 + 三颗操作按钮（不做玻璃卡片与光晕）；
  * 页脚附上本站源码链接，以及重看当前开场与切换门扉入口。
  */
 function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {

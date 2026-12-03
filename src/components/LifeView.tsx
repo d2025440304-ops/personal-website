@@ -52,8 +52,7 @@ function LifeView() {
       <ChannelHero
         lines={LIFE_HERO.lines}
         lede={LIFE_HERO.lede}
-        hueVar="--hue-life"
-        hue2Var="--hue-cc"
+        channel="life"
         primaryLabel={LIFE_HERO.primaryLabel}
         primaryHref="#moments"
         secondaryLabel={LIFE_HERO.secondaryLabel}

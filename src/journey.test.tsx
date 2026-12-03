@@ -12,6 +12,12 @@ import { makeMediaQuery } from './test/match-media'
  */
 
 const portal = () => screen.getByRole('dialog', { name: '频道索引' })
+/** React.lazy 的频道 chunk 是真实动态 import；等模块落地后再断言章节锚点 */
+const settleLazyViews = async () => {
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+}
 const CARD_ORDER = ['生活', '学习', '技术', '感悟'] as const
 /** 索引层每行是真按钮；按行内标签精确定位，避开「直接进入生活」与描述里的同名文字 */
 const card = (label: (typeof CARD_ORDER)[number]) => {
@@ -78,6 +84,7 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     fireEvent.click(screen.getByRole('tab', { name: '生活' }))
     expect(window.location.search).toContain('space=life')
     expect(sessionStorage.getItem('dai.channel')).toBe('life')
+    await settleLazyViews()
     expect(document.getElementById('moments')).not.toBeNull() // LifeView 上场
     expect(screen.queryByRole('dialog')).toBeNull()
 
@@ -95,6 +102,7 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     })
     await act(async () => {})
     expect(screen.queryByRole('dialog')).toBeNull()
+    await settleLazyViews()
     expect(document.getElementById('moments')).not.toBeNull() // 仍停在生活频道
 
     // ── 5. 唤出索引层：选学习，直达频道空间，不播任何开场 ──
@@ -121,6 +129,7 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     }
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.location.search).toContain('space=study')
+    await settleLazyViews()
     expect(document.getElementById('tracks')).not.toBeNull()
     expect(document.getElementById('main')).toHaveFocus()
   })

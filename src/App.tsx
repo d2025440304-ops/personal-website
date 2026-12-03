@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { isChannelId, type ChannelId } from './data/channels'
 import Portal from './components/Portal'
 import Gate from './components/Gate'
@@ -7,12 +7,14 @@ import Nav from './components/Nav'
 import Hero from './components/Hero'
 import About from './components/About'
 import Projects from './components/Projects'
-import LifeView from './components/LifeView'
-import StudyView from './components/StudyView'
-import ThoughtsView from './components/ThoughtsView'
 import Contact from './components/Contact'
 import doves from './assets/void-doves.webp'
 import './App.css'
+
+// 非技术频道首屏用不到，拆成独立 chunk；技术频道与 Gate 保持同步加载
+const LifeView = lazy(() => import('./components/LifeView'))
+const StudyView = lazy(() => import('./components/StudyView'))
+const ThoughtsView = lazy(() => import('./components/ThoughtsView'))
 
 /**
  * 应用根组件
@@ -205,9 +207,11 @@ function App() {
                 <About />
               </>
             )}
-            {channel === 'life' && <LifeView />}
-            {channel === 'study' && <StudyView />}
-            {channel === 'thoughts' && <ThoughtsView />}
+            <Suspense fallback={<div className="channel-loading" role="status">正在翻开这一页…</div>}>
+              {channel === 'life' && <LifeView />}
+              {channel === 'study' && <StudyView />}
+              {channel === 'thoughts' && <ThoughtsView />}
+            </Suspense>
           </div>
         </main>
         <Contact

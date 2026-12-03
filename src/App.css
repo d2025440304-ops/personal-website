@@ -28,6 +28,19 @@
   }
 }
 
+
+/* 懒加载频道的短暂占位：只占住阅读流，不模拟完整骨架屏 */
+.channel-loading {
+  min-height: 42svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(72px, 16vh, 150px) var(--gutter);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+}
+
 /* 黑场白鸽过渡：图像直接融进纯黑，不装卡片 */
 
 .doves-break {

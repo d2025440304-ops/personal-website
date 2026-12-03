@@ -87,21 +87,24 @@ describe('QuickTranslateDemo：竞速', () => {
 })
 
 describe('QuickTranslateDemo：故障与冷却', () => {
-  it('模拟故障：端点进入 60s 冷却，竞速时跳过；恢复队列一键复原', () => {
+  it('模拟故障：先标记不冷却，下一次请求失败后才进入 60s 冷却', () => {
     render(<QuickTranslateDemo />)
 
-    // 手动置一个端点故障
+    // 手动置一个端点故障：此时只是标记，不能立刻进入冷却
     const ep = screen.getAllByRole('button', { name: '模拟故障' })[0]
     fireEvent.click(ep)
     expect(ep.textContent).toBe('已设故障')
-    expect(epStates()[0]).toBe('冷却 60s')
-    expect(document.querySelector('.qt__ep--cooldown')).not.toBeNull()
+    expect(epStates()[0]).toBe('待命')
+    expect(document.querySelector('.qt__ep--cooldown')).toBeNull()
 
-    // 竞速：故障端点保持冷却被跳过（状态类不变），其余三路正常比
+    // 下一次竞速它会真实请求并失败，而不是被当成已冷却直接跳过
     fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
-    expect(document.querySelectorAll('.qt__ep--cooldown')).toHaveLength(1)
+    expect(epStates()[0]).toBe('请求中')
     finishRace()
-    expect(document.querySelectorAll('.qt__ep--cooldown')).toHaveLength(1)
+    expect(document.querySelector('.qt__ep--failed')).not.toBeNull()
+    expect(epStates()[0]).toMatch(/^冷却 \d+s$/)
+    // 失败端点不能先被取消、之后又变成失败：两个状态互斥
+    expect(epStates()[0]).not.toBe('已取消')
     expect(epStates().slice(1).filter((s) => s === '已取消')).toHaveLength(2)
 
     // 恢复队列
@@ -110,39 +113,33 @@ describe('QuickTranslateDemo：故障与冷却', () => {
     expect(screen.getAllByRole('button', { name: '模拟故障' })).toHaveLength(4)
   })
 
-  it('冷却到期后的故障端点：竞速中真实失败并重新进入冷却', () => {
+  it('再次点击「已设故障」可解除标记；未请求前不会产生冷却', () => {
     render(<QuickTranslateDemo />)
     fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
-
-    // 等 60s 冷却过期再竞速
-    act(() => {
-      vi.advanceTimersByTime(61_000)
-    })
-    fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
-    finishRace()
-
-    // 故障端点这次真的去请求了（90–200ms 模拟延迟）：状态进入 failed 并重新计 60s 冷却
-    // （展示文案被倒计时覆盖，按状态类断言）
-    expect(document.querySelector('.qt__ep--failed')).not.toBeNull()
     expect(screen.getByRole('button', { name: '恢复队列' })).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: '已设故障' })[0]) // 解除故障
+
+    fireEvent.click(screen.getAllByRole('button', { name: '已设故障' })[0])
+    expect(epStates()[0]).toBe('待命')
     expect(screen.queryByRole('button', { name: '恢复队列' })).toBeNull()
+    expect(document.querySelector('.qt__ep--cooldown')).toBeNull()
   })
 
   it('冷却到期后（未竞速）回落到「待命」，不再停在「冷却跳过」', () => {
     render(<QuickTranslateDemo />)
 
     fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
-    expect(epStates()[0]).toBe('冷却 60s')
+    fireEvent.click(screen.getByRole('button', { name: '立即翻译' }))
+    finishRace()
+    expect(epStates()[0]).toMatch(/^冷却 \d+s$/)
 
     // 快进 61s：冷却到期 + 至少一次 500ms 倒计时刷新，期间不发起新竞速
     act(() => {
       vi.advanceTimersByTime(61_000)
     })
 
-    // 第一个端点回到「待命」，而不是永远显示「冷却跳过」（故障标记仍在按钮上）
-    expect(epStates()[0]).toBe('待命')
-    expect(epStates().filter((s) => s === '冷却跳过')).toHaveLength(0)
+    // 第一个端点保留「请求失败」的最后一次结果，但不再停留在冷却倒计时
+    expect(epStates()[0]).toBe('请求失败')
+    expect(epStates().filter((s) => /^冷却 /.test(s ?? ''))).toHaveLength(0)
   })
 
   it('全部端点故障：给出兜底提示，不出译文', () => {

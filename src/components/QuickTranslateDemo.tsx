@@ -163,7 +163,8 @@ function QuickTranslateDemo() {
           setEndpoints((prev) =>
             prev.map((item) => {
               if (item.id === id) return { ...item, status: 'won', ms: latency }
-              if (item.status === 'racing') return { ...item, status: 'canceled', ms: null }
+              // 故障端点不参与胜者取消：它要继续走到自己的失败回调，避免先「已取消」后「请求失败」
+              if (item.status === 'racing' && !item.broken) return { ...item, status: 'canceled', ms: null }
               return item
             }),
           )
@@ -193,11 +194,12 @@ function QuickTranslateDemo() {
     const nextList = endpoints.map((ep) => {
       if (ep.id !== id) return ep
       const nextBroken = !ep.broken
+      // 只标记故障，不立刻冷却：下一次真实请求失败后才开始 60s 冷却
       return {
         ...ep,
         broken: nextBroken,
-        cooldownUntil: nextBroken ? Date.now() + COOLDOWN_MS : 0,
-        status: nextBroken ? ('cooldown' as const) : ('idle' as const),
+        cooldownUntil: 0,
+        status: 'idle' as const,
         ms: null,
       }
     })

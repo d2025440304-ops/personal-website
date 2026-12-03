@@ -21,7 +21,15 @@ function Hero() {
             key={i}
             style={{ '--i': i, animationDelay: `${i * 45}ms` } as CSSProperties}
           >
-            <img src={rooftopSky} alt="" width="1192" height="1164" />
+            <img
+              src={rooftopSky}
+              alt=""
+              width="1192"
+              height="1164"
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+            />
           </span>
         ))}
       </div>

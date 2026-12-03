@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
@@ -94,6 +94,20 @@ const projects: Project[] = [
 ]
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** 长项目名在下划线处允许换行；用 <wbr> 替代零宽空格，复制文本不会夹带不可见字符 */
+function breakableName(name: string) {
+  return name.split('_').map((part, i) => (
+    <Fragment key={`${part}-${i}`}>
+      {i > 0 && (
+        <>
+          _<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ))
+}
 
 type TiltState = {
   rx: number
@@ -374,8 +388,8 @@ function Projects() {
                 <p className="stage__index" aria-hidden="true">
                   {pad2(idx + 1)} / {pad2(projects.length)}
                 </p>
-                {/* 下划线后插零宽空格，长名字窄栏里只在下划线处换行 */}
-                <h3 className="stage__name text-sheen">{p.name.replace('_', '_\u200b')}</h3>
+                {/* 下划线后可换行，长名字窄栏里不断词 */}
+                <h3 className="stage__name text-sheen">{breakableName(p.name)}</h3>
                 <p className="stage__tech">{p.tech.join('、')}</p>
               </div>
               <div className="stage__body">

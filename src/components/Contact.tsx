@@ -23,14 +23,14 @@ type Props = {
   receipt: GuestReceipt | null
   /** 重新播放当前频道开场 */
   onReplay: () => void
-  /** 回到四选一入口门扉 */
+  /** 打开纯文字频道索引层 */
   onOpenPortal?: () => void
 }
 
 /**
  * 联系板块 + 页脚
- * 右栏用暗场玻璃展卡收束大号邮箱与胶囊操作按钮；
- * 页脚附上本站源码链接，以及重看当前开场与切换门扉入口。
+ * 右栏用黑场档案卡收束大号邮箱与胶囊操作按钮；
+ * 页脚附上本站源码链接，以及重看开场与切换频道索引入口。
  */
 function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   const [copied, setCopied] = useState(false)

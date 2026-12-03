@@ -368,10 +368,10 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
-  const [world] = useState(() => buildWorld(window.innerWidth < window.innerHeight))
+  const [world, setWorld] = useState(() => buildWorld(window.innerWidth < window.innerHeight))
   const last = history.length // 访客块的序号
   const tipHash = history[last - 1].hash
-  const [heads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
+  const [heads, setHeads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
 
   /** 以低难度一口气比完，返回最终状态（快进和减弱动效共用） */
   const mineFast = useCallback((): MineState => {
@@ -380,7 +380,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     return { ...r, bits: FAST_BITS, rate: 0, foundMs: performance.now() - t0 }
   }, [heads])
 
-  const [reduced] = useState(prefersReducedMotion)
+  const [reduced, setReduced] = useState(prefersReducedMotion)
   const [step, setStep] = useState(reduced ? STEP_READY : 0)
   const [mine, setMine] = useState<MineState | null>(() => (reduced ? mineFast() : null))
   // 是否被快进过：快进时跳过封存闪光，所有延迟动画立刻到位
@@ -559,6 +559,32 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     setFocusIdx(last)
     setStep(STEP_READY)
   }, [mineFast, last])
+
+  // 系统减弱动效改为实时监听：打开时立即补齐到 ready；关闭时不反向重播，只影响后续动画
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => {
+      setReduced(media.matches)
+      if (media.matches) skipToEnd()
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [skipToEnd])
+
+  // STEP_NET 前横竖屏变化时重建世界；网络已经落下后不再重排用户看到的版面
+  useEffect(() => {
+    if (step >= STEP_NET) return
+    const media = window.matchMedia('(orientation: portrait)')
+    const rebuild = () => {
+      const next = buildWorld(media.matches)
+      setWorld(next)
+      setHeads(next.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
+      // 开场尚未落网时仍处初始 1.6 倍全景；方向变化后按新版面重新取景
+      moveCam(overview(viewportRef.current, next.half, 1.6), 0)
+    }
+    media.addEventListener('change', rebuild)
+    return () => media.removeEventListener('change', rebuild)
+  }, [step, visitor, tipHash, moveCam, viewportRef])
 
   /** 翻看第 i 个区块：镜头飞过去，详情面板换成它 */
   const focusBlock = useCallback(

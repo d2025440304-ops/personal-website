@@ -60,3 +60,8 @@
 ## 复审收尾（Recheck Closure）
 
 总指挥对整合批次逐项复审通过（8/8），另提三条新发现，本轮全部落地：降级挖矿路径的读数同样按 Worker 协议对齐当前 nonce（`Gate.tsx` 快照前逐矿工重算，配套 Gate.fallback 一致性断言：每行 hash 可由该行 nonce 独立重算）；索引层选频道/直接进入后焦点交还 `<main>`（不跌回 body，配套 journey 全链路焦点断言）；CI concurrency group 按事件与 PR 号隔离（main 部署不再取消进行中的 PR 校验跑）。
+
+## 后续清理记录
+
+- **数据与测试清理（CLEAN/DATA）**：删除 `src/data/channels.ts` 中未再使用的 `en`、`gateTag` 字段，`src/data/study.ts` 中已不被 UI 消费的 `progress` 字段，以及已废除开场的死代码 `LIFE_GATE_FRAMES`（`src/data/life.ts`）和 `STUDY_GATE_GRAPH`（`src/data/study.ts`）；同步更新 `life.ts` / `study.ts` / `thoughts.ts` 注释及 `src/channels.test.ts`、`src/data.test.ts` 断言（221 → 219 条测试）。
+- **内容口径与文档对齐**：`src/data/study.ts` 补齐两处滞后口径——学习主线 `ds-algorithms` 收敛为与 `Projects.tsx` 一致的保守范围（`C`、顺序表/堆/二叉树/常见排序，移除无法在本仓库验证的 `C99`、`红黑树旋转` 与复杂度曲线表述），`note-midstate` 修正遗留的「90 组边界测试」与「吞吐翻数倍」措辞，对齐 `src/sha256.test.ts` 实测（0–200 字节及前缀进位边界对照 Node `crypto`）；`README.md` 与 `AGENTS.md` 同步去除已不存在的 `@fontsource/noto-serif-sc` 和「鼠标跟随光场」描述，`.gitignore` 已确认覆盖 `coverage/`、`playwright-report/`、`test-results/`、`dist/`、`shots/`、`.taste-skill/`。

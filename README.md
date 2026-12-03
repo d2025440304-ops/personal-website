@@ -1,14 +1,14 @@
 # personal-website
 
-个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。首次进入是一段全屏开场动画：P2P 节点从四面八方汇成网络，四个仓库作为区块散落其中、用真实 SHA-256 串成链，访客块由 Web Worker 现场竞争挖矿后定格；之后可点击、方向键、拖拽、滚轮翻看各区块，按 Enter 进入（可随时跳过）。进入后是黑场白鸽过渡与项目档案，顶部导航随时互切生活 / 学习 / 技术 / 感悟四个频道，或唤出全屏频道索引（数字键 1–4 快速切换）。
+个人独立网站，基于 React + TypeScript + Vite，通过 GitHub Actions 自动部署到 GitHub Pages。首次进入是一段全屏开场动画：P2P 节点从四面八方汇成网络，四个仓库作为区块散落其中、用真实 SHA-256 串成链，访客块由 Web Worker 现场竞争挖矿后定格；之后可点击、方向键、拖拽、滚轮翻看各区块，按 Enter 进入（可随时跳过）。进入后是「冷昼立面 / 黑场档案」风格的主站（楼顶竖切片展开首屏、黑场白鸽过渡与项目档案），可通过导航随时互切生活 / 学习 / 技术 / 感悟四个频道，或唤出全屏纯文字频道索引（数字键 1–4 快速切换）。
 
 **在线地址**：https://dbexy.me/（仓库绑定了自定义域名，`github.io` 地址会 301 重定向到这里；若未来解绑自定义域名，需同步把 `vite.config.ts` 的 `base` 改回 `'/personal-website/'`，否则静态资源会 404）
 
 ## 技术栈
 
 - React 19 + TypeScript（Vite 构建，strict 模式）
-- 手写 CSS（CSS 变量设计系统，无 UI 框架；色板与版式在 `src/index.css`）
-- 思源宋体（`@fontsource/noto-serif-sc`，随站点自托管按 unicode-range 分片，不依赖 Google Fonts）
+- 手写 CSS（「冷昼立面 / 黑场档案」设计系统，无 UI 框架；纯黑 `#070708`、纸白与冷蓝信号色 `#8fb6d5`，色板与版式在 `src/index.css`）
+- 系统字体栈（标题使用系统中文宋体栈 `Songti SC` / `Noto Serif CJK SC` / `Source Han Serif SC` / `SimSun`，正文使用系统无衬线体，不引入 `@fontsource/noto-serif-sc` 大体积分片字体或 Google Fonts）
 - 开场挖矿：手写同步 SHA-256（不依赖 crypto.subtle，http 下也能用）+ midstate 零分配 + Web Worker，Worker 出错自动降级主线程
 - vitest（单元 + 组件测试）+ Playwright（真实浏览器 e2e，含 @axe-core 可访问性检查）+ oxlint（静态检查）
 - SEO 基建：robots.txt / sitemap.xml / 自定义 404 / canonical，随 `public/` 直接发布
@@ -39,26 +39,27 @@ npm run test:visual # 视觉回归用例
 ```
 src/
 ├── components/     # 各板块，一个板块一个组件
-│   ├── Gate.tsx        # 全屏开场：时间线、运镜、挖矿编排、翻看交互（不是安全门禁）
+│   ├── Gate.tsx        # 全屏开场：时间线、运镜、挖矿编排、翻看交互（仅技术频道首次访问触发，不是安全门禁）
 │   ├── Portal.tsx      # 全屏频道索引（纯文字目录，数字键 1–4 快速切换）
 │   ├── mine.worker.ts  # 挖矿 Web Worker（SHA-256 离线计算，零分配）
 │   ├── chain.ts        # 区块数据（真实日期、预挖 nonce）与出块规则
 │   ├── sha256.ts       # 手写同步 SHA-256 + midstate 前缀哈希器
 │   ├── network.ts      # 开场网络版面：区块位置、P2P 节点与连线
 │   ├── clipboard.ts    # 剪贴板写入（含降级路径，失败不谎报成功）
-│   ├── Nav.tsx         # 顶部导航（频道互切 + 章节锚点 + 索引入口）
-│   ├── Hero.tsx        # 技术频道首屏（鼠标跟随光场）
-│   ├── ChannelHero.tsx # 其余频道共用首屏
+│   ├── ErrorBoundary.tsx # 渲染期异常兜底组件
+│   ├── Nav.tsx         # 响应式导航（桌面顶部频道互切 + 章节锚点 + 索引入口；移动端拆分为顶部 Logo/索引与底部四频道栏）
+│   ├── Hero.tsx        # 技术频道首屏（rooftop-sky.webp 竖切片展开 + 头像，桌面满屏 / 移动端上图下文）
+│   ├── ChannelHero.tsx # 其余频道共用首屏（生活用黑场白鸽、感悟用现场颗粒、学习纯排版）
 │   ├── LifeView.tsx / StudyView.tsx / ThoughtsView.tsx  # 三个频道的内容空间
-│   ├── Projects.tsx    # 项目档案（三段展台、环境光、lightbox、试玩切换）
+│   ├── Projects.tsx    # 项目档案（三段展台、3D 倾角、lightbox、试玩切换）
 │   ├── CodePanel.tsx   # 三路快排交互演示（展示仓库真实源码片段）
 │   ├── ClaudeGuiDemo.tsx / QuickTranslateDemo.tsx      # 两个可交互项目演示
 │   ├── About.tsx       # 关于我
 │   └── Contact.tsx     # 联系方式 + 页脚（含访客区块凭证回连）
 ├── data/           # 四频道内容数据（channels/life/study/thoughts，改文案直接编辑数组）
-├── assets/         # 截图与图像素材（webp）
-├── App.tsx          # 根组件：开场/频道切换状态机、黑场白鸽过渡、?space= 深链处理
-├── main.tsx         # 应用入口，引入字体与渲染期错误兜底
+├── assets/         # 截图与图像素材（webp：rooftop-sky、void-doves、live-frame、avatar 与项目截图）
+├── App.tsx          # 根组件：开场/频道切换状态机、快门切换过渡、黑场白鸽过渡、?space= 深链处理
+├── main.tsx         # 应用入口，挂载根节点与渲染期错误兜底
 └── index.css        # 全局样式 + 设计系统变量
 
 e2e/                # Playwright 真实浏览器用例（journey/channels/a11y/visual）

@@ -33,7 +33,7 @@ type Props = {
  * 页脚附上本站源码链接，以及重看开场与切换频道索引入口。
  */
 function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timerRef = useRef<number | null>(null)
   const meta = CHANNELS[channel]
 
@@ -44,10 +44,10 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   }, [])
 
   const copyEmail = async () => {
-    if (!(await copyText(EMAIL))) return
-    setCopied(true)
+    const ok = await copyText(EMAIL)
+    setCopyState(ok ? 'copied' : 'failed')
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setCopied(false), 2200)
+    timerRef.current = window.setTimeout(() => setCopyState('idle'), 2200)
   }
 
   const zeros = receipt ? (receipt.hash.match(/^0*/)?.[0] ?? '') : ''
@@ -72,12 +72,14 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
           <div className="contact__actions">
             <button
               type="button"
-              className={`contact__pill contact__pill--primary ${copied ? 'contact__pill--done' : ''}`}
+              className={`contact__pill contact__pill--primary ${copyState === 'copied' ? 'contact__pill--done' : ''}`}
               onClick={copyEmail}
-              aria-live="polite"
             >
-              {copied ? '已复制邮箱' : '复制邮箱'}
+              复制邮箱
             </button>
+            <span className="contact__copy-status" role="status">
+              {copyState === 'copied' ? '已复制邮箱' : copyState === 'failed' ? '复制失败，请手动选择' : ''}
+            </span>
 
             <a className="contact__pill" href={`mailto:${EMAIL}`}>
               写邮件

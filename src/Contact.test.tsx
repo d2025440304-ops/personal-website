@@ -122,13 +122,14 @@ describe('Contact：复制邮箱', () => {
 
     await act(async () => {}) // flush 异步 handler
     expect(written).toBe(EMAIL)
-    expect(screen.getByRole('button', { name: '已复制邮箱' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('已复制邮箱')
 
-    // 2.2 秒后按钮文案恢复
+    // 2.2 秒后独立状态播报清空，按钮本身不改名
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2200)
     })
     expect(screen.getByRole('button', { name: '复制邮箱' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
   it('Clipboard 不可用时：降级到 execCommand，同样显示已复制', async () => {
@@ -143,12 +144,12 @@ describe('Contact：复制邮箱', () => {
 
     await act(async () => {})
     expect(document.execCommand).toHaveBeenCalledWith('copy')
-    expect(screen.getByRole('button', { name: '已复制邮箱' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('已复制邮箱')
     // 降级用的临时 textarea 已从文档里移除
     expect(document.querySelector('textarea')).toBeNull()
   })
 
-  it('两条路径都失败时：按钮保持原样，不撒谎说已复制', async () => {
+  it('两条路径都失败时：按钮保持原样，状态提示复制失败', async () => {
     Object.defineProperty(document, 'execCommand', {
       value: vi.fn(() => false),
       configurable: true,
@@ -160,6 +161,6 @@ describe('Contact：复制邮箱', () => {
     await act(async () => {})
     expect(document.execCommand).toHaveBeenCalledWith('copy')
     expect(screen.getByRole('button', { name: '复制邮箱' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '已复制邮箱' })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('复制失败，请手动选择')
   })
 })

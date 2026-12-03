@@ -88,6 +88,25 @@ describe('LifeView：胶片切片', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('放大层的模态契约：锁滚动、焦点入内且 Tab 不逃逸、关闭后归还焦点', () => {
+    render(<LifeView />)
+    fireEvent.click(screen.getByText(LIFE_MOMENTS[0].title))
+
+    const close = screen.getByRole('button', { name: '关闭' })
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(close).toHaveFocus()
+
+    // 单控件模态：Tab 被拦截，焦点留在模态里
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(close).toHaveFocus()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('')
+    // 焦点归还原切片卡片
+    expect(document.querySelector('button.moment')).toHaveFocus()
+  })
+
   it('放大层是模态：锁滚动、焦点交给关闭按钮、关闭后归还给触发它的切片', () => {
     render(<LifeView />)
     const trigger = screen.getByText(LIFE_MOMENTS[0].title).closest('button')

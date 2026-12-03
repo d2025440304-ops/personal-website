@@ -125,7 +125,12 @@ export function raceSync(heads: string[], bits: number): RaceResult {
   // 不预先哈希 nonce 0：循环里每个矿工第一次轮到时自然会算自己的 nonce 0，避免重复哈希
   for (let k = Math.floor(Math.random() * heads.length); ; k = (k + 1) % heads.length) {
     hashers[k].hash(nonces[k], words[k])
-    if (meetsTarget(words[k], bits)) return { winner: k, nonces, hashes: words.map(toHex) }
+    if (meetsTarget(words[k], bits)) {
+      // 返回前把每个矿工的哈希对齐到当前 nonce：
+      // 败者的 words 停在上一个 nonce 的哈希，极早期出块时未轮到的矿工 words 还是全零
+      for (let j = 0; j < heads.length; j++) hashers[j].hash(nonces[j], words[j])
+      return { winner: k, nonces, hashes: words.map(toHex) }
+    }
     nonces[k]++
   }
 }

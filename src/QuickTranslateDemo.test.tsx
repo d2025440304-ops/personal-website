@@ -129,6 +129,22 @@ describe('QuickTranslateDemo：故障与冷却', () => {
     expect(screen.queryByRole('button', { name: '恢复队列' })).toBeNull()
   })
 
+  it('冷却到期后（未竞速）回落到「待命」，不再停在「冷却跳过」', () => {
+    render(<QuickTranslateDemo />)
+
+    fireEvent.click(screen.getAllByRole('button', { name: '模拟故障' })[0])
+    expect(epStates()[0]).toBe('冷却 60s')
+
+    // 快进 61s：冷却到期 + 至少一次 500ms 倒计时刷新，期间不发起新竞速
+    act(() => {
+      vi.advanceTimersByTime(61_000)
+    })
+
+    // 第一个端点回到「待命」，而不是永远显示「冷却跳过」（故障标记仍在按钮上）
+    expect(epStates()[0]).toBe('待命')
+    expect(epStates().filter((s) => s === '冷却跳过')).toHaveLength(0)
+  })
+
   it('全部端点故障：给出兜底提示，不出译文', () => {
     render(<QuickTranslateDemo />)
     for (const btn of screen.getAllByRole('button', { name: '模拟故障' })) {

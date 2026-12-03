@@ -11,11 +11,9 @@ on:
   # 允许在 Actions 页面手动触发
   workflow_dispatch:
 
-# 设置 GITHUB_TOKEN 的权限，允许部署到 Pages
+# 权限最小化：build（含 PR 校验）只读仓库内容；Pages 写入与 OIDC 仅在 deploy job 授予
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # 同一时间只允许一个部署任务，取消进行中的旧任务
 concurrency:
@@ -25,6 +23,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -64,6 +64,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - name: 部署到 GitHub Pages
         id: deployment

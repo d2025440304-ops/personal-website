@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
 import './Portal.css'
@@ -21,7 +21,13 @@ type Props = {
  */
 function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
+  const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
   const close = useCallback(() => onClose?.(), [onClose])
+
+  // 对话框打开时把焦点交进来：主站此刻已 inert，键盘与读屏用户不必从 body 开始摸索
+  useEffect(() => {
+    rowRefs.current.get(initialChannel)?.focus({ preventScroll: true })
+  }, [initialChannel])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -66,6 +72,10 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
               <button
                 key={id}
                 type="button"
+                ref={(el) => {
+                  if (el) rowRefs.current.set(id, el)
+                  else rowRefs.current.delete(id)
+                }}
                 className={`portal__row ${isCurrent ? 'portal__row--active' : ''}`}
                 // 名字由行内可见文字自己给：不要用 aria-label 缩写，
                 // 否则违反 WCAG 2.5.3（可见标签必须出现在可访问名字里）

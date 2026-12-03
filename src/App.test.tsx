@@ -125,6 +125,21 @@ describe('App：四频道门户状态机', () => {
     expect(screen.getByRole('link', { name: '札记' })).toHaveAttribute('href', '#essays')
   })
 
+  it('?space= 深链直达：跳过开场进入对应频道，并记为已入场', () => {
+    window.history.replaceState(null, '', '?space=study')
+    render(<App />)
+    expect(screen.queryByTestId('gate-mock')).toBeNull()
+    expect(tab('学习')).toHaveAttribute('aria-selected', 'true')
+    // 直达也算已入场：刷新或再次到访不再被开场拦截
+    expect(sessionStorage.getItem('dai.entered')).toBe('1')
+  })
+
+  it('非法 space 参数不直达：仍播放开场', () => {
+    window.history.replaceState(null, '', '?space=nonsense')
+    render(<App />)
+    expect(screen.getByTestId('gate-mock')).toBeInTheDocument()
+  })
+
   it('重看开场：当前频道（技术）的门回归，主页重新 hold 并回到顶部', () => {
     sessionStorage.setItem('dai.entered', '1')
     render(<App />)

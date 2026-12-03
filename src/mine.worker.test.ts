@@ -39,6 +39,11 @@ function verifyWon(msg: MineWorkerMessage & { type: 'won' }, heads: string[]) {
   // 胜者的哈希能用「区块头 + nonce」独立重算
   const w = msg.winner!
   expect(toHex(sha256(`${heads[w]}${msg.nonces[w]}`))).toBe(msg.hashes[w])
+
+  // 回归：won 消息里每个矿工（含败者）的 hash 都对齐其当前 nonce，读数可独立验证
+  for (let k = 0; k < heads.length; k++) {
+    expect(toHex(sha256(`${heads[k]}${msg.nonces[k]}`))).toBe(msg.hashes[k])
+  }
 }
 
 describe('挖矿 Worker 消息协议', () => {
@@ -81,6 +86,12 @@ describe('挖矿 Worker 消息协议', () => {
       expect(first.nonces.every((n) => n >= 0)).toBe(true)
       expect(first.hashes.every((h) => /^[0-9a-f]{64}$/.test(h))).toBe(true)
       expect(first.rate).toBeGreaterThan(0)
+
+      // 回归：progress 消息里每个矿工的 hash 必须是其当前 nonce 的哈希，
+      // 而不是「上一个 nonce 的哈希」（曾经败者的读数落后一格）
+      for (let k = 0; k < heads.length; k++) {
+        expect(toHex(sha256(`${heads[k]}${first.nonces[k]}`))).toBe(first.hashes[k])
+      }
 
       // ── 第二段：快难度重开一局，token 递增，旧循环必须停摆 ──
       // 边界要在发送前记：新请求的处理里第一拍 step() 是同步的，可能当场就 post

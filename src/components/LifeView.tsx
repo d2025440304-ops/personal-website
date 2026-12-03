@@ -36,6 +36,8 @@ function LifeView() {
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpened(null)
+      // 模态内只有「关闭」一个控件：Tab 留在模态里，不让焦点逃到遮罩下的背景
+      if (e.key === 'Tab') e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => {

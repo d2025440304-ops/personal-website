@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isChannelId, type ChannelId } from './data/channels'
 import Portal from './components/Portal'
 import Gate from './components/Gate'
@@ -64,6 +64,17 @@ function loadInitialChannel(): ChannelId {
   return isChannelId(saved) ? saved : 'tech'
 }
 
+function loadInitialPhase(): Phase {
+  try {
+    // 带 ?space= 的分享/搜索深链直接进入对应频道，不被开场动画拦截
+    const param = new URLSearchParams(window.location.search).get('space')
+    if (isChannelId(param)) return 'done'
+  } catch {
+    // ignore
+  }
+  return readStorage(KEY) === '1' ? 'done' : 'gate'
+}
+
 function loadReceipt(): GuestReceipt | null {
   const raw = readStorage(RECEIPT_KEY)
   if (!raw) return null
@@ -96,12 +107,28 @@ function DovesBreak() {
 
 function App() {
   const [channel, setChannel] = useState<ChannelId>(loadInitialChannel)
-  const [phase, setPhase] = useState<Phase>(() =>
-    readStorage(KEY) === '1' ? 'done' : 'gate',
-  )
+  const [phase, setPhase] = useState<Phase>(loadInitialPhase)
   const [receipt, setReceipt] = useState<GuestReceipt | null>(loadReceipt)
   const [gateRun, setGateRun] = useState(0)
   const [portalOpen, setPortalOpen] = useState(false)
+
+  // 深链直达（初始 phase 为 done）也算「已入场」：刷新或再次到访不再被开场二次拦截
+  useEffect(() => {
+    if (loadInitialPhase() === 'done') writeStorage(KEY, '1')
+  }, [])
+
+  /** 开场幕布卸载后焦点会跌回 body；移到 main 上，键盘与读屏用户有明确起点 */
+  const focusMain = useCallback(() => {
+    requestAnimationFrame(() => {
+      document.getElementById('main')?.focus({ preventScroll: true })
+    })
+  }, [])
+
+  /** 幕布收起、开场组件卸载：进入频道空间并把焦点交还正文 */
+  const finishGate = useCallback(() => {
+    setPhase('done')
+    focusMain()
+  }, [focusMain])
 
   const switchChannel = useCallback((next: ChannelId) => {
     setChannel(next)
@@ -164,7 +191,7 @@ function App() {
           跳到正文
         </a>
         <Nav channel={channel} onChannelChange={switchChannel} onOpenPortal={openPortal} />
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           <div className="channel-swap" key={`${channel}-${gateRun}`}>
             {channel === 'tech' && (
               <>
@@ -200,7 +227,7 @@ function App() {
         <Gate
           key={`gate-${gateRun}`}
           onLift={liftTech}
-          onDone={() => setPhase('done')}
+          onDone={finishGate}
           onBackToPortal={openPortal}
         />
       )}

@@ -55,6 +55,11 @@ describe('Portal：渲染与焦点', () => {
     expect(within(list()).getAllByRole('button')).toHaveLength(CARD_LABELS.length)
   })
 
+  it('对话框打开即聚焦初始频道行（键盘用户不必从 body 开始摸索）', () => {
+    setup('tech')
+    expect(card('技术')).toHaveFocus()
+  })
+
   it('可访问名字包含可见标签（WCAG 2.5.3 Label in Name）', () => {
     setup()
     // 行内可见文字是「01 / 生活 / 一句描述」，名字必须把这些都包含进去，不能缩写

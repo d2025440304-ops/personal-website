@@ -53,16 +53,23 @@ describe('Contact：静态渲染', () => {
     expect(screen.getByRole('button', { name: '重看开场' })).toBeInTheDocument()
   })
 
-  it('有凭证时展示区块号、前导零、矿工 id，title 带完整数据', () => {
+  it('有凭证时展示区块号、前导零、矿工 id，展开能读到完整哈希', () => {
     render(<Contact receipt={receipt} onReplay={() => {}} />)
     const el = document.querySelector('.contact__receipt')
     expect(el).not.toBeNull()
+    expect(el?.tagName).toBe('DETAILS')
     expect(el?.textContent).toContain('#4')
     expect(el?.textContent).toContain('0000') // 前导零单独包了一层
     expect(el?.textContent).toContain('abcdef')
     expect(el?.textContent).toContain('miner a1b2')
-    expect(el?.getAttribute('title')).toContain(receipt.hash)
-    expect(el?.getAttribute('title')).toContain('nonce 12345')
+    // 完整数据在 DOM 里（触屏没有 hover，不能只塞 title）：默认折叠，点开就能读
+    const summary = el?.querySelector('summary')
+    expect(summary).not.toBeNull()
+    expect(summary?.textContent).not.toContain(receipt.hash)
+    const full = el?.querySelector('.contact__receipt-full')
+    expect(full?.textContent).toContain(receipt.hash)
+    expect(full?.textContent).toContain('12,345')
+    expect(el?.getAttribute('title')).toBeNull()
   })
 
   it('凭证只在技术频道展示：生活频道不回连挖矿记录', () => {
@@ -142,18 +149,33 @@ describe('Contact：复制邮箱', () => {
     expect(document.querySelector('textarea')).toBeNull()
   })
 
-  it('两条路径都失败时：按钮保持原样，不撒谎说已复制', async () => {
+  it('两条路径都失败时：按钮保持原样，状态节点如实说「复制失败」', async () => {
     Object.defineProperty(document, 'execCommand', {
       value: vi.fn(() => false),
       configurable: true,
     })
 
     render(<Contact receipt={null} onReplay={() => {}} />)
+    const status = screen.getByRole('status')
     fireEvent.click(screen.getByRole('button', { name: '复制邮箱' }))
 
     await act(async () => {})
     expect(document.execCommand).toHaveBeenCalledWith('copy')
     expect(screen.getByRole('button', { name: '复制邮箱' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '已复制邮箱' })).toBeNull()
+    // 不再沉默：失败也有人话，且说的是「手动选择」而不是「已复制」
+    expect(status).toHaveTextContent('复制失败，请手动选择邮箱地址')
+  })
+
+  it('复制结果由独立 status 节点播报，按钮自身不带 aria-live', async () => {
+    mockClipboard(async () => {})
+    render(<Contact receipt={null} onReplay={() => {}} />)
+
+    const button = screen.getByRole('button', { name: '复制邮箱' })
+    expect(button).not.toHaveAttribute('aria-live')
+
+    fireEvent.click(button)
+    await act(async () => {})
+    expect(screen.getByRole('status')).toHaveTextContent('邮箱已复制')
   })
 })

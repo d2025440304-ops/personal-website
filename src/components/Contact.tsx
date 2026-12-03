@@ -33,7 +33,7 @@ type Props = {
  * 页脚附上本站源码链接，以及重看当前开场与切换门扉入口。
  */
 function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'done' | 'fail'>('idle')
   const timerRef = useRef<number | null>(null)
   const meta = CHANNELS[channel]
 
@@ -44,10 +44,10 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   }, [])
 
   const copyEmail = async () => {
-    if (!(await copyText(EMAIL))) return
-    setCopied(true)
+    const ok = await copyText(EMAIL)
+    setCopyState(ok ? 'done' : 'fail')
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setCopied(false), 2200)
+    timerRef.current = window.setTimeout(() => setCopyState('idle'), 2200)
   }
 
   const zeros = receipt ? (receipt.hash.match(/^0*/)?.[0] ?? '') : ''
@@ -72,12 +72,19 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
           <div className="contact__actions">
             <button
               type="button"
-              className={`contact__pill contact__pill--primary ${copied ? 'contact__pill--done' : ''}`}
+              className={`contact__pill contact__pill--primary ${copyState === 'done' ? 'contact__pill--done' : ''}`}
               onClick={copyEmail}
-              aria-live="polite"
             >
-              {copied ? '已复制邮箱' : '复制邮箱'}
+              {copyState === 'done' ? '已复制邮箱' : '复制邮箱'}
             </button>
+            {/* 复制结果单独播报：按钮的名字在焦点里变来变去会打断读屏，状态交给这个隐身节点 */}
+            <span className="sr-only" role="status">
+              {copyState === 'done'
+                ? '邮箱已复制'
+                : copyState === 'fail'
+                  ? '复制失败，请手动选择邮箱地址'
+                  : ''}
+            </span>
 
             <a className="contact__pill" href={`mailto:${EMAIL}`}>
               写邮件
@@ -107,17 +114,35 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
 
           <div className="contact__gate">
             {channel === 'tech' && receipt && (
-              <span
-                className="contact__receipt"
-                title={`block #${receipt.index}  hash ${receipt.hash}  nonce ${receipt.nonce}  miner ${receipt.miner}`}
-              >
-                <span>#{receipt.index}</span>
-                <span>
-                  <span className="contact__zeros">{zeros}</span>
-                  {shortRest}…
-                </span>
-                <span className="contact__miner">miner {receipt.miner}</span>
-              </span>
+              // 折叠态只看得到缩写；触屏没有 hover，完整哈希必须能展开看到
+              <details className="contact__receipt">
+                <summary>
+                  <span>#{receipt.index}</span>
+                  <span>
+                    <span className="contact__zeros">{zeros}</span>
+                    {shortRest}…
+                  </span>
+                  <span className="contact__miner">miner {receipt.miner}</span>
+                </summary>
+                <dl className="contact__receipt-full">
+                  <div>
+                    <dt>hash</dt>
+                    <dd>{receipt.hash}</dd>
+                  </div>
+                  <div>
+                    <dt>nonce</dt>
+                    <dd>{receipt.nonce.toLocaleString('en-US')}</dd>
+                  </div>
+                  <div>
+                    <dt>miner</dt>
+                    <dd>{receipt.miner}</dd>
+                  </div>
+                  <div>
+                    <dt>bits</dt>
+                    <dd>{receipt.bits}</dd>
+                  </div>
+                </dl>
+              </details>
             )}
             <button type="button" className="contact__replay" onClick={onReplay}>
               重看开场

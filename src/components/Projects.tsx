@@ -4,6 +4,7 @@ import quickTranslate from '../assets/quicktranslate.webp'
 import ClaudeGuiDemo from './ClaudeGuiDemo'
 import CodePanel from './CodePanel'
 import QuickTranslateDemo from './QuickTranslateDemo'
+import Breakable from './Breakable'
 import './Projects.css'
 
 /**
@@ -374,8 +375,10 @@ function Projects() {
                 <p className="stage__index" aria-hidden="true">
                   {pad2(idx + 1)} / {pad2(projects.length)}
                 </p>
-                {/* 下划线后插零宽空格，长名字窄栏里只在下划线处换行 */}
-                <h3 className="stage__name text-sheen">{p.name.replace('_', '_\u200b')}</h3>
+                {/* 下划线后插入 <wbr>：长名字窄栏里只在下划线处换行，且不带零宽空格进文本 */}
+                <h3 className="stage__name text-sheen">
+                  <Breakable text={p.name} />
+                </h3>
                 <p className="stage__tech">{p.tech.join('、')}</p>
               </div>
               <div className="stage__body">

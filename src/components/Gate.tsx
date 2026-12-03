@@ -21,6 +21,7 @@ import {
 } from './chain'
 import { blockDelay, buildWorld, type Point, type World } from './network'
 import type { MineWorkerMessage, MineWorkerRequest } from './mine.worker'
+import Breakable from './Breakable'
 import './Gate.css'
 
 /**
@@ -49,6 +50,8 @@ const RETARGET_AFTER_MS = 4400
 const RETARGET_EVERY_MS = 700
 // 快进时用的难度：约 4000 次尝试，几毫秒内完成
 const FAST_BITS = 12
+// 挖矿总时长兜底：最慢的机器也不该让访客卡在开场，到点直接用快进难度收尾
+const MINING_CAP_MS = 12_000
 
 // step：0..COMMAND.length 是命令打到第几个字，之后每 +1 进入下一段
 const TYPED_END = COMMAND.length
@@ -75,9 +78,6 @@ function delayAfter(step: number): number {
 
 /** 某一段该不该露出来：没到时用 visibility 隐藏（仍占位，也不会被 Tab 聚焦到） */
 const reveal = (shown: boolean) => (shown ? 'gate__in' : 'gate__wait')
-
-/** 长标题在下划线后插零宽空格，窄处只在下划线换行 */
-const breakable = (title: string) => title.replace('_', '_\u200b')
 
 /** 系统是否开启了"减弱动效" */
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -685,6 +685,44 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     let worker: Worker | null = null
     let raf = 0
     let fallbackStarted = false
+    // 已经产出结果（出块 / 时长上限 / 从后台切回）：之后的消息与时间片不再改变状态
+    let settled = false
+    // 标签页曾被切到后台，算力已经停手，等回到前台补结果
+    let paused = false
+    let capTimer: number | null = null
+    const startedAt = performance.now()
+
+    /** 收掉 Worker、rAF 与超时兜底：每条结束路径都从这里走，不留后台算力 */
+    const teardown = () => {
+      worker?.terminate()
+      worker = null
+      cancelAnimationFrame(raf)
+      if (capTimer !== null) {
+        window.clearTimeout(capTimer)
+        capTimer = null
+      }
+    }
+
+    /** 不再慢慢挖：用快进难度一口气比完（时长上限与回到前台共用） */
+    const finishFast = () => {
+      if (!active || settled) return
+      settled = true
+      teardown()
+      const r = raceSync(heads, FAST_BITS)
+      setMine({ ...r, bits: FAST_BITS, rate: 0, foundMs: performance.now() - startedAt })
+      setStep(STEP_WON)
+    }
+
+    /** 后台标签页别继续烧 CPU：停手；回到前台时直接补出结果，不让访客盯着一张空等 */
+    const onVisibility = () => {
+      if (!active || settled) return
+      if (document.hidden) {
+        paused = true
+        teardown()
+      } else if (paused) {
+        finishFast()
+      }
+    }
 
     /** Worker 不可用时的降级路径：零分配 midstate 哈希器 + 每帧最多 2ms，避免移动端首屏长阻塞 */
     const startFallback = () => {
@@ -710,7 +748,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       const start = performance.now()
 
       const tick = () => {
-        if (!active) return
+        if (!active || settled) return
         const t0 = performance.now()
         let won = -1
         outer: do {
@@ -732,6 +770,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
         const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
         if (won >= 0) {
+          settled = true
           setMine({ ...snapshot, winner: won, foundMs: elapsed })
           setStep(STEP_WON)
           return
@@ -760,7 +799,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       worker.onerror = failToFallback
       worker.onmessageerror = failToFallback
       worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
+        if (!active || settled) return
         const msg = e.data
         setMine({
           nonces: msg.nonces,
@@ -771,6 +810,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
           foundMs: msg.foundMs,
         })
         if (msg.type === 'won') {
+          settled = true
           worker?.terminate()
           worker = null
           setStep(STEP_WON)
@@ -788,10 +828,16 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       startFallback()
     }
 
+    // 兜底与后台暂停在这条路径之外统一接管：Worker 慢、降级路径卡住都归它收尾
+    capTimer = window.setTimeout(finishFast, MINING_CAP_MS)
+    document.addEventListener('visibilitychange', onVisibility)
+    // 打开就已经在后台（例如预加载标签页）：先别挖，等真的被看见
+    if (document.hidden) onVisibility()
+
     return () => {
       active = false
-      worker?.terminate()
-      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVisibility)
+      teardown()
     }
   }, [step, heads])
 
@@ -888,6 +934,15 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       }
       suppressClickRef.current = true
       setDragging(true)
+      // 双指的每一根都抓在容器上：手指滑出元素边界后 move 仍然算到捏合里，
+      // 否则缩放会中途「掉指」变成平移
+      for (const id of pointersRef.current.keys()) {
+        try {
+          e.currentTarget.setPointerCapture(id)
+        } catch {
+          // 某些触摸场景下指针已释放则忽略
+        }
+      }
     }
   }
 
@@ -1038,7 +1093,9 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
                     <span>#{i}</span>
                     <span>{b.date}</span>
                   </span>
-                  <span className="block__title">{breakable(b.title)}</span>
+                  <span className="block__title">
+                    <Breakable text={b.title} />
+                  </span>
                   <span className="block__meta">
                     <span>
                       <em>prev</em> <Hash value={b.prev} short />
@@ -1129,7 +1186,9 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
                 <p className="inspect__label">
                   #{focused.index}　{focused.date}
                 </p>
-                <p className="inspect__title">{breakable(focused.title)}</p>
+                <p className="inspect__title">
+                  <Breakable text={focused.title} />
+                </p>
               </div>
               <dl className="inspect__meta">
                 <div>
@@ -1220,6 +1279,11 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
           </div>
         </div>
       </div>
+
+      {/* 状态播报：visual 上什么都不显示，读屏在 ready 时听到一句「按 Enter 进入」 */}
+      <p className="sr-only" role="status">
+        {ready ? '区块已挖出，按 Enter 进入' : ''}
+      </p>
 
       <div className="gate__top-actions">
         {onBackToPortal && (

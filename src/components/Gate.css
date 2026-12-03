@@ -292,6 +292,13 @@
   pointer-events: none;
 }
 
+/* 横屏时左右也被灵动岛/圆角占掉一截：两块文字图层让出横向安全区 */
+.gate__meta,
+.gate__hud {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
 .inspect {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -469,7 +476,7 @@
 .gate__top-actions {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
-  right: var(--gutter);
+  right: max(var(--gutter), env(safe-area-inset-right));
   display: flex;
   align-items: center;
   gap: 12px;

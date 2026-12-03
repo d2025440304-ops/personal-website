@@ -103,8 +103,34 @@ describe('Portal：选择与跳过', () => {
   })
 })
 
-describe('Portal：数字键快捷选择', () => {
-  it.each([
+describe('Portal：焦点圈', () => {
+  const closeButton = () => screen.getByRole('button', { name: '关闭' })
+
+  it('Tab 在最后一行之后回到对话框第一个控件', () => {
+    setup()
+    skipButton().focus()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(closeButton()).toHaveFocus()
+  })
+
+  it('Shift+Tab 在第一个控件上反向绕到最后一行', () => {
+    setup()
+    closeButton().focus()
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })
+    expect(skipButton()).toHaveFocus()
+  })
+
+  it('中间位置的 Tab 不劫持：交给浏览器按正常顺序走', () => {
+    const { onSelect } = setup()
+    card('学习').focus()
+    const event = fireEvent.keyDown(window, { key: 'Tab' })
+    expect(event).toBe(true) // 没有 preventDefault
+    expect(card('学习')).toHaveFocus()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+describe('Portal：数字键快捷选择', () => {  it.each([
     ['1', 'life'],
     ['2', 'study'],
     ['3', 'tech'],

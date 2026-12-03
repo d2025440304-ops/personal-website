@@ -14,6 +14,16 @@ type Props = {
   onClose?: () => void
 }
 
+/** 对话框内可被 Tab 命中的元素，按文档顺序 */
+function focusableIn(root: HTMLElement | null): HTMLElement[] {
+  if (!root) return []
+  return [
+    ...root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ]
+}
+
 /**
  * 全屏频道索引
  * 不再是四张门扉卡片，而是一层纯文字目录；
@@ -22,6 +32,7 @@ type Props = {
 function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
+  const dialogRef = useRef<HTMLElement>(null)
   const close = useCallback(() => onClose?.(), [onClose])
 
   // 对话框打开时把焦点交进来：主站此刻已 inert，键盘与读屏用户不必从 body 开始摸索
@@ -36,6 +47,22 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
         close()
         return
       }
+      // Tab 在对话框内循环：背景此刻已 inert，落到文档外的焦点会直奔浏览器地址栏
+      if (e.key === 'Tab') {
+        const focusables = focusableIn(dialogRef.current)
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const lastEl = focusables[focusables.length - 1]
+        const active = document.activeElement
+        if (!e.shiftKey && active === lastEl) {
+          e.preventDefault()
+          first.focus()
+        } else if (e.shiftKey && (active === first || active === dialogRef.current)) {
+          e.preventDefault()
+          lastEl.focus()
+        }
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const idx = ['1', '2', '3', '4'].indexOf(e.key)
       if (idx !== -1) {
@@ -48,7 +75,7 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
   }, [onSelect, close])
 
   return (
-    <section className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
+    <section ref={dialogRef} className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
       <img className="portal__doves" src={doves} alt="" width="506" height="508" aria-hidden="true" />
 
       <div className="container portal__inner">

@@ -87,12 +87,46 @@
 }
 
 .contact__receipt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* 摘要行就是原来那一行缩写，展开后才是完整哈希（触屏没有 hover，title 读不到） */
+.contact__receipt > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.contact__receipt > summary::-webkit-details-marker {
+  display: none;
+}
+
+.contact__receipt-full {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+.contact__receipt-full > div {
+  display: flex;
+  gap: 10px;
+}
+
+.contact__receipt-full dt {
+  flex: none;
+  min-width: 3.6em;
+  color: var(--text-faint);
+}
+
+.contact__receipt-full dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .contact__zeros {

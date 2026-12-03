@@ -93,6 +93,22 @@ describe('Gate：减弱动效路径', () => {
     expect(onLift.mock.calls[0][0]).not.toBeNull()
   })
 
+  it('ready 时用 status 区域播报「区块已挖出，按 Enter 进入」', () => {
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+
+    // 减弱动效路径直接落在 ready：状态区域立刻有话可说
+    expect(screen.getByRole('status')).toHaveTextContent('区块已挖出，按 Enter 进入')
+  })
+
+  it('长标题用 <wbr> 断行，文本里不再夹零宽空格', () => {
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+
+    // 历史区块里有 DataStructure_Employment 这种带下划线的标题
+    expect(document.querySelector('wbr')).not.toBeNull()
+    expect(document.body.textContent).not.toContain('\u200b')
+    expect(screen.getByText(/DataStructure/)).toBeInTheDocument()
+  })
+
   it('挂起时不会响应键盘或指针输入', () => {
     window.matchMedia = (query: string) => makeMediaQuery(false, query)
     const onLift = vi.fn()

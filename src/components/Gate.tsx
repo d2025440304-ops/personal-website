@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -380,6 +381,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
 
   const [reduced] = useState(prefersReducedMotion)
   const [step, setStep] = useState(reduced ? STEP_READY : 0)
+  const stepRef = useRef(step)
   const [mine, setMine] = useState<MineState | null>(() => (reduced ? mineFast() : null))
   // 是否被快进过：快进时跳过封存闪光，所有延迟动画立刻到位
   const [jumped, setJumped] = useState(false)
@@ -445,6 +447,11 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     (i: number): Point => (i < last ? world.blocks[i] : world.miners[winner ?? 0]),
     [world, last, winner],
   )
+  const posOfRef = useRef(posOf)
+  useLayoutEffect(() => {
+    stepRef.current = step
+    posOfRef.current = posOf
+  }, [step, posOf])
 
   /** 同步执行一帧镜头插值、DOM transform 写入与 Canvas 重绘；需要继续动画则自动预约下一帧 */
   const scheduleDraw = useCallback(() => {
@@ -584,10 +591,13 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [suspended, focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
-  // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
+  // 同步 Canvas 尺寸；只有版面明显变化时才重置镜头，避免地址栏伸缩打断运镜
   useEffect(() => {
     const syncCanvas = () => {
       const v = readViewport()
+      const previous = viewportRef.current
+      const resetCamera =
+        Math.abs(v.w - previous.w) > 64 || (v.w < v.h) !== (previous.w < previous.h)
       viewportRef.current = v
       const canvas = canvasRef.current
       if (canvas) {
@@ -597,10 +607,15 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         const ctx = canvas.getContext('2d')
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
-      if (step >= STEP_READY) {
-        moveCam(closeUp(v, posOf(focusRef.current)), 0)
-      } else if (step >= STEP_NET) {
-        moveCam(overview(v, world.half), 0)
+      if (resetCamera) {
+        const currentStep = stepRef.current
+        if (currentStep >= STEP_READY) {
+          moveCam(closeUp(v, posOfRef.current(focusRef.current)), 0)
+        } else if (currentStep >= STEP_NET) {
+          moveCam(overview(v, world.half), 0)
+        } else {
+          moveCam(overview(v, world.half, 1.6), 0)
+        }
       } else {
         scheduleDraw()
       }
@@ -612,7 +627,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [step, world, posOf, moveCam, scheduleDraw])
+  }, [world, moveCam, scheduleDraw])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {

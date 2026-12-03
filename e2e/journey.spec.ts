@@ -128,4 +128,30 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(page.locator('#moments')).toBeVisible()
     await expect(gate).toBeHidden()
   })
+
+  test('开场运镜：网络阶段缩放、胜者锁定阶段平移', async ({ page }) => {
+    await page.goto('/')
+    const gate = page.getByRole('dialog', { name: '入场动画' })
+    const world = page.locator('.world')
+    const pose = () =>
+      world.evaluate((el) => {
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform)
+        return { scale: matrix.a, x: matrix.e, y: matrix.f }
+      })
+
+    await expect(world.locator('.block')).toHaveCount(4, { timeout: GATE_TIMEOUT })
+    const scales: number[] = []
+    for (let i = 0; i < 6; i++) {
+      scales.push((await pose()).scale)
+      await page.waitForTimeout(180)
+    }
+    expect(scales.every((scale, i) => i === 0 || scale <= scales[i - 1])).toBe(true)
+    expect(Math.max(...scales) - Math.min(...scales)).toBeGreaterThan(0.02)
+
+    await expect(gate).toHaveClass(/gate--ready/, { timeout: GATE_TIMEOUT })
+    const start = await pose()
+    await page.waitForTimeout(300)
+    const end = await pose()
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(1)
+  })
 })

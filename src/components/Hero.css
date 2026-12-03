@@ -73,7 +73,7 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
   letter-spacing: 0.12em;
-  color: rgb(240 239 234 / 78%);
+  color: var(--text-soft);
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 330ms forwards;
 }
@@ -104,7 +104,7 @@
   margin-top: clamp(20px, 3vh, 30px);
   font-size: clamp(0.98rem, 1.35vw, 1.13rem);
   line-height: 1.8;
-  color: rgb(240 239 234 / 86%);
+  color: var(--text-soft);
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 410ms forwards;
 }
@@ -140,7 +140,7 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.55;
-  color: rgb(240 239 234 / 68%);
+  color: var(--text-soft);
 }
 
 .hero__next {
@@ -151,7 +151,7 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
-  color: rgb(240 239 234 / 68%);
+  color: var(--text-soft);
   writing-mode: vertical-rl;
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 620ms forwards;

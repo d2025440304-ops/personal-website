@@ -9,6 +9,8 @@
   --gate-ink: var(--text);
   --gate-soft: rgb(233 236 241 / 56%);
   --gate-faint: rgb(233 236 241 / 11%);
+  /* 可点控件（区块索引按钮）的边界：对纯黑 ≥ 3:1；--gate-faint 只画装饰线 */
+  --gate-line-control: rgb(233 236 241 / 42%);
   --glow: 169 189 255;
   --seam: 50vh;
 
@@ -130,7 +132,7 @@
   width: 300px;
   padding: 18px 20px 16px;
   transform: translate(-50%, -50%);
-  border: 1px solid var(--gate-faint);
+  border: 1px solid var(--gate-line-control);
   border-radius: 14px;
   background: linear-gradient(180deg, rgb(22 28 39 / 96%), rgb(14 18 26 / 96%));
   box-shadow:
@@ -384,7 +386,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgb(233 236 241 / 45%);
+  color: var(--text-faint);
 }
 
 /* ---------- 翻看与进入 ---------- */
@@ -408,7 +410,7 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--gate-faint);
+  border: 1px solid var(--gate-line-control);
   border-radius: 999px;
   background: transparent;
   font-family: var(--font-mono);

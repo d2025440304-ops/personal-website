@@ -289,7 +289,7 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   background: transparent;
   font-size: 0.82rem;
   font-weight: 500;
@@ -335,7 +335,7 @@
   min-height: 32px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: transparent;
   font-size: 0.78rem;
   color: var(--text-soft);
@@ -361,7 +361,7 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   background: transparent;
   font-size: 0.75rem;
   color: var(--text-soft);
@@ -776,7 +776,7 @@
   min-height: 30px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   background: transparent;
   font-family: var(--font-sans);
   font-size: 0.78rem;
@@ -835,7 +835,7 @@
   padding-right: 1.2em;
   text-align: right;
   /* 装饰性行号也保持 ≥ 4.5:1 对比度（axe 基线）；22% 只有 1.7:1 */
-  color: rgb(233 236 241 / 55%);
+  color: var(--text-soft);
   user-select: none;
 }
 

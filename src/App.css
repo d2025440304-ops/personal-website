@@ -58,7 +58,7 @@
   font-size: clamp(1.05rem, 2vw, 1.55rem);
   line-height: 1.7;
   text-align: center;
-  color: rgb(240 239 234 / 76%);
+  color: var(--text-soft);
 }
 
 @keyframes doves-enter {

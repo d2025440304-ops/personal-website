@@ -21,6 +21,9 @@
   --diff-del-bg: rgb(227 160 160 / 10%);
   --line: rgb(240 239 234 / 13%);
   --line-strong: rgb(240 239 234 / 25%);
+  /* 必要控件（按钮、输入框）的边界：对纯黑 3.4:1，满足 WCAG 1.4.11 的 3:1；
+     --line / --line-strong 只用于版面装饰线，不承担控件轮廓 */
+  --line-control: rgb(240 239 234 / 40%);
   --accent: #8fb6d5;
   --signal: #8fb6d5;
 
@@ -179,6 +182,22 @@ h3 {
   border-radius: 0;
 }
 
+/* 触屏热区：演示里那排小按钮在桌面上 28–36px 够用，用手指就太窄了。
+   24px 是 WCAG 2.2 AA 的下限，44px 是更稳妥的触屏标准。 */
+@media (pointer: coarse) {
+  .demo__mini-btn,
+  .code__btn,
+  .demo__pill,
+  .demo__chip,
+  .demo__tab,
+  .space__filter,
+  .contact__replay,
+  .qt__lang {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 .skip-link {
   position: fixed;
   top: 12px;
@@ -264,7 +283,7 @@ h3 {
   font-weight: 600;
   letter-spacing: 0.04em;
   border-radius: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   cursor: pointer;
   transition:
     transform 160ms var(--ease),

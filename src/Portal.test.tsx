@@ -129,3 +129,23 @@ describe('Portal：数字键快捷选择', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 })
+
+
+describe('Portal：焦点陷阱', () => {
+  it('Tab 到最后一个控件后继续循环回关闭按钮', () => {
+    setup()
+    const close = screen.getByRole('button', { name: '关闭' })
+    const skip = skipButton()
+    skip.focus()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(close).toHaveFocus()
+  })
+
+  it('Shift+Tab 在第一个控件上继续循环到最后一个控件', () => {
+    setup()
+    const close = screen.getByRole('button', { name: '关闭' })
+    close.focus()
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })
+    expect(skipButton()).toHaveFocus()
+  })
+})

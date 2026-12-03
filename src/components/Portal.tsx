@@ -19,6 +19,7 @@ type Props = {
  */
 function Portal({ initialChannel, onSelect, onClose }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
+  const rootRef = useRef<HTMLElement>(null)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
   const close = useCallback(() => onClose?.(), [onClose])
 
@@ -34,6 +35,24 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
         close()
         return
       }
+      if (e.key === 'Tab') {
+        const root = rootRef.current
+        if (!root) return
+        const focusables = [...root.querySelectorAll('button:not([disabled])')] as HTMLButtonElement[]
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        const active = document.activeElement
+        // 对话框打开期间焦点首尾循环；焦点意外落到层外时也拉回层内
+        if (e.shiftKey && (active === first || !root.contains(active))) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+          e.preventDefault()
+          first.focus()
+        }
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const idx = ['1', '2', '3', '4'].indexOf(e.key)
       if (idx !== -1) {
@@ -46,7 +65,7 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
   }, [onSelect, close])
 
   return (
-    <section className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
+    <section ref={rootRef} className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
       <img className="portal__doves" src={doves} alt="" width="506" height="508" aria-hidden="true" />
 
       <div className="container portal__inner">

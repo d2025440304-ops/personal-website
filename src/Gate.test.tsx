@@ -144,3 +144,52 @@ describe('Gate：离场生命周期', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 })
+
+
+describe('Gate：快进键口径（G3）', () => {
+  const motionEnabled = () => {
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+  }
+
+  it.each([' ', 'Enter', 'Escape'])('未 ready 时按 %s 会快进', (key) => {
+    motionEnabled()
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    expect(document.querySelector('.gate__bar')).toHaveClass('gate__wait')
+    fireEvent.keyDown(window, { key })
+    expect(document.querySelector('.gate__bar')).toHaveClass('gate__in')
+  })
+
+  it.each([
+    [{ key: 'Tab' }],
+    [{ key: 'Shift' }],
+    [{ key: 'a' }],
+    [{ key: 'Enter', shiftKey: true }],
+    [{ key: 'r', metaKey: true }],
+    [{ key: 'Enter', ctrlKey: true }],
+    [{ key: 'Escape', altKey: true }],
+  ])('未 ready 时 %j 不快进', (init) => {
+    motionEnabled()
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    fireEvent.keyDown(window, init)
+    expect(document.querySelector('.gate__bar')).toHaveClass('gate__wait')
+  })
+})
+
+describe('Gate：索引层压顶挂起（G2）', () => {
+  it('suspended 时根节点 inert，ready 的 Enter 不再触发出场', () => {
+    const onLift = vi.fn()
+    render(<Gate onLift={onLift} onDone={vi.fn()} suspended />)
+    expect(screen.getByRole('dialog', { name: '入场动画' })).toHaveAttribute('inert')
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it('suspended 时未 ready 的点击与空格也不快进', () => {
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} suspended />)
+    const dialog = screen.getByRole('dialog', { name: '入场动画' })
+    fireEvent.keyDown(window, { key: ' ' })
+    fireEvent.click(dialog)
+    expect(document.querySelector('.gate__bar')).toHaveClass('gate__wait')
+  })
+})

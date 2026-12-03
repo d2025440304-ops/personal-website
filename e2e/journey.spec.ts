@@ -102,4 +102,43 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(page.locator('#essays')).toBeVisible()
     await expect(page).toHaveURL(/space=thoughts/)
   })
+
+
+  test('Portal 压在 ready 的 Gate 上：行内 Enter 选择频道，不被 Gate 抢走', async ({ page }) => {
+    await page.goto('/')
+
+    // 等真实 Worker 挖完、Gate ready，再从门内唤出索引层
+    await expect(page.getByRole('button', { name: '进入主页' })).toBeVisible({ timeout: GATE_TIMEOUT })
+    await page.getByRole('button', { name: '切换入口' }).click()
+    const portal = page.getByRole('dialog', { name: '频道索引' })
+    await expect(portal).toBeVisible()
+    await expect(page.getByRole('dialog', { name: '入场动画' })).toHaveAttribute('inert')
+
+    // 真实浏览器里按钮上的 Enter 先派发 keydown；若 Gate preventDefault，后续 click 激活会被吞
+    await row(page, '学习').focus()
+    await page.keyboard.press('Enter')
+    await expect(portal).toBeHidden()
+    await expect(page.locator('#tracks')).toBeVisible()
+    await expect(page).toHaveURL(/space=study/)
+  })
+
+  test('未 ready 时 Esc 只关闭索引层；Tab 不快进，Space 才快进', async ({ page }) => {
+    await page.goto('/')
+
+    // 开场仍在打字/组网时打开索引层
+    await page.getByRole('button', { name: '切换入口' }).click()
+    const portal = page.getByRole('dialog', { name: '频道索引' })
+    await expect(portal).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(portal).toBeHidden()
+
+    // Esc 不该被底层 Gate 当成快进；Tab 也不能误触
+    await expect(page.locator('.gate__bar')).toHaveClass(/gate__wait/)
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.gate__bar')).toHaveClass(/gate__wait/)
+
+    // 明确的 Space 才允许快进到 ready
+    await page.keyboard.press(' ')
+    await expect(page.locator('.gate__bar')).toHaveClass(/gate__in/)
+  })
 })

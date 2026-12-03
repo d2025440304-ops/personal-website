@@ -358,9 +358,11 @@ type Props = {
   onDone: () => void
   /** 回到四选一入口门扉 */
   onBackToPortal?: () => void
+  /** 索引层盖在上方时挂起：视觉保留，但不再接收键盘与指针 */
+  suspended?: boolean
 }
 
-function Gate({ onLift, onDone, onBackToPortal }: Props) {
+function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
@@ -777,7 +779,12 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   // 全局按键：没播完时任意键快进；播完后 ← → ↑ ↓ 翻看区块，Enter 进入
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (suspended) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       if (!ready) {
+        // 只有明确的确认/取消键才快进；Tab、Shift 与普通字符键不能误触
+        if ((e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Escape') || e.shiftKey) return
+        e.preventDefault()
         skipToEnd()
         return
       }
@@ -795,13 +802,14 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ready, lift, skipToEnd, focusBlock, focusIdx])
+  }, [ready, lift, skipToEnd, focusBlock, focusIdx, suspended])
 
   // 滚轮缩放：以指针所在的世界坐标为不动点，直接修改 camRef 不触发 React 重渲染
   useEffect(() => {
     const el = gateRef.current
     if (!el || !ready) return
     const onWheel = (e: WheelEvent) => {
+      if (suspended) return
       e.preventDefault()
       const v = viewportRef.current
       const a = anchorOf(v)
@@ -813,7 +821,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [ready, moveCam])
+  }, [ready, moveCam, suspended])
 
   // 开场在场时锁住底下主页的滚动
   useEffect(() => {
@@ -834,7 +842,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 拖拽平移 + 双指捏合缩放：直接改 camRef 并预约 rAF 重绘，零 React 重渲染 */
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
+    if (suspended || !ready || (e.target as HTMLElement).closest('.gate__hud, .gate__skip')) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const cur = camRef.current.cur
 
@@ -862,7 +870,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return
+    if (suspended || !pointersRef.current.has(e.pointerId)) return
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
     if (pointersRef.current.size >= 2 && pinchRef.current) {
@@ -896,6 +904,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (suspended) return
     pointersRef.current.delete(e.pointerId)
     if (pointersRef.current.size === 1) {
       const [rem] = [...pointersRef.current.values()]
@@ -912,6 +921,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
   /** 点区块：拖拽结束时的那次 click 不算 */
   const onBlockClick = (i: number) => {
+    if (suspended) return
     if (suppressClickRef.current) {
       suppressClickRef.current = false
       return
@@ -952,8 +962,12 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       style={seam === null ? undefined : ({ '--seam': `${seam}px` } as CSSProperties)}
       role="dialog"
       aria-modal="true"
+      inert={suspended}
       aria-label="入场动画"
-      onClick={() => !ready && skipToEnd()}
+      onClick={(e) => {
+        // 控制按钮自己的 click 不能冒泡成「点背景快进」
+        if (!suspended && !ready && !(e.target as HTMLElement).closest('.gate__hud, .gate__skip')) skipToEnd()
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

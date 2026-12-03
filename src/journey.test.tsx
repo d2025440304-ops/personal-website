@@ -149,4 +149,26 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     expect(sessionStorage.getItem('dai.channel')).toBe('tech')
     expect(window.location.search).toContain('space=tech')
   })
+
+
+  it('索引层压在 ready 的 Gate 上时，Enter 不被 Gate 抢走', async () => {
+    render(<App />)
+
+    // reduced-motion 下 Gate 已 ready，但还未点进入；从门内唤出索引层
+    fireEvent.click(screen.getByRole('button', { name: '切换入口' }))
+    expect(portal()).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '入场动画' })).toHaveAttribute('inert')
+
+    const studyRow = card('学习')
+    // jsdom 不会自动把按钮上的 Enter keydown 转成 click；先确认事件没被 Gate preventDefault，
+    // 再用 click 模拟浏览器随后会发生的默认激活。
+    const notCanceled = fireEvent.keyDown(studyRow, { key: 'Enter' })
+    expect(notCanceled).toBe(true)
+    expect(sessionStorage.getItem('dai.entered')).toBeNull() // Gate 没有抢先 lift
+
+    fireEvent.click(studyRow)
+    await act(async () => {})
+    expect(window.location.search).toContain('space=study')
+    expect(screen.queryByRole('dialog', { name: '频道索引' })).toBeNull()
+  })
 })

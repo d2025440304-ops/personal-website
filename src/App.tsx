@@ -224,6 +224,7 @@ function App() {
           onLift={liftTech}
           onDone={finishGate}
           onBackToPortal={openPortal}
+          suspended={portalOpen}
         />
       )}
     </>

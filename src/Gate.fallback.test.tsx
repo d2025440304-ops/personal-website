@@ -24,6 +24,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  Reflect.deleteProperty(document, 'hidden')
   vi.restoreAllMocks()
   vi.useRealTimers()
   window.matchMedia = (query: string) => makeMediaQuery(false, query)
@@ -34,6 +35,87 @@ const RACE_NONCE = () =>
   [...document.querySelectorAll('.race__nonce')].map((el) => Number(el.textContent?.replace(/,/g, '')))
 
 describe('Gate：Web Worker 不可用时的降级路径', () => {
+  it('页面隐藏时暂停时间片，返回前台后以低难度完成', () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    let fakeNow = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (fakeNow += 5))
+
+    const origRaf = window.requestAnimationFrame
+    const origCancel = window.cancelAnimationFrame
+    const rafQueue = new Map<number, FrameRequestCallback>()
+    let rafSeq = 0
+    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      rafQueue.set(++rafSeq, cb)
+      return rafSeq
+    }) as typeof window.requestAnimationFrame
+    window.cancelAnimationFrame = ((id: number) => {
+      rafQueue.delete(id)
+    }) as typeof window.cancelAnimationFrame
+    const fireFrame = () => {
+      const frame = [...rafQueue.values()]
+      rafQueue.clear()
+      for (const cb of frame) cb(performance.now())
+    }
+
+    try {
+      const onLift = vi.fn()
+      render(<Gate onLift={onLift} onDone={vi.fn()} />)
+      let guard = 0
+      while (document.querySelectorAll('.block--live').length < 4 && guard++ < 200) {
+        act(() => vi.advanceTimersByTime(100))
+      }
+      expect(document.querySelectorAll('.block--live')).toHaveLength(4)
+      const before = RACE_NONCE()
+
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      act(() => document.dispatchEvent(new Event('visibilitychange')))
+      act(() => fireFrame())
+      expect(RACE_NONCE()).toEqual(before)
+      act(() => vi.advanceTimersByTime(12_000))
+      expect(document.querySelector('.block--won')).toBeNull()
+
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+      act(() => document.dispatchEvent(new Event('visibilitychange')))
+      expect(document.querySelector('.block--won')).not.toBeNull()
+
+      act(() => vi.advanceTimersByTime(1400))
+      fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+      expect(onLift).toHaveBeenCalledWith(expect.objectContaining({ bits: 12 }))
+    } finally {
+      window.requestAnimationFrame = origRaf
+      window.cancelAnimationFrame = origCancel
+    }
+  })
+
+  it('挖矿超过 12 秒时以低难度完成', () => {
+    let fakeNow = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (fakeNow += 5))
+
+    const origRaf = window.requestAnimationFrame
+    const origCancel = window.cancelAnimationFrame
+    window.requestAnimationFrame = (() => 1) as typeof window.requestAnimationFrame
+    window.cancelAnimationFrame = (() => {}) as typeof window.cancelAnimationFrame
+
+    try {
+      const onLift = vi.fn()
+      render(<Gate onLift={onLift} onDone={vi.fn()} />)
+      let guard = 0
+      while (document.querySelectorAll('.block--live').length < 4 && guard++ < 200) {
+        act(() => vi.advanceTimersByTime(100))
+      }
+      expect(document.querySelectorAll('.block--live')).toHaveLength(4)
+
+      act(() => vi.advanceTimersByTime(12_000))
+      expect(document.querySelector('.block--won')).not.toBeNull()
+      act(() => vi.advanceTimersByTime(1400))
+      fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+      expect(onLift).toHaveBeenCalledWith(expect.objectContaining({ bits: 12 }))
+    } finally {
+      window.requestAnimationFrame = origRaf
+      window.cancelAnimationFrame = origCancel
+    }
+  })
+
   it('主线程时间片挖矿完整出块，凭证可独立验证', () => {
     const onLift = vi.fn()
     const onDone = vi.fn()

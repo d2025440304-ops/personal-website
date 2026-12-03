@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Gate from './components/Gate'
 import { buildHistory, meetsTarget, minerHeader, visitorInput, type GuestReceipt } from './components/chain'
+import { buildWorld } from './components/network'
 import { sha256, toHex } from './components/sha256'
 import { makeMediaQuery } from './test/match-media'
 
@@ -93,6 +94,119 @@ describe('Gate：减弱动效路径', () => {
     expect(onLift).toHaveBeenCalledTimes(1)
     expect(onLift.mock.calls[0][0]).not.toBeNull()
   })
+
+  it('挂起时不会响应键盘或指针输入', () => {
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+    const onLift = vi.fn()
+    const { container } = render(
+      <Gate onLift={onLift} onDone={vi.fn()} suspended />,
+    )
+    const gate = screen.getByRole('dialog', { name: '入场动画' })
+
+    expect(gate).toHaveAttribute('inert')
+    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.click(gate)
+    fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
+    expect(container.querySelector('.gate--ready')).toBeNull()
+    expect(onLift).not.toHaveBeenCalled()
+  })
+
+  it('双指捏合时分别捕获两个指针', () => {
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    const gate = screen.getByRole('dialog', { name: '入场动画' })
+    const capture = vi.fn()
+    Object.defineProperty(gate, 'setPointerCapture', { configurable: true, value: capture })
+
+    fireEvent.pointerDown(gate, { pointerId: 11, clientX: 100, clientY: 100 })
+    fireEvent.pointerDown(gate, { pointerId: 22, clientX: 200, clientY: 100 })
+
+    expect(capture).toHaveBeenCalledTimes(2)
+    expect(capture).toHaveBeenNthCalledWith(1, 11)
+    expect(capture).toHaveBeenNthCalledWith(2, 22)
+  })
+
+  it('系统在开场期间启用减弱动效时立即结束动画', () => {
+    let matches = false
+    let onChange: ((event: MediaQueryListEvent) => void) | undefined
+    const media = {
+      matches,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: (_type: 'change', listener: (event: MediaQueryListEvent) => void) => {
+        onChange = listener
+      },
+      removeEventListener: () => {
+        onChange = undefined
+      },
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    } as MediaQueryList
+    window.matchMedia = ((query: string) =>
+      query.includes('prefers-reduced-motion') ? media : makeMediaQuery(false, query)) as typeof window.matchMedia
+
+    render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+    const gate = screen.getByRole('dialog', { name: '入场动画' })
+    expect(gate).not.toHaveClass('gate--ready')
+
+    matches = true
+    act(() => onChange?.({ matches } as MediaQueryListEvent))
+    expect(gate).toHaveClass('gate--ready')
+  })
+
+  it('网络成形前旋转屏幕时按新方向重建世界版面', () => {
+    const widthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+    const heightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight')
+    window.matchMedia = (query: string) => makeMediaQuery(false, query)
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 })
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.25)
+    const landscape = buildWorld(false, 0x40000000)
+
+    try {
+      const { container } = render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 844 })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 390 })
+      act(() => window.dispatchEvent(new Event('resize')))
+
+      let guard = 0
+      while (!container.querySelector('.world .block') && guard++ < 40) {
+        act(() => vi.advanceTimersByTime(100))
+      }
+      const firstBlock = container.querySelector<HTMLButtonElement>('.world .block')
+      expect(firstBlock).not.toBeNull()
+      expect(firstBlock?.style.left).toBe(`${landscape.blocks[0].x}px`)
+      expect(firstBlock?.style.top).toBe(`${landscape.blocks[0].y}px`)
+    } finally {
+      if (widthDescriptor) Object.defineProperty(window, 'innerWidth', widthDescriptor)
+      else Reflect.deleteProperty(window, 'innerWidth')
+      if (heightDescriptor) Object.defineProperty(window, 'innerHeight', heightDescriptor)
+      else Reflect.deleteProperty(window, 'innerHeight')
+      random.mockRestore()
+    }
+  })
+
+  it.each([
+    ['Tab', false, false, false, false, false],
+    ['Shift', false, false, false, false, false],
+    ['r', true, false, false, false, false],
+    ['r', false, true, false, false, false],
+    ['r', false, false, true, false, false],
+    ['Enter', false, false, false, false, true],
+    ['Enter', false, false, false, true, false],
+    [' ', false, false, false, false, true],
+    ['Escape', false, false, false, false, true],
+  ])(
+    '未完成时按 %s（修饰键：%s/%s/%s/%s）仅允许明确的快进键',
+    (key, metaKey, ctrlKey, altKey, shiftKey, shouldSkip) => {
+      window.matchMedia = (query: string) => makeMediaQuery(false, query)
+      render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)
+      const gate = screen.getByRole('dialog', { name: '入场动画' })
+
+      fireEvent.keyDown(window, { key, metaKey, ctrlKey, altKey, shiftKey })
+      expect(gate.classList.contains('gate--ready')).toBe(shouldSkip)
+    },
+  )
 
   it('区块索引条完整：5 个翻看按钮（4 个预挖块 + 1 个访客块）', () => {
     render(<Gate onLift={vi.fn()} onDone={vi.fn()} />)

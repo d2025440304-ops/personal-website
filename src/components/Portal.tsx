@@ -8,8 +8,6 @@ type Props = {
   initialChannel: ChannelId
   /** 选择并进入一个频道 */
   onSelect: (channel: ChannelId) => void
-  /** 关闭索引并进入指定频道（保留给旧入口契约） */
-  onSkip: (channel: ChannelId) => void
   /** 只关闭索引层，不改变频道 */
   onClose?: () => void
 }
@@ -19,7 +17,7 @@ type Props = {
  * 不再是四张门扉卡片，而是一层纯文字目录；
  * 数字键 1–4 仍然可以快速切换。
  */
-function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
+function Portal({ initialChannel, onSelect, onClose }: Props) {
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
   const close = useCallback(() => onClose?.(), [onClose])
@@ -96,7 +94,7 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
 
         <div className="portal__foot">
           <p className="portal__hint">点一行进入，或按数字键 1–4 快速切换</p>
-          <button type="button" className="portal__skip" onClick={() => onSkip(focused)}>
+          <button type="button" className="portal__skip" onClick={() => onSelect(focused)}>
             直接进入{CHANNELS[focused].label}
           </button>
         </div>

@@ -152,18 +152,6 @@ function App() {
     [switchChannel, focusMain],
   )
 
-  const closePortal = useCallback(
-    (next: ChannelId) => {
-      writeStorage(KEY, '1')
-      setPortalOpen(false)
-      setPhase('done')
-      switchChannel(next)
-      // 索引层卸载后焦点交还正文，不跌回 body
-      focusMain()
-    },
-    [switchChannel, focusMain],
-  )
-
   const liftTech = useCallback((nextReceipt: GuestReceipt | null) => {
     writeStorage(KEY, '1')
     if (nextReceipt) {
@@ -226,7 +214,6 @@ function App() {
         <Portal
           initialChannel={channel}
           onSelect={chooseFromPortal}
-          onSkip={closePortal}
           onClose={closePortalOverlay}
         />
       )}

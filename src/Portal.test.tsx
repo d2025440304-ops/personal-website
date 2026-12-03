@@ -5,16 +5,15 @@ import Portal from './components/Portal'
 /**
  * 四选一入口门扉的交互测试：
  * 四扇门按固定顺序排列、悬停换焦点、点门选方向、
- * 「直接进入」按当前焦点频道跳过、数字键 1–4 快捷选择。
+ * 「直接进入」按当前焦点频道选择、数字键 1–4 快捷选择。
  */
 
 afterEach(cleanup)
 
 const setup = (initialChannel = 'tech' as const) => {
   const onSelect = vi.fn()
-  const onSkip = vi.fn()
-  render(<Portal initialChannel={initialChannel} onSelect={onSelect} onSkip={onSkip} />)
-  return { onSelect, onSkip }
+  render(<Portal initialChannel={initialChannel} onSelect={onSelect} />)
+  return { onSelect }
 }
 
 const CARD_LABELS = ['生活', '学习', '技术', '感悟'] as const
@@ -82,24 +81,24 @@ describe('Portal：渲染与焦点', () => {
   })
 })
 
-describe('Portal：选择与跳过', () => {
+describe('Portal：选择', () => {
   it('点某一行 → onSelect(该频道)', () => {
     const { onSelect } = setup()
     fireEvent.click(card('学习'))
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('study')
   })
 
-  it('点「直接进入」→ onSkip(当前焦点频道)', () => {
-    const { onSkip } = setup()
+  it('点「直接进入」→ onSelect(当前焦点频道)', () => {
+    const { onSelect } = setup()
     fireEvent.click(skipButton())
-    expect(onSkip).toHaveBeenCalledExactlyOnceWith('tech')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('tech')
   })
 
-  it('焦点换过之后，跳过的也是新焦点', () => {
-    const { onSkip } = setup()
+  it('焦点换过之后，直接进入的也是新焦点', () => {
+    const { onSelect } = setup()
     fireEvent.mouseEnter(card('生活'))
     fireEvent.click(skipButton())
-    expect(onSkip).toHaveBeenCalledExactlyOnceWith('life')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('life')
   })
 })
 

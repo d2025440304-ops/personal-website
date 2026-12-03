@@ -22,18 +22,17 @@ const RECEIPT: GuestReceipt = vi.hoisted(() => ({
 /** 五个重动画组件共用的 mock props 形状 */
 type MockProps = {
   onSelect?: (channel: ChannelId) => void
-  onSkip?: (channel: ChannelId) => void
   onLift?: (receipt?: GuestReceipt | null) => void
   onDone?: () => void
   onBackToPortal?: () => void
 }
 
 vi.mock('./components/Portal', () => ({
-  default: ({ onSelect, onSkip }: MockProps) => (
+  default: ({ onSelect }: MockProps) => (
     <div data-testid="portal-mock">
       <button type="button" onClick={() => onSelect?.('tech')}>mock-选技术</button>
       <button type="button" onClick={() => onSelect?.('life')}>mock-选生活</button>
-      <button type="button" onClick={() => onSkip?.('study')}>mock-跳过到学习</button>
+      <button type="button" onClick={() => onSelect?.('study')}>mock-跳过到学习</button>
     </div>
   ),
 }))

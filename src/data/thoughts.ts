@@ -4,7 +4,7 @@
  * 使用说明：
  *   日后想写新的随笔或加减句摘，只需要维护本文件中的两个数组：
  *   - THOUGHTS_ESSAYS：短札/随笔列表，点击即可在页面内展开全文段落。
- *   - THOUGHTS_FRAGMENTS：凝练短句卡片，其中前几条也会出现在「感悟」开场动画里。
+ *   - THOUGHTS_FRAGMENTS：凝练短句卡片。
  */
 
 export const THOUGHTS_HERO = {

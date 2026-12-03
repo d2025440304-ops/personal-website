@@ -13,9 +13,14 @@ import { makeMediaQuery } from './test/match-media'
 
 const portal = () => screen.getByRole('dialog', { name: '频道索引' })
 const CARD_ORDER = ['生活', '学习', '技术', '感悟'] as const
-/** 索引层行限定在 Portal 内查（整站还有很多 <li> 也会命中 listitem 角色） */
-const cards = () => within(portal()).getAllByRole('listitem')
-const card = (label: (typeof CARD_ORDER)[number]) => cards()[CARD_ORDER.indexOf(label)]
+/** 索引层每行是真按钮；按行内标签精确定位，避开「直接进入生活」与描述里的同名文字 */
+const card = (label: (typeof CARD_ORDER)[number]) => {
+  const hit = within(document.querySelector('.portal__list') as HTMLElement)
+    .getAllByRole('button')
+    .find((b) => b.querySelector('.portal__label')?.textContent === label)
+  if (!hit) throw new Error(`找不到「${label}」这一行`)
+  return hit
+}
 
 beforeEach(() => {
   sessionStorage.clear()

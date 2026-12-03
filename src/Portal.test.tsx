@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Portal from './components/Portal'
 
 /**
@@ -17,13 +17,23 @@ const setup = (initialChannel = 'tech' as const) => {
   return { onSelect, onSkip }
 }
 
-const cardTitles = () =>
-  screen.getAllByRole('listitem').map((c) => c.querySelector('.portal__label')?.textContent)
+const CARD_LABELS = ['生活', '学习', '技术', '感悟'] as const
+type CardLabel = (typeof CARD_LABELS)[number]
 
-/** 卡片是 role="listitem"（显式覆盖了 button）；该角色按 ARIA 规范不从内容取名，按顺序取 */
-const cards = () => screen.getAllByRole('listitem')
-const card = (label: '生活' | '学习' | '技术' | '感悟') =>
-  cards()[(['生活', '学习', '技术', '感悟'] as const).indexOf(label)]
+const rows = () => [...document.querySelectorAll('.portal__row')]
+const cardTitles = () => rows().map((c) => c.querySelector('.portal__label')?.textContent)
+
+/** 查行限定在列表容器内：门扉里还有「直接进入生活」这种按频道名命名的按钮 */
+const list = () => document.querySelector('.portal__list') as HTMLElement
+
+/** 四行是真按钮（role=button），名字由行内可见文字自己给（Label in Name） */
+const card = (label: CardLabel) => {
+  const hit = within(list())
+    .getAllByRole('button')
+    .find((b) => b.querySelector('.portal__label')?.textContent === label)
+  if (!hit) throw new Error(`找不到「${label}」这一行`)
+  return hit
+}
 
 const skipButton = () => screen.getByRole('button', { name: /^直接进入/ })
 
@@ -33,6 +43,24 @@ describe('Portal：渲染与焦点', () => {
     expect(cardTitles()).toEqual(['生活', '学习', '技术', '感悟'])
     expect(screen.getByText(/胶片、街角和日常器物/)).toBeInTheDocument()
     expect(screen.getByText(/三个能点开试玩的仓库/)).toBeInTheDocument()
+  })
+
+  it('四行是按钮而不是列表项：读屏能听出可以按下去', () => {
+    setup()
+    for (const label of CARD_LABELS) {
+      expect(card(label)).toHaveAttribute('type', 'button')
+      expect(card(label)).not.toHaveAttribute('role')
+    }
+    // 四行都在，且都以按钮身份出现在可交互元素里
+    expect(within(list()).getAllByRole('button')).toHaveLength(CARD_LABELS.length)
+  })
+
+  it('可访问名字包含可见标签（WCAG 2.5.3 Label in Name）', () => {
+    setup()
+    // 行内可见文字是「01 / 生活 / 一句描述」，名字必须把这些都包含进去，不能缩写
+    expect(card('生活')).toHaveAccessibleName(/生活/)
+    expect(card('生活')).toHaveAccessibleName(/胶片/)
+    expect(card('技术')).toHaveAccessibleName(/三个能点开试玩/)
   })
 
   it('初始焦点来自 initialChannel：「直接进入」按钮文案跟随', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   LIFE_CATEGORIES,
   LIFE_HERO,
@@ -18,19 +18,31 @@ import './About.css'
 function LifeView() {
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<HTMLButtonElement | null>(null)
 
   const items =
     category === '全部'
       ? LIFE_MOMENTS
       : LIFE_MOMENTS.filter((m) => m.category === category)
 
+  // 放大检视是个模态：锁滚动、把焦点交给关闭按钮、Esc 退出，关闭后焦点还给触发它的切片
   useEffect(() => {
     if (!opened) return
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+    closeRef.current?.focus()
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpened(null)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      root.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+      openerRef.current?.focus()
+    }
   }, [opened])
 
   return (
@@ -78,7 +90,10 @@ function LifeView() {
                 type="button"
                 className="moment"
                 style={{ '--tint': item.accentTint } as CSSProperties}
-                onClick={() => setOpened(item)}
+                onClick={(e) => {
+                  openerRef.current = e.currentTarget
+                  setOpened(item)
+                }}
               >
                 <div className="moment__frame">
                   {item.image ? (
@@ -170,7 +185,12 @@ function LifeView() {
               <h3 className="moment__title">{opened.title}</h3>
               <p className="moment__excerpt">{opened.excerpt}</p>
               <div className="moment-modal__foot">
-                <button type="button" className="btn btn--ghost" onClick={() => setOpened(null)}>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  ref={closeRef}
+                  onClick={() => setOpened(null)}
+                >
                   关闭
                 </button>
               </div>

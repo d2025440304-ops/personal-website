@@ -11,6 +11,15 @@ import { expect, test, type Page } from '@playwright/test'
 
 const GATE_TIMEOUT = 30_000
 
+/**
+ * 索引层的一行。行是普通按钮（role 由 <button> 自己给），
+ * 按行内标签精确挑，避免描述文字里出现同名词时命中别的行。
+ */
+const row = (page: Page, label: string) =>
+  page
+    .locator('.portal__row')
+    .filter({ has: page.locator('.portal__label', { hasText: new RegExp(`^${label}$`) }) })
+
 /** 等待区块门走完（胜者定格 → 点进入 → 幕布收起 → 频道内容出现） */
 async function passGate(page: Page, enterLabel: string, sectionId: string) {
   const enter = page.getByRole('button', { name: enterLabel })
@@ -71,7 +80,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(portal).toBeVisible()
 
     // 选学习：直达频道空间，不播开场
-    await page.getByRole('listitem').filter({ hasText: '学习' }).click()
+    await row(page, '学习').click()
     await expect(portal).toBeHidden()
     await expect(page.locator('#tracks')).toBeVisible()
     await expect(page.getByRole('dialog')).toBeHidden()
@@ -88,7 +97,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     // 再选感悟：URL 与内容同步切换
     await page.getByRole('button', { name: '门扉', exact: true }).click()
     await expect(portal).toBeVisible()
-    await page.getByRole('listitem').filter({ hasText: '感悟' }).click()
+    await row(page, '感悟').click()
     await expect(portal).toBeHidden()
     await expect(page.locator('#essays')).toBeVisible()
     await expect(page).toHaveURL(/space=thoughts/)

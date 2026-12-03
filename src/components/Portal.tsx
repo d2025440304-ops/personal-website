@@ -58,7 +58,7 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
           <p className="portal__sub">四个频道，各有各的开场。先走哪扇，你说了算。</p>
         </div>
 
-        <div className="portal__list" role="list">
+        <div className="portal__list">
           {CHANNEL_ORDER.map((id) => {
             const meta = CHANNELS[id]
             const isCurrent = focused === id
@@ -66,8 +66,9 @@ function Portal({ initialChannel, onSelect, onSkip, onClose }: Props) {
               <button
                 key={id}
                 type="button"
-                role="listitem"
                 className={`portal__row ${isCurrent ? 'portal__row--active' : ''}`}
+                // 名字由行内可见文字自己给：不要用 aria-label 缩写，
+                // 否则违反 WCAG 2.5.3（可见标签必须出现在可访问名字里）
                 onMouseEnter={() => setFocused(id)}
                 onFocus={() => setFocused(id)}
                 onClick={() => onSelect(id)}

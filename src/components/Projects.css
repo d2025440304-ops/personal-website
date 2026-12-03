@@ -438,8 +438,11 @@
   color: var(--text);
 }
 
-.qt__textarea:focus {
-  outline: none;
+/* 原来这里是 outline: none，把全局焦点环也一起关掉了：
+   输入框本身没有边框和底色，键盘用户会完全看不出焦点在哪 */
+.qt__textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .qt__output {

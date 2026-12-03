@@ -404,15 +404,18 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   const liftTimerRef = useRef<number | null>(null)
 
   // 视口与镜头状态全放在 ref 里，由单个 rAF 循环驱动，避免拖拽/缩放触发 React 重渲染
-  const viewportRef = useRef<Viewport>(readViewport())
-  const camRef = useRef<CamAnim>((() => {
-    const v = readViewport()
-    const init =
-      reduced && mine?.winner != null
-        ? closeUp(v, world.miners[mine.winner])
-        : overview(v, world.half, 1.6)
-    return { cur: { ...init }, from: { ...init }, to: { ...init }, start: 0, ms: 0, ease: easeCam }
-  })())
+  const [viewportRef] = useState(() => ({ current: readViewport() }))
+  const [camRef] = useState(() => ({
+    current: ((): CamAnim => {
+      const v = readViewport()
+      const init =
+        reduced && mine?.winner != null
+          ? closeUp(v, world.miners[mine.winner])
+          : overview(v, world.half, 1.6)
+      return { cur: { ...init }, from: { ...init }, to: { ...init }, start: 0, ms: 0, ease: easeCam }
+    })(),
+  }))
+  const canvasCtxRef = useRef<CanvasRenderingContext2D | null>(null)
   const stageRef = useRef<StageClock>({
     netOn: reduced,
     mining: reduced,
@@ -490,7 +493,11 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       }
 
       const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
+      let ctx = canvasCtxRef.current
+      if (!ctx && canvas) {
+        ctx = canvas.getContext('2d')
+        canvasCtxRef.current = ctx
+      }
       const clock = stageRef.current
       if (ctx) drawNetworkCanvas(ctx, world, cam.cur, v, clock, now)
 
@@ -510,7 +517,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       }
     }
     rafRef.current = requestAnimationFrame(frame)
-  }, [world])
+  }, [world, camRef, viewportRef])
 
   const moveCam = useCallback(
     (
@@ -541,7 +548,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       }
       scheduleDraw()
     },
-    [scheduleDraw],
+    [scheduleDraw, camRef],
   )
 
   /** 快进到最后一步：还没人挖到就以低难度当场比完 */
@@ -561,7 +568,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       setFocusIdx(next)
       moveCam(closeUp(viewportRef.current, posOf(next)), 800)
     },
-    [total, posOf, moveCam],
+    [total, posOf, moveCam, viewportRef],
   )
 
   /** 开始离场：量出裂缝位置，通知父组件，等过渡结束再通知卸载 */
@@ -603,7 +610,11 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2)
         canvas.width = Math.round(v.w * dpr)
         canvas.height = Math.round(v.h * dpr)
-        const ctx = canvas.getContext('2d')
+        let ctx = canvasCtxRef.current
+        if (!ctx) {
+          ctx = canvas.getContext('2d')
+          canvasCtxRef.current = ctx
+        }
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
 
@@ -627,7 +638,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [world, moveCam, scheduleDraw])
+  }, [world, moveCam, scheduleDraw, viewportRef])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {
@@ -675,7 +686,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       return
     }
     moveCam(overview(v, world.half), step === STEP_NET ? 2600 : 600)
-  }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw])
+  }, [step, winner, jumped, reduced, posOf, world, moveCam, scheduleDraw, viewportRef, camRef])
 
   // 挖矿比赛：优先用 Web Worker 离线算哈希；构造失败、脚本加载失败或消息解码失败都回退到主线程时间片
   useEffect(() => {
@@ -883,7 +894,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [ready, moveCam, suspended])
+  }, [ready, moveCam, suspended, viewportRef, camRef])
 
   // 开场在场时锁住底下主页的滚动
   useEffect(() => {
@@ -913,6 +924,13 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       pinchRef.current = null
       dragRef.current = { px: e.clientX, py: e.clientY, cx: cur.x, cy: cur.y, moved: false }
     } else if (pointersRef.current.size === 2) {
+      for (const id of pointersRef.current.keys()) {
+        try {
+          e.currentTarget.setPointerCapture(id)
+        } catch {
+          // 指针已释放或不支持捕获时忽略，捏合仍可继续
+        }
+      }
       const [p1, p2] = [...pointersRef.current.values()]
       const mx = (p1.x + p2.x) / 2
       const my = (p1.y + p2.y) / 2
@@ -1039,6 +1057,10 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       <div className="gate__half gate__half--top" aria-hidden="true" />
       <div className="gate__half gate__half--bottom" aria-hidden="true" />
       <div className="gate__seam" aria-hidden="true" />
+
+      <p className="visually-hidden" role="status">
+        {ready ? '区块已挖出，按 Enter 进入' : ''}
+      </p>
 
       <div className="gate__stage">
         {/* ---------- 屏幕空间网络图层（Canvas） ---------- */}

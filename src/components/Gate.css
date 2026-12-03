@@ -19,6 +19,14 @@
   color: var(--gate-ink);
   font-family: var(--font-mono);
   user-select: none;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* 绝对定位层仍覆盖全屏；真正需要避开刘海的是文字容器与右上控件 */
+.gate .container {
+  padding-left: calc(var(--gutter) + env(safe-area-inset-left));
+  padding-right: calc(var(--gutter) + env(safe-area-inset-right));
 }
 
 /* 可以翻看时：整屏可拖拽，触屏上不让浏览器抢走拖动手势 */
@@ -469,7 +477,7 @@
 .gate__top-actions {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
-  right: var(--gutter);
+  right: calc(var(--gutter) + env(safe-area-inset-right));
   display: flex;
   align-items: center;
   gap: 12px;

@@ -44,6 +44,7 @@ describe('Gate：减弱动效路径', () => {
 
     expect(screen.getByRole('dialog', { name: '入场动画' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '进入主页' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('区块已挖出，按 Enter 进入')
 
     fireEvent.click(screen.getByRole('button', { name: '进入主页' }))
     expect(onLift).toHaveBeenCalledTimes(1)

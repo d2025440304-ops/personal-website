@@ -341,19 +341,19 @@
 
 .channel-hero__art {
   position: absolute;
-  right: clamp(-80px, -4vw, -20px);
+  right: clamp(-60px, -3vw, -20px);
   top: 50%;
-  width: min(46vw, 500px);
+  width: min(38vw, 400px);
   transform: translateY(-54%);
-  opacity: 0.55;
+  opacity: 0.5;
   mix-blend-mode: screen;
   filter: grayscale(0.2);
   pointer-events: none;
 }
 
 .channel-hero--thoughts .channel-hero__art {
-  width: min(42vw, 390px);
-  opacity: 0.42;
+  width: min(34vw, 320px);
+  opacity: 0.4;
   filter: grayscale(1) contrast(1.18);
 }
 
@@ -403,20 +403,22 @@
     min-height: 0;
   }
 
+  /* 移动端装饰图缩小并压低透明度，完全让出标题区，避免喧宾夺主 */
   .channel-hero__art {
     top: calc(var(--nav-h) + env(safe-area-inset-top) + 12px);
-    right: -12px;
-    width: min(52vw, 220px);
+    right: -10px;
+    width: min(38vw, 150px);
     transform: none;
-    opacity: 0.4;
+    opacity: 0.32;
   }
 
   .channel-hero--thoughts .channel-hero__art {
-    width: min(46vw, 190px);
+    width: min(32vw, 130px);
+    opacity: 0.3;
   }
 
   .channel-hero__inner {
-    padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + clamp(96px, 20vh, 148px));
+    padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + 172px);
     padding-bottom: 42px;
   }
 

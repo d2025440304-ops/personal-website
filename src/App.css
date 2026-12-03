@@ -31,19 +31,19 @@
 /* 黑场白鸽过渡：图像直接融进纯黑，不装卡片 */
 
 .doves-break {
-  min-height: clamp(360px, 68svh, 640px);
+  min-height: clamp(260px, 46svh, 440px);
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 22px;
-  padding: clamp(64px, 12vh, 120px) var(--gutter);
+  gap: 18px;
+  padding: clamp(44px, 8vh, 80px) var(--gutter);
   border-top: 1px solid var(--line);
   background: var(--bg-deep);
   overflow: hidden;
 }
 
 .doves-break img {
-  width: min(56vw, 430px);
+  width: min(36vw, 260px);
   opacity: 0.78;
   mix-blend-mode: screen;
   transform: translateY(10px);
@@ -83,13 +83,13 @@
 
 @media (max-width: 720px) {
   .doves-break {
-    min-height: 270px;
-    gap: 16px;
-    padding: 44px var(--gutter);
+    min-height: 220px;
+    gap: 14px;
+    padding: 36px var(--gutter);
   }
 
   .doves-break img {
-    width: min(68vw, 260px);
+    width: min(56vw, 210px);
   }
 
   .doves-break p {

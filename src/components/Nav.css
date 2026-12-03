@@ -126,6 +126,14 @@
     gap: 12px;
   }
 
+  /* backdrop-filter 会让 .nav 成为 fixed 后代的包含块，导致底部频道栏错位到顶部；
+     移动端去掉毛玻璃、加深底色保证顶栏仍不透明，让频道栏回到视口底部 */
+  .nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(7 7 8 / 95%);
+  }
+
   .nav__channels {
     position: fixed;
     left: 0;
@@ -170,8 +178,8 @@
   }
 
   .nav__portal {
-    min-height: 36px;
-    padding-inline: 12px;
+    min-height: 44px;
+    padding-inline: 14px;
   }
 
   .site {

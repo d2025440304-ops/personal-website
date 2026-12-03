@@ -101,6 +101,8 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
 }
 
 const easeCam = cubicBezier(0.65, 0, 0.25, 1)
+// 胜者锁定专用的强减速曲线（expo-out）：快速逼近、末端长而轻地定格，像镜头滑行刹停
+const easeLock = cubicBezier(0.16, 1, 0.3, 1)
 const easePeer = cubicBezier(0.22, 1, 0.36, 1)
 const easeOut = cubicBezier(0, 0, 0.58, 1)
 
@@ -134,7 +136,16 @@ type MineState = {
 
 /** 镜头：看向世界坐标 (x, y)，缩放 s */
 type CamPose = { x: number; y: number; s: number }
-type CamAnim = { cur: CamPose; from: CamPose; to: CamPose; start: number; ms: number }
+type CamAnim = {
+  cur: CamPose
+  from: CamPose
+  to: CamPose
+  start: number
+  ms: number
+  ease: (t: number) => number
+  /** 当前段播完后紧接着播的下一段，用于"先平移对准、再推近锁定"的两段式运镜 */
+  next?: { to: CamPose; ms: number; ease: (t: number) => number }
+}
 type Viewport = { w: number; h: number }
 
 const readViewport = (): Viewport => ({ w: window.innerWidth, h: window.innerHeight })
@@ -396,7 +407,7 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       reduced && mine?.winner != null
         ? closeUp(v, world.miners[mine.winner])
         : overview(v, world.half, 1.6)
-    return { cur: { ...init }, from: { ...init }, to: { ...init }, start: 0, ms: 0 }
+    return { cur: { ...init }, from: { ...init }, to: { ...init }, start: 0, ms: 0, ease: easeCam }
   })())
   const stageRef = useRef<StageClock>({
     netOn: reduced,
@@ -437,12 +448,26 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
       let camMoving = false
       if (cam.ms > 0) {
         const t = Math.min(1, Math.max(0, (now - cam.start) / cam.ms))
-        const k = easeCam(t)
+        const k = cam.ease(t)
         cam.cur.x = cam.from.x + (cam.to.x - cam.from.x) * k
         cam.cur.y = cam.from.y + (cam.to.y - cam.from.y) * k
         cam.cur.s = cam.from.s + (cam.to.s - cam.from.s) * k
-        if (t < 1) camMoving = true
-        else cam.ms = 0
+        if (t < 1) {
+          camMoving = true
+        } else {
+          cam.ms = 0
+          // 两段式运镜：第一段播完无缝接第二段（锁定推送 = 平移对准 → 推近定格）
+          if (cam.next) {
+            const seg = cam.next
+            cam.next = undefined
+            cam.from = { ...cam.cur }
+            cam.to = seg.to
+            cam.ease = seg.ease
+            cam.start = now
+            cam.ms = seg.ms
+            camMoving = true
+          }
+        }
       }
 
       if (worldRef.current) {
@@ -474,18 +499,31 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
   }, [world])
 
   const moveCam = useCallback(
-    (target: CamPose, ms: number) => {
+    (
+      target: CamPose,
+      ms: number,
+      opts?: {
+        ease?: (t: number) => number
+        then?: { to: CamPose; ms: number; ease?: (t: number) => number }
+      },
+    ) => {
       const cam = camRef.current
       if (ms <= 0) {
         cam.cur = { ...target }
         cam.from = { ...target }
         cam.to = { ...target }
         cam.ms = 0
+        cam.ease = easeCam
+        cam.next = undefined
       } else {
         cam.from = { ...cam.cur }
         cam.to = { ...target }
+        cam.ease = opts?.ease ?? easeCam
         cam.start = performance.now()
         cam.ms = ms
+        cam.next = opts?.then
+          ? { to: opts.then.to, ms: opts.then.ms, ease: opts.then.ease ?? easeCam }
+          : undefined
       }
       scheduleDraw()
     },
@@ -592,7 +630,18 @@ function Gate({ onLift, onDone, onBackToPortal }: Props) {
 
     const v = viewportRef.current
     if (step >= STEP_READY) {
-      moveCam(closeUp(v, posOf(focusRef.current)), reduced ? 0 : jumped ? 600 : 1300)
+      const target = closeUp(v, posOf(focusRef.current))
+      if (reduced) {
+        moveCam(target, 0) // 减弱动效：瞬时到位
+      } else if (jumped) {
+        moveCam(target, 600, { ease: easeLock }) // 快进：保持短时长，强减速刹停
+      } else {
+        // 两段式电影感推送：先平移对准胜者（只动 x/y，缩放不动），再推近锁定——
+        // 第二段用 expo-out，快速逼近后末端长而轻地定格，形成"推上去再锁住"的顿挫
+        moveCam({ x: target.x, y: target.y, s: camRef.current.cur.s }, 520, {
+          then: { to: target, ms: 900, ease: easeLock },
+        })
+      }
       return
     }
     if (jumped || reduced || step < STEP_NET) {

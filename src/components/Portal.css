@@ -14,9 +14,9 @@
 
 .portal__doves {
   position: fixed;
-  right: max(-90px, -6vw);
-  bottom: -70px;
-  width: min(58vw, 500px);
+  right: max(-64px, -4vw);
+  bottom: -52px;
+  width: min(42vw, 360px);
   opacity: 0.16;
   mix-blend-mode: screen;
   pointer-events: none;

@@ -97,6 +97,8 @@ img,
 svg {
   display: block;
   max-width: 100%;
+  /* width/height 属性只是比例提示，CSS 只设宽时高度必须跟随比例，否则装饰图被拉成固定高度 */
+  height: auto;
 }
 
 /* hidden 属性只靠 UA 的 [hidden]{display:none} 生效，
@@ -124,6 +126,26 @@ input {
 button {
   background: none;
   border: 0;
+}
+
+/* 移动端：去掉系统默认的蓝色 tap 留影（不影响 :focus-visible 键盘焦点框） */
+html,
+body,
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 可交互元素消除双击缩放延迟（保留单指滚动与捏合缩放） */
+a,
+button,
+[role='button'],
+input,
+select,
+textarea,
+summary {
+  touch-action: manipulation;
 }
 
 h1,

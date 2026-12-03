@@ -1,9 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import claudeCodeGui from '../assets/claude-code-gui.webp'
 import quickTranslate from '../assets/quicktranslate.webp'
-import ClaudeGuiDemo from './ClaudeGuiDemo'
-import CodePanel from './CodePanel'
-import QuickTranslateDemo from './QuickTranslateDemo'
 import './Projects.css'
 
 /**
@@ -92,6 +89,19 @@ const projects: Project[] = [
     hue: 'var(--hue-ds)',
   },
 ]
+
+const ClaudeGuiDemo = lazy(() => import('./ClaudeGuiDemo'))
+const CodePanel = lazy(() => import('./CodePanel'))
+const QuickTranslateDemo = lazy(() => import('./QuickTranslateDemo'))
+
+/** 互动演示与代码面板按体积分包；加载期间保留深色展台框，避免页面跳动 */
+function DemoFallback({ label }: { label: string }) {
+  return (
+    <div className="frame demo" role="status">
+      {label}
+    </div>
+  )
+}
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -252,16 +262,20 @@ function StageVisual({
 
               {mountedDemo && (
                 <div hidden={!demoActive}>
-                  {project.key === 'quicktranslate' ? (
-                    <QuickTranslateDemo />
-                  ) : (
-                    <ClaudeGuiDemo />
-                  )}
+                  <Suspense fallback={<DemoFallback label="正在载入互动演示…" />}>
+                    {project.key === 'quicktranslate' ? (
+                      <QuickTranslateDemo />
+                    ) : (
+                      <ClaudeGuiDemo />
+                    )}
+                  </Suspense>
                 </div>
               )}
             </>
           ) : (
-            <CodePanel />
+            <Suspense fallback={<DemoFallback label="正在载入代码演示…" />}>
+              <CodePanel />
+            </Suspense>
           )}
         </div>
       </div>

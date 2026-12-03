@@ -40,9 +40,9 @@ describe('Projects：三个展台', () => {
     expect(indexes).toEqual(['01 / 03', '02 / 03', '03 / 03'])
   })
 
-  it('无截图的项目用代码面板代替：有快排演示，没有放大按钮也没有试玩', () => {
+  it('无截图的项目用代码面板代替：有快排演示，没有放大按钮也没有试玩', async () => {
     render(<Projects />)
-    expect(document.querySelector('.code')).not.toBeNull()
+    await waitFor(() => expect(document.querySelector('.code')).not.toBeNull())
     expect(screen.queryByRole('button', { name: '放大查看 DataStructure_Employment 截图' })).toBeNull()
     // 试玩按钮只有两个带截图的展台才有
     expect(screen.queryAllByRole('button', { name: /试玩/ })).toHaveLength(2)

@@ -159,4 +159,20 @@ describe('QuickTranslateDemo：故障与冷却', () => {
     expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument()
     Reflect.deleteProperty(navigator, 'clipboard')
   })
+
+  it('剪贴板不可用且降级也失败时，不谎报「已复制」', async () => {
+    Reflect.deleteProperty(navigator, 'clipboard')
+    Object.defineProperty(document, 'execCommand', {
+      value: vi.fn(() => false),
+      configurable: true,
+    })
+
+    render(<QuickTranslateDemo />)
+    fireEvent.click(screen.getByRole('button', { name: '复制' }))
+    await act(async () => {})
+
+    expect(screen.queryByRole('button', { name: '已复制' })).toBeNull()
+    expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument()
+    Reflect.deleteProperty(document, 'execCommand')
+  })
 })

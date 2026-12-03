@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { copyText } from './clipboard'
 
 /**
  * QuickTranslate 迷你功能演示
@@ -212,13 +213,10 @@ function QuickTranslateDemo() {
 
   const copyOutput = async () => {
     if (!output) return
-    try {
-      await navigator.clipboard?.writeText(output)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // 忽略剪贴板权限拒绝
-    }
+    // 只有真的写进剪贴板才提示「已复制」，否则在 http 下界面会说谎
+    if (!(await copyText(output))) return
+    setCopied(true)
+    timersRef.current.push(window.setTimeout(() => setCopied(false), 1800))
   }
 
   const anyDown = endpoints.some((e) => e.broken || e.cooldownUntil > now)

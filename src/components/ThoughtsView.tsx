@@ -62,36 +62,51 @@ function ThoughtsView() {
           <div className="essays">
             {essays.map((essay) => {
               const isOpen = openId === essay.id
+              const triggerId = `essay-trigger-${essay.id}`
+              const panelId = `essay-panel-${essay.id}`
               return (
                 <article
                   key={essay.id}
                   className={`essay ${isOpen ? 'essay--open' : ''}`}
                 >
-                  <button
-                    type="button"
-                    className="essay__trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenId(isOpen ? null : essay.id)}
-                  >
-                    <div className="essay__top">
-                      <span>
-                        {essay.num} · {essay.topic}
+                  {/* APG 手风琴：标题层级挂在 h3 上，触发器内只放 phrasing content */}
+                  <h3 className="essay__heading">
+                    <button
+                      type="button"
+                      id={triggerId}
+                      className="essay__trigger"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenId(isOpen ? null : essay.id)}
+                    >
+                      <span className="essay__top">
+                        <span>
+                          {essay.num} · {essay.topic}
+                        </span>
+                        <span>
+                          {essay.date} · {isOpen ? '收起' : '展开全文'}
+                        </span>
                       </span>
-                      <span>
-                        {essay.date} · {isOpen ? '收起' : '展开全文'}
-                      </span>
-                    </div>
-                    <h3 className="essay__title">{essay.title}</h3>
-                    <p className="essay__lead">{essay.lead}</p>
-                  </button>
+                      <span className="essay__title">{essay.title}</span>
+                      <span className="essay__lead">{essay.lead}</span>
+                    </button>
+                  </h3>
 
-                  {isOpen && (
-                    <div className="essay__full">
-                      {essay.paragraphs.map((p, i) => (
-                        <p key={`${essay.id}-${i}`}>{p}</p>
-                      ))}
-                    </div>
-                  )}
+                  {/* 收起时只挂 hidden="until-found"：正文留在 DOM 里，支持它的浏览器
+                      仍能页内查找到折叠全文。React 的 hidden prop 只接受布尔值，属性只能自己写 */}
+                  <div
+                    id={panelId}
+                    className="essay__full"
+                    ref={(el) => {
+                      if (!el) return
+                      if (isOpen) el.removeAttribute('hidden')
+                      else el.setAttribute('hidden', 'until-found')
+                    }}
+                  >
+                    {essay.paragraphs.map((p, i) => (
+                      <p key={`${essay.id}-${i}`}>{p}</p>
+                    ))}
+                  </div>
                 </article>
               )
             })}

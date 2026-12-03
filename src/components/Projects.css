@@ -533,6 +533,14 @@
   100% { transform: scaleX(0.95); }
 }
 
+/* 减弱动效：别让进度条反复扫动，停在半格表示「请求中」 */
+@media (prefers-reduced-motion: reduce) {
+  .qt__ep--racing .qt__ep-fill {
+    animation: none;
+    transform: scaleX(0.55);
+  }
+}
+
 /* Claude Code GUI 互动区 */
 .cc__sqlite {
   font-family: var(--font-mono);
@@ -1469,4 +1477,16 @@
 .lightbox__frame {
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+/* 演示控件桌面端只有 28–36px 高，指针是手指时统一抬到 44px 命中区；桌面视觉不变。
+   放在文件末尾，好盖住窄屏里给演示控件写的 28–40px 覆盖。 */
+@media (pointer: coarse) {
+  .demo__dir,
+  .demo__pill,
+  .demo__chip,
+  .demo__mini-btn,
+  .code__btn {
+    min-height: 44px;
+  }
 }

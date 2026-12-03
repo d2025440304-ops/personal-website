@@ -289,6 +289,8 @@ function QuickTranslateDemo() {
               {copied ? '已复制' : '复制'}
             </button>
           </div>
+          {/* 译文只在一场竞速落定时变一次：倒计时、输入、端点状态都不写这里，
+              所以这处 aria-live 不会刷屏，保留 polite 播报 */}
           <p className="qt__output" aria-live="polite">
             {output || '等待翻译'}
           </p>

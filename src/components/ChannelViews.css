@@ -253,6 +253,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* APG 手风琴：触发器外面包了一层 h3，字形与断行交给触发器内部的 span，
+   避免 h3 默认的宋体/行高/均衡断行改变原排版 */
+.note__heading,
+.essay__heading {
+  font: inherit;
+  text-wrap: normal;
+}
+
 .note__trigger,
 .essay__trigger {
   width: 100%;
@@ -270,6 +278,10 @@
 
 .note__title,
 .essay__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  line-height: 1.16;
+  text-wrap: balance;
   font-size: clamp(1.28rem, 2.3vw, 1.85rem);
   transition: color 160ms ease;
 }
@@ -279,6 +291,12 @@
   max-width: 760px;
   padding: 0 0 24px;
   color: var(--text-soft);
+}
+
+/* 收起时正文交给 UA 的 content-visibility 跳过，盒子自己不能再留内边距，否则会空出一条 */
+.note__body[hidden],
+.essay__full[hidden] {
+  padding: 0;
 }
 
 .note__list {

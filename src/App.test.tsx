@@ -48,7 +48,8 @@ vi.mock('./components/Gate', () => ({
 }))
 
 const site = () => document.querySelector('.site')
-const tab = (label: string) => screen.getByRole('tab', { name: label })
+/** 导航里的频道按钮：当前频道用 aria-current="page" 标出 */
+const channelBtn = (label: string) => screen.getByRole('button', { name: label })
 
 describe('App：四频道门户状态机', () => {
   beforeEach(() => {
@@ -93,7 +94,7 @@ describe('App：四频道门户状态机', () => {
     expect(screen.queryByTestId('lifegate-mock')).toBeNull()
     expect(window.location.search).toContain('space=life')
     expect(sessionStorage.getItem('dai.receipt')).toBeNull()
-    expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
+    expect(channelBtn('生活')).toHaveAttribute('aria-current', 'page')
   })
 
   it('索引层跳过：直接进入目标频道，频道门不再出现', async () => {
@@ -105,7 +106,7 @@ describe('App：四频道门户状态机', () => {
     await waitFor(() => expect(screen.queryByTestId('portal-mock')).toBeNull())
     expect(screen.queryByTestId('studygate-mock')).toBeNull()
     expect(sessionStorage.getItem('dai.channel')).toBe('study')
-    expect(tab('学习')).toHaveAttribute('aria-selected', 'true')
+    expect(channelBtn('学习')).toHaveAttribute('aria-current', 'page')
   })
 
   it('同一标签页再次打开：不重播门扉，直接频道空间', () => {
@@ -119,7 +120,7 @@ describe('App：四频道门户状态机', () => {
   it('URL 的 space 参数决定初始频道', () => {
     window.history.replaceState(null, '', '?space=thoughts')
     render(<App />)
-    expect(tab('感悟')).toHaveAttribute('aria-selected', 'true')
+    expect(channelBtn('感悟')).toHaveAttribute('aria-current', 'page')
     // 感悟频道的章节锚点
     expect(screen.getByRole('link', { name: '札记' })).toHaveAttribute('href', '#essays')
   })
@@ -128,7 +129,7 @@ describe('App：四频道门户状态机', () => {
     window.history.replaceState(null, '', '?space=study')
     render(<App />)
     expect(screen.queryByTestId('gate-mock')).toBeNull()
-    expect(tab('学习')).toHaveAttribute('aria-selected', 'true')
+    expect(channelBtn('学习')).toHaveAttribute('aria-current', 'page')
     // 直达也算已入场：刷新或再次到访不再被开场拦截
     expect(sessionStorage.getItem('dai.entered')).toBe('1')
   })
@@ -170,11 +171,11 @@ describe('App：四频道门户状态机', () => {
     render(<App />)
 
     const scrollTo = vi.spyOn(window, 'scrollTo')
-    fireEvent.click(tab('生活'))
+    fireEvent.click(channelBtn('生活'))
     expect(sessionStorage.getItem('dai.channel')).toBe('life')
     expect(window.location.search).toContain('space=life')
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
-    expect(tab('生活')).toHaveAttribute('aria-selected', 'true')
+    expect(channelBtn('生活')).toHaveAttribute('aria-current', 'page')
     expect(site()).not.toHaveAttribute('inert') // 互切不打扰阅读
   })
 

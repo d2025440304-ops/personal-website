@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import ClaudeGuiDemo from './components/ClaudeGuiDemo'
 
 /**
@@ -31,10 +31,11 @@ describe('ClaudeGuiDemo：流式与落盘', () => {
     expect(replyText()).toContain('midstate') // 完整回复
     expect(sqliteText()).toMatch(/\d+\/\d+ 字 +#4/)
     expect(diffLineCount()).toBe(7) // 完整 diff
-    // 会话 tab
-    const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['dbexy.me', 'QuickTrans_macOS'])
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    // 会话切换是按钮组（不是 tab）：当前会话用 aria-pressed 标出
+    const chips = within(screen.getByRole('group', { name: '会话列表' })).getAllByRole('button')
+    expect(chips.map((c) => c.textContent)).toEqual(['dbexy.me', 'QuickTrans_macOS'])
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(chips[1]).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('「发送流式任务」：逐步输出，节流落盘，checkpoint 递增', () => {
@@ -126,7 +127,7 @@ describe('ClaudeGuiDemo：崩溃与恢复', () => {
 
   it('切换会话：回到该会话开头重新流式', () => {
     render(<ClaudeGuiDemo />)
-    fireEvent.click(screen.getByRole('tab', { name: 'QuickTrans_macOS' }))
+    fireEvent.click(screen.getByRole('button', { name: 'QuickTrans_macOS' }))
     // 新会话从 0 开始落盘，流式输出从空开始
     expect(replyText()).toHaveLength(0)
     expect(sqliteText()).toMatch(/^SQLite 0\//)
@@ -141,5 +142,49 @@ describe('ClaudeGuiDemo：崩溃与恢复', () => {
   it('非流式状态下没有崩溃按钮（防误触）', () => {
     render(<ClaudeGuiDemo />)
     expect(screen.queryByRole('button', { name: '模拟中途崩溃' })).toBeNull()
+  })
+})
+
+describe('ClaudeGuiDemo：读屏播报', () => {
+  /**
+   * 流式正文每 45ms 变一次：挂 aria-live 会把读屏刷爆。
+   * 正文是纯文本，阶段变化（开始 / 完成 / 崩溃 / 已恢复）由视觉隐藏的 role=status 播报。
+   */
+  it('流式正文不是 live region，阶段交给 role=status', () => {
+    render(<ClaudeGuiDemo />)
+
+    const bubble = document.querySelector('.cc__msg--assistant')
+    expect(bubble).not.toHaveAttribute('aria-live')
+    expect(bubble?.querySelector('[aria-live]')).toBeNull()
+    // 进页面时还没跑过任务：状态区是空的，不会一上来就念「已完成」
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+    fireEvent.click(screen.getByRole('button', { name: '发送流式任务' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^开始流式输出，共 \d+ 字$/)
+
+    // 播报不跟着每一帧的正文走
+    act(() => {
+      vi.advanceTimersByTime(45)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(/^开始流式输出，共 \d+ 字$/)
+
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(/^流式输出完成，\d+ 字已全部落盘$/)
+  })
+
+  it('崩溃与恢复：状态区分别播报中断与续写', () => {
+    render(<ClaudeGuiDemo />)
+    fireEvent.click(screen.getByRole('button', { name: '发送流式任务' }))
+    act(() => {
+      vi.advanceTimersByTime(440)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '模拟中途崩溃' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^进程已中断，SQLite 保留到第 \d+ 字$/)
+
+    fireEvent.click(screen.getByRole('button', { name: '从 SQLite 恢复续写' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^已从 SQLite 第 \d+ 字恢复续写$/)
   })
 })

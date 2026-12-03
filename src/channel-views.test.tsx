@@ -152,18 +152,44 @@ describe('StudyView：主线与笔记', () => {
     render(<StudyView />)
     const first = STUDY_NOTES[0]
     const second = STUDY_NOTES[1]
+    const firstPanel = document.getElementById(`note-panel-${first.id}`)
 
-    // 默认第一条展开，要点可见
+    // 默认第一条展开，要点可见，面板没有 hidden
     expect(screen.getByText(first.takeaways[0])).toBeVisible()
+    expect(firstPanel).not.toHaveAttribute('hidden')
 
-    // 点第二条：第一条收起、第二条展开
+    // 点第二条：第一条收起、第二条展开；收起只挂 hidden，正文仍留在 DOM 里
     fireEvent.click(screen.getByText(second.title))
-    expect(screen.queryByText(first.takeaways[0])).toBeNull()
+    expect(screen.getByText(first.takeaways[0])).not.toBeVisible()
+    expect(firstPanel).toHaveAttribute('hidden', 'until-found')
     expect(screen.getByText(second.takeaways[0])).toBeVisible()
 
     // 再点已展开的第二条：收起
     fireEvent.click(screen.getByText(second.title))
-    expect(screen.queryByText(second.takeaways[0])).toBeNull()
+    expect(screen.getByText(second.takeaways[0])).not.toBeVisible()
+    expect(document.getElementById(`note-panel-${second.id}`)).toHaveAttribute(
+      'hidden',
+      'until-found',
+    )
+  })
+
+  it('笔记是 APG 手风琴：h3 包住触发器，aria-expanded / aria-controls 指向正文面板', () => {
+    render(<StudyView />)
+    const first = STUDY_NOTES[0]
+    const trigger = screen.getByRole('button', { name: new RegExp(first.title) })
+
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.closest('h3')).not.toBeNull()
+    // 触发器内不能再套块级内容（h3 / div / p），只留 span 这类 phrasing content
+    expect(trigger.querySelector('h3, div, p, ul, li')).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+
+    const panelId = trigger.getAttribute('aria-controls')
+    expect(panelId).toBe(`note-panel-${first.id}`)
+    expect(document.getElementById(panelId!)).toHaveClass('note__body')
+
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('筛选书单：只剩 kind=书单 的卡片', () => {
@@ -191,10 +217,31 @@ describe('ThoughtsView：札记与句摘', () => {
 
     expect(screen.getByText(first.paragraphs[0])).toBeVisible()
     fireEvent.click(screen.getByText(second.title))
-    expect(screen.queryByText(first.paragraphs[0])).toBeNull()
+    // 收起只是挂 hidden，正文留在 DOM 里（页内查找仍能命中）
+    expect(screen.getByText(first.paragraphs[0])).not.toBeVisible()
+    expect(document.getElementById(`essay-panel-${first.id}`)).toHaveAttribute(
+      'hidden',
+      'until-found',
+    )
     expect(screen.getByText(second.paragraphs[0])).toBeVisible()
     fireEvent.click(screen.getByText(second.title))
-    expect(screen.queryByText(second.paragraphs[0])).toBeNull()
+    expect(screen.getByText(second.paragraphs[0])).not.toBeVisible()
+  })
+
+  it('札记是 APG 手风琴：h3 包住触发器，aria-expanded / aria-controls 指向全文面板', () => {
+    render(<ThoughtsView />)
+    const first = THOUGHTS_ESSAYS[0]
+    const trigger = screen.getByRole('button', { name: new RegExp(first.title) })
+
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.closest('h3')).not.toBeNull()
+    expect(trigger.querySelector('h3, div, p, ul, li')).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(trigger.getAttribute('aria-controls')).toBe(`essay-panel-${first.id}`)
+    expect(document.getElementById(`essay-panel-${first.id}`)).toHaveClass('essay__full')
+
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('按主题筛选札记', () => {

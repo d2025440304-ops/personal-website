@@ -81,7 +81,7 @@ describe('用户全链路旅程（真实组件，无 mock）', () => {
     expect(meetsTarget(words, receipt.bits)).toBe(true)
 
     // ── 3. 导航切到生活频道：不打扰阅读、不重播开场 ──
-    fireEvent.click(screen.getByRole('tab', { name: '生活' }))
+    fireEvent.click(screen.getByRole('button', { name: '生活' }))
     expect(window.location.search).toContain('space=life')
     expect(sessionStorage.getItem('dai.channel')).toBe('life')
     await settleLazyViews()

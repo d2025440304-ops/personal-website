@@ -118,6 +118,13 @@
   background: rgb(240 239 234 / 6%);
 }
 
+/* 触屏命中区：桌面导航的「门扉」只有 36px 高，指针是手指时抬到 44px（窄屏规则本来就是 44px） */
+@media (pointer: coarse) {
+  .nav__portal {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 920px) {
   .nav__inner {
     display: flex;

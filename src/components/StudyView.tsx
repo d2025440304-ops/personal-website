@@ -96,38 +96,53 @@ function StudyView() {
           <div className="notes">
             {notes.map((note) => {
               const isOpen = openId === note.id
+              const triggerId = `note-trigger-${note.id}`
+              const panelId = `note-panel-${note.id}`
               return (
                 <article
                   key={note.id}
                   className={`note ${isOpen ? 'note--open' : ''}`}
                 >
-                  <button
-                    type="button"
-                    className="note__trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenId(isOpen ? null : note.id)}
-                  >
-                    <div className="note__meta">
-                      <span>
-                        <span className="note__kind">{note.kind}</span> · {note.topic}
+                  {/* APG 手风琴：标题层级挂在 h3 上，触发器内只放 phrasing content */}
+                  <h3 className="note__heading">
+                    <button
+                      type="button"
+                      id={triggerId}
+                      className="note__trigger"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenId(isOpen ? null : note.id)}
+                    >
+                      <span className="note__meta">
+                        <span>
+                          <span className="note__kind">{note.kind}</span> · {note.topic}
+                        </span>
+                        <span>
+                          {note.date} · {isOpen ? '收起' : '展开要点'}
+                        </span>
                       </span>
-                      <span>
-                        {note.date} · {isOpen ? '收起' : '展开要点'}
-                      </span>
-                    </div>
-                    <h3 className="note__title">{note.title}</h3>
-                    <p className="note__summary">{note.summary}</p>
-                  </button>
+                      <span className="note__title">{note.title}</span>
+                      <span className="note__summary">{note.summary}</span>
+                    </button>
+                  </h3>
 
-                  {isOpen && (
-                    <div className="note__body">
-                      <ul className="note__list">
-                        {note.takeaways.map((point, i) => (
-                          <li key={`${note.id}-${i}`}>{point}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  {/* 收起时只挂 hidden="until-found"：正文留在 DOM 里，支持它的浏览器
+                      仍能页内查找到折叠要点。React 的 hidden prop 只接受布尔值，属性只能自己写 */}
+                  <div
+                    id={panelId}
+                    className="note__body"
+                    ref={(el) => {
+                      if (!el) return
+                      if (isOpen) el.removeAttribute('hidden')
+                      else el.setAttribute('hidden', 'until-found')
+                    }}
+                  >
+                    <ul className="note__list">
+                      {note.takeaways.map((point, i) => (
+                        <li key={`${note.id}-${i}`}>{point}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </article>
               )
             })}

@@ -107,6 +107,15 @@ svg {
   display: none !important;
 }
 
+/* hidden="until-found"（手风琴折叠正文）：交回 UA 的 content-visibility 收起，
+   正文留在可被页内查找命中的状态。只对支持 content-visibility 的浏览器放开，
+   其余浏览器继续吃上面的 display: none，行为与普通 hidden 一致 */
+@supports (content-visibility: hidden) {
+  [hidden='until-found'] {
+    display: revert !important;
+  }
+}
+
 ul,
 ol {
   list-style: none;
@@ -171,6 +180,39 @@ h3 {
     transition-duration: 0.01ms !important;
     transition-delay: 0.01ms !important;
   }
+
+  /* 压缩时长只能让动画「瞬间播完」，带 starting style 的进场仍会闪一帧起始态。
+     下面把这几处会闪的装饰动画直接关掉，落在最终可读态。
+     只挑技术首屏之外的缺口（.hero__slice 等由 Hero.css 自己的减弱动效块负责），
+     也不碰区块门：Gate 的 JS 时间线自己读同一个媒体查询同步定格。 */
+
+  /* 频道首屏标题逐行入场：不再从遮罩下推上来。
+     组件 CSS 在这些类上是同特异度、且晚于本文件加载，所以位移也必须 !important，
+     否则 animation 关掉后元素会停在基线的 translateY(108%) 上（= 标题看不见） */
+  .channel-hero__line > span {
+    transform: none !important;
+    animation: none !important;
+  }
+
+  /* 频道切换快门：省掉擦除，新频道直接就位 */
+  .channel-swap {
+    animation: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+
+  /* 黑场白鸽：只留静态构图，不漂浮也不做淡入位移 */
+  .doves-break img {
+    animation: none !important;
+    opacity: 0.78 !important;
+    transform: none !important;
+  }
+
+  /* 标题墨光（当前是纯墨色，不设渐变）：保证任何装饰动画都停 */
+  .text-sheen {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 :focus-visible {
@@ -192,6 +234,19 @@ h3 {
 
 .skip-link:focus-visible {
   transform: none;
+}
+
+/* 只给读屏的文本：视觉上不占位，但不脱离无障碍树（role=status 的阶段播报用它） */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- 共用版式 ---------- */

@@ -59,6 +59,8 @@ function ClaudeGuiDemo() {
   const [savedLen, setSavedLen] = useState(() => SESSIONS[0].reply.length)
   const [checkpoints, setCheckpoints] = useState(4)
   const [flashSaved, setFlashSaved] = useState(false)
+  /** 本次流式是首跑还是从 SQLite 续写：只用来决定状态区播报哪句话 */
+  const [runOrigin, setRunOrigin] = useState<'start' | 'resume' | null>(null)
 
   const timerRef = useRef<number | null>(null)
   const streamLenRef = useRef(streamLen)
@@ -78,13 +80,14 @@ function ClaudeGuiDemo() {
   useEffect(() => stopTimer, [stopTimer])
 
   const startStream = useCallback(
-    (fromLen: number, spec: SessionSpec) => {
+    (fromLen: number, spec: SessionSpec, origin: 'start' | 'resume' = 'start') => {
       stopTimer()
       streamLenRef.current = fromLen
       savedLenRef.current = fromLen
       lastFlushRef.current = performance.now()
       setStreamLen(fromLen)
       setSavedLen(fromLen)
+      setRunOrigin(origin)
       if (fromLen === 0) setCheckpoints(0)
       setStatus('streaming')
 
@@ -132,7 +135,7 @@ function ClaudeGuiDemo() {
 
   const resumeFromSqlite = () => {
     if (status !== 'crashed') return
-    startStream(savedLenRef.current, session)
+    startStream(savedLenRef.current, session, 'resume')
   }
 
   const visibleReply = session.reply.slice(0, streamLen)
@@ -142,16 +145,35 @@ function ClaudeGuiDemo() {
       ? session.diffLines.length
       : Math.max(1, Math.floor(progress * session.diffLines.length))
 
+  /**
+   * 读屏只播报阶段变化：开始 / 完成 / 崩溃 / 已恢复。
+   * 流式正文每 45ms 变一次，挂在 live region 上会把读屏刷爆，所以正文是纯文本，
+   * 状态交给下面这个视觉隐藏的 role=status 区。
+   */
+  const announcement =
+    runOrigin === null
+      ? ''
+      : status === 'streaming'
+        ? runOrigin === 'resume'
+          ? `已从 SQLite 第 ${savedLen} 字恢复续写`
+          : `开始流式输出，共 ${totalLen} 字`
+        : status === 'crashed'
+          ? `进程已中断，SQLite 保留到第 ${savedLen} 字`
+          : `流式输出完成，${totalLen} 字已全部落盘`
+
   return (
     <div className="frame demo demo--cc" role="group" aria-label="Claude Code GUI 流式持久化互动演示">
+      <p className="visually-hidden" role="status">
+        {announcement}
+      </p>
+
       <div className="demo__head">
-        <div className="demo__tabs" role="tablist" aria-label="会话列表">
+        <div className="demo__tabs" role="group" aria-label="会话列表">
           {SESSIONS.map((s, idx) => (
             <button
               key={s.id}
               type="button"
-              role="tab"
-              aria-selected={idx === sessionIdx}
+              aria-pressed={idx === sessionIdx}
               className={`demo__chip ${idx === sessionIdx ? 'demo__chip--active' : ''}`}
               onClick={() => switchSession(idx)}
             >
@@ -191,7 +213,7 @@ function ClaudeGuiDemo() {
       <div className="cc__split">
         <div className="cc__chat">
           <p className="cc__msg cc__msg--user">{session.prompt}</p>
-          <div className="cc__msg cc__msg--assistant" aria-live="polite">
+          <div className="cc__msg cc__msg--assistant">
             <span className="cc__role">Claude</span>
             <p className="cc__text">
               {visibleReply}

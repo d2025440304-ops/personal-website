@@ -13,6 +13,8 @@ type Props = {
  * 顶部导航
  * 左：Dai；中：生活 / 学习 / 技术 / 感悟 四频道互切；
  * 右：当前频道页内章节锚点（桌面端）+ 门扉入口按钮。
+ * 频道互切不是 tab：四个频道各自是整页内容、不共享一个 tabpanel，
+ * 所以用 group + aria-current 表达「当前频道」，而不是 tablist / aria-selected。
  */
 function detectActive(sectionIds: string[]): string | null {
   if (window.scrollY < 160) return null
@@ -63,7 +65,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
         </a>
 
         {onChannelChange && (
-          <div className="nav__channels" role="tablist" aria-label="切换频道">
+          <div className="nav__channels" role="group" aria-label="切换频道">
             {CHANNEL_ORDER.map((id) => {
               const meta = CHANNELS[id]
               const isCurrent = id === channel
@@ -71,8 +73,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                 <button
                   key={id}
                   type="button"
-                  role="tab"
-                  aria-selected={isCurrent}
+                  aria-current={isCurrent ? 'page' : undefined}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
                   style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
                   onClick={() => onChannelChange(id)}

@@ -25,14 +25,17 @@ test.describe('频道空间内容', () => {
       for (const id of sections) {
         await expect(page.locator(`#${id}`)).toBeVisible()
       }
-      const tab = { life: '生活', study: '学习', thoughts: '感悟', tech: '技术' }[space]
-      await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
+      const label = { life: '生活', study: '学习', thoughts: '感悟', tech: '技术' }[space]
+      // 频道互切是按钮组 + aria-current，不是 tablist / aria-selected
+      await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page')
     })
   }
 
   test('生活：筛选切片 + 放大层 Esc 关闭', async ({ page }) => {
     await gotoSpace(page, 'life')
     const cards = page.locator('.moment')
+    // LifeView 是 lazy chunk：先等第一批切片挂上，再数（否则读到的是加载占位）
+    await expect(cards.first()).toBeVisible()
     expect(await cards.count()).toBeGreaterThan(3)
 
     await page.getByRole('button', { name: '城市', exact: true }).click()
@@ -48,18 +51,36 @@ test.describe('频道空间内容', () => {
     await expect(modal).toBeHidden()
   })
 
-  test('学习：笔记展开互斥', async ({ page }) => {
+  test('学习：笔记是 APG 手风琴，展开互斥且正文留在 DOM', async ({ page }) => {
     await gotoSpace(page, 'study')
-    // note__body 渲染在 .note 之内、trigger 的兄弟位，断言从 .note 上取
+    // 正文面板是触发器的兄弟位，断言从 .note 上取
     const notes = page.locator('.note')
     const triggers = page.locator('.note__trigger')
 
-    // 默认第一条展开
+    // 默认第一条展开：触发器挂在 h3 上，aria-expanded 与 aria-controls 成对
     await expect(page.locator('.note--open')).toHaveCount(1)
+    const firstTrigger = triggers.first()
+    await expect(firstTrigger).toHaveAttribute('aria-expanded', 'true')
+    const panelId = await firstTrigger.getAttribute('aria-controls')
+    expect(panelId).toBeTruthy()
+    await expect(page.locator(`#${panelId}`)).toHaveClass(/note__body/)
+
     await triggers.nth(1).click()
     await expect(page.locator('.note--open')).toHaveCount(1)
     await expect(notes.nth(1).locator('.note__body')).toBeVisible()
-    await expect(notes.first().locator('.note__body')).toBeHidden()
+    // 收起只是挂 hidden="until-found"：正文不离开 DOM，页内查找仍能命中
+    await expect(notes.first().locator('.note__body')).toHaveAttribute('hidden', 'until-found')
+    // 浏览器按 content-visibility 收起（不是 display:none），所以页内查找还能找到它
+    const collapsed = await notes.first().locator('.note__body').evaluate((el) => ({
+      display: getComputedStyle(el).display,
+      contentVisibility: getComputedStyle(el).contentVisibility,
+      height: el.getBoundingClientRect().height,
+    }))
+    expect(collapsed.contentVisibility).toBe('hidden')
+    expect(collapsed.display).not.toBe('none')
+    // 收起的正文不占高度，卡片高度与「从没展开过」一致
+    expect(collapsed.height).toBe(0)
+    await expect(notes.first().locator('.note__trigger')).toHaveAttribute('aria-expanded', 'false')
   })
 
   test('感悟：札记展开与主题筛选', async ({ page }) => {
@@ -72,6 +93,12 @@ test.describe('频道空间内容', () => {
     const second = page.locator('.essay').nth(1)
     await second.getByRole('button').click()
     await expect(second.locator('.essay__full')).toBeVisible()
+    await expect(second.getByRole('button')).toHaveAttribute('aria-expanded', 'true')
+    // 收起的那篇正文仍在 DOM 里，只是 hidden="until-found"
+    await expect(page.locator('.essay').first().locator('.essay__full')).toHaveAttribute(
+      'hidden',
+      'until-found',
+    )
   })
 
   test('技术：lightbox 放大 + Esc + 焦点管理', async ({ page }) => {
@@ -130,7 +157,30 @@ test.describe('频道空间内容', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('楼下的代码很长')
     await expect(page.locator('#projects')).toBeVisible()
-    await page.getByRole('tab', { name: '感悟' }).click()
+    await page.getByRole('button', { name: '感悟' }).click()
     await expect(page.locator('#essays')).toBeVisible()
+  })
+})
+
+/**
+ * 触屏命中区：pointer: coarse 时演示控件与小按钮抬到 44px（桌面视觉不变，全靠 CSS 媒体查询）。
+ * 打开触摸模拟后 Chromium 会把主指针报成 coarse，正好用来验证这条规则真的生效。
+ */
+test.describe('触屏：小按钮命中区', () => {
+  test.use({ hasTouch: true })
+
+  test('演示控件与导航入口不小于 44px', async ({ page }) => {
+    await gotoSpace(page, 'tech')
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+
+    // 导航「门扉」桌面端 36px 高
+    const portal = await page.getByRole('button', { name: '门扉', exact: true }).boundingBox()
+    expect(portal?.height ?? 0).toBeGreaterThanOrEqual(44)
+
+    await page.getByRole('button', { name: /试玩四路竞速|返回截图/ }).click()
+    const demoBtn = page.locator('.demo--qt .demo__mini-btn').first()
+    await expect(demoBtn).toBeVisible()
+    const box = await demoBtn.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
   })
 })

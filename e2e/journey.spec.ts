@@ -64,7 +64,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await expect(page.getByRole('dialog', { name: '入场动画' })).toBeHidden()
 
     // 频道互切（真实导航）：生活空间直接出现，不播任何开场
-    await page.getByRole('tab', { name: '生活' }).click()
+    await page.getByRole('button', { name: '生活' }).click()
     await expect(page.locator('#moments')).toBeVisible()
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page).toHaveURL(/space=life/)
@@ -92,7 +92,7 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await page.keyboard.press('Escape')
     await expect(portal).toBeHidden()
     await expect(page).toHaveURL(/space=study/)
-    await expect(page.getByRole('tab', { name: '学习' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('button', { name: '学习' })).toHaveAttribute('aria-current', 'page')
 
     // 再选感悟：URL 与内容同步切换
     await page.getByRole('button', { name: '门扉', exact: true }).click()

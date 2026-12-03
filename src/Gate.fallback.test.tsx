@@ -293,14 +293,13 @@ describe('Gate：后台与总时长保护（G4）', () => {
       advanceToMining()
       expect(document.querySelector('.block--won')).toBeNull()
 
-      const visibility = vi.spyOn(document, 'visibilityState', 'get')
-      visibility.mockReturnValue('hidden')
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
       act(() => {
         document.dispatchEvent(new Event('visibilitychange'))
       })
       expect(document.querySelector('.block--won')).toBeNull()
 
-      visibility.mockReturnValue('visible')
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false })
       act(() => {
         document.dispatchEvent(new Event('visibilitychange'))
       })

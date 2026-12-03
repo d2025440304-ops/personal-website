@@ -563,9 +563,9 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   // 系统减弱动效改为实时监听：打开时立即补齐到 ready；关闭时不反向重播，只影响后续动画
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => {
-      setReduced(media.matches)
-      if (media.matches) skipToEnd()
+    const onChange = (event: MediaQueryListEvent) => {
+      setReduced(event.matches)
+      if (event.matches) skipToEnd()
     }
     media.addEventListener('change', onChange)
     return () => media.removeEventListener('change', onChange)
@@ -599,7 +599,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
 
   /** 开始离场：量出裂缝位置，通知父组件，等过渡结束再通知卸载 */
   const lift = useCallback(() => {
-    if (liftingRef.current) return
+    if (suspended || liftingRef.current) return
     liftingRef.current = true
     const h = window.innerHeight
     const r = blockRefs.current[focusIdx]?.getBoundingClientRect()
@@ -618,7 +618,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         : null
     onLift(receipt)
     liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
-  }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
+  }, [focusIdx, mine, winner, last, world.miners, onLift, onDone, suspended])
 
   // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放。
   // 关键：这个 effect 不随 step 重跑；否则每次进入新阶段都会用 moveCam(..., 0)
@@ -648,6 +648,13 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       // 只有宽度明显变化或横竖屏切换才重新取景。
       if (widthDelta > 64 || orientationChanged) {
         const stepNow = stepRef.current
+        if (orientationChanged && stepNow < STEP_NET) {
+          const next = buildWorld(v.w < v.h)
+          setWorld(next)
+          setHeads(next.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
+          moveCam(overview(v, next.half, 1.6), 0)
+          return
+        }
         if (stepNow >= STEP_READY) {
           moveCam(closeUp(v, posOfRef.current(focusRef.current)), 0)
         } else if (stepNow >= STEP_NET) {
@@ -664,7 +671,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [world, moveCam, scheduleDraw, viewportRef])
+  }, [world, moveCam, scheduleDraw, viewportRef, visitor, tipHash])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {
@@ -727,7 +734,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
 
     /** 后台恢复或超时兜底：直接用快进难度同步比完，凭证规则与自然出块一致 */
     const finishFast = () => {
-      if (!active || finished || document.visibilityState === 'hidden') return
+      if (!active || finished || document.hidden) return
       finished = true
       worker?.terminate()
       worker = null
@@ -745,7 +752,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     /** 页面进入后台时立即停止真实挖矿；Worker 状态不可恢复，回前台直接低难度补齐 */
     const onVisibility = () => {
       if (finished) return
-      if (document.visibilityState === 'hidden') {
+      if (document.hidden) {
         worker?.terminate()
         worker = null
         cancelAnimationFrame(raf)

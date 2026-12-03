@@ -47,6 +47,7 @@ const MINE_SECONDS = 2.6
 // 超过这么久还没挖到，每隔一段时间把难度下调 2 位
 const RETARGET_AFTER_MS = 4400
 const RETARGET_EVERY_MS = 700
+const MAX_MINE_MS = 12_000
 // 快进时用的难度：约 4000 次尝试，几毫秒内完成
 const FAST_BITS = 12
 
@@ -367,10 +368,11 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   // 只算一次的数据：历史区块、访客块输入、这次进站的网络版面、每个矿工的候选区块头
   const [history] = useState(buildHistory)
   const [visitor] = useState(visitorInput)
-  const [world] = useState(() => buildWorld(window.innerWidth < window.innerHeight))
+  const [world, setWorld] = useState(() => buildWorld(window.innerWidth < window.innerHeight))
+  const worldPortraitRef = useRef(window.innerWidth < window.innerHeight)
   const last = history.length // 访客块的序号
   const tipHash = history[last - 1].hash
-  const [heads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
+  const [heads, setHeads] = useState(() => world.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
 
   /** 以低难度一口气比完，返回最终状态（快进和减弱动效共用） */
   const mineFast = useCallback((): MineState => {
@@ -379,7 +381,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     return { ...r, bits: FAST_BITS, rate: 0, foundMs: performance.now() - t0 }
   }, [heads])
 
-  const [reduced] = useState(prefersReducedMotion)
+  const [reduced, setReduced] = useState(prefersReducedMotion)
   const [step, setStep] = useState(reduced ? STEP_READY : 0)
   const stepRef = useRef(step)
   const [mine, setMine] = useState<MineState | null>(() => (reduced ? mineFast() : null))
@@ -452,6 +454,19 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     stepRef.current = step
     posOfRef.current = posOf
   }, [step, posOf])
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = (event: MediaQueryListEvent) => {
+      setReduced(event.matches)
+      if (event.matches && stepRef.current < STEP_READY) {
+        setMine((current) => (current?.winner != null ? current : mineFast()))
+        setJumped(true)
+        setStep(STEP_READY)
+      }
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [mineFast])
 
   /** 同步执行一帧镜头插值、DOM transform 写入与 Canvas 重绘；需要继续动画则自动预约下一帧 */
   const scheduleDraw = useCallback(() => {
@@ -598,6 +613,14 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       const previous = viewportRef.current
       const resetCamera =
         Math.abs(v.w - previous.w) > 64 || (v.w < v.h) !== (previous.w < previous.h)
+      let layoutWorld = world
+      const portrait = v.w < v.h
+      if (stepRef.current < STEP_NET && portrait !== worldPortraitRef.current) {
+        worldPortraitRef.current = portrait
+        layoutWorld = buildWorld(portrait)
+        setWorld(layoutWorld)
+        setHeads(layoutWorld.miners.map((m) => minerHeader(visitor, tipHash, m.id)))
+      }
       viewportRef.current = v
       const canvas = canvasRef.current
       if (canvas) {
@@ -612,9 +635,9 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         if (currentStep >= STEP_READY) {
           moveCam(closeUp(v, posOfRef.current(focusRef.current)), 0)
         } else if (currentStep >= STEP_NET) {
-          moveCam(overview(v, world.half), 0)
+          moveCam(overview(v, layoutWorld.half), 0)
         } else {
-          moveCam(overview(v, world.half, 1.6), 0)
+          moveCam(overview(v, layoutWorld.half, 1.6), 0)
         }
       } else {
         scheduleDraw()
@@ -622,12 +645,14 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     }
     syncCanvas()
     window.addEventListener('resize', syncCanvas)
+    window.addEventListener('orientationchange', syncCanvas)
     return () => {
       window.removeEventListener('resize', syncCanvas)
+      window.removeEventListener('orientationchange', syncCanvas)
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [world, moveCam, scheduleDraw])
+  }, [world, moveCam, scheduleDraw, visitor, tipHash])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {
@@ -685,10 +710,48 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     let worker: Worker | null = null
     let raf = 0
     let fallbackStarted = false
+    let paused = document.hidden
+    let finished = false
+    let deadline = 0
+
+    const finishFast = () => {
+      if (!active || finished) return
+      finished = true
+      window.clearTimeout(deadline)
+      worker?.terminate()
+      worker = null
+      cancelAnimationFrame(raf)
+      raf = 0
+      const t0 = performance.now()
+      const result = raceSync(heads, FAST_BITS)
+      setMine({
+        ...result,
+        bits: FAST_BITS,
+        rate: 0,
+        foundMs: performance.now() - t0,
+      })
+      setStep(STEP_WON)
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true
+        window.clearTimeout(deadline)
+        worker?.terminate()
+        worker = null
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else if (paused) {
+        paused = false
+        finishFast()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    if (!paused) deadline = window.setTimeout(finishFast, MAX_MINE_MS)
 
     /** Worker 不可用时的降级路径：零分配 midstate 哈希器 + 每帧最多 2ms，避免移动端首屏长阻塞 */
     const startFallback = () => {
-      if (!active || fallbackStarted) return
+      if (!active || paused || finished || fallbackStarted) return
       fallbackStarted = true
       const n = heads.length
       const hashers = heads.map(createPrefixHasher)
@@ -710,7 +773,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       const start = performance.now()
 
       const tick = () => {
-        if (!active) return
+        if (!active || paused || finished) return
         const t0 = performance.now()
         let won = -1
         outer: do {
@@ -732,6 +795,8 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         for (let k = 0; k < n; k++) hashers[k].hash(nonces[k], words[k])
         const snapshot = { nonces: [...nonces], hashes: words.map(toHex), bits, rate }
         if (won >= 0) {
+          finished = true
+          window.clearTimeout(deadline)
           setMine({ ...snapshot, winner: won, foundMs: elapsed })
           setStep(STEP_WON)
           return
@@ -749,47 +814,53 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       raf = requestAnimationFrame(tick)
     }
 
-    try {
-      worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
-      const failToFallback = () => {
-        if (!active || fallbackStarted) return
-        worker?.terminate()
-        worker = null
-        startFallback()
-      }
-      worker.onerror = failToFallback
-      worker.onmessageerror = failToFallback
-      worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
-        if (!active) return
-        const msg = e.data
-        setMine({
-          nonces: msg.nonces,
-          hashes: msg.hashes,
-          bits: msg.bits,
-          rate: msg.rate,
-          winner: msg.winner,
-          foundMs: msg.foundMs,
-        })
-        if (msg.type === 'won') {
+    if (!paused) {
+      try {
+        worker = new Worker(new URL('./mine.worker.ts', import.meta.url), { type: 'module' })
+        const failToFallback = () => {
+          if (!active || paused || finished || fallbackStarted) return
           worker?.terminate()
           worker = null
-          setStep(STEP_WON)
+          startFallback()
         }
+        worker.onerror = failToFallback
+        worker.onmessageerror = failToFallback
+        worker.onmessage = (e: MessageEvent<MineWorkerMessage>) => {
+          if (!active || paused || finished) return
+          const msg = e.data
+          setMine({
+            nonces: msg.nonces,
+            hashes: msg.hashes,
+            bits: msg.bits,
+            rate: msg.rate,
+            winner: msg.winner,
+            foundMs: msg.foundMs,
+          })
+          if (msg.type === 'won') {
+            finished = true
+            window.clearTimeout(deadline)
+            worker?.terminate()
+            worker = null
+            setStep(STEP_WON)
+          }
+        }
+        const req: MineWorkerRequest = {
+          heads,
+          mineSeconds: MINE_SECONDS,
+          retargetAfterMs: RETARGET_AFTER_MS,
+          retargetEveryMs: RETARGET_EVERY_MS,
+          fastBits: FAST_BITS,
+        }
+        worker.postMessage(req)
+      } catch {
+        startFallback()
       }
-      const req: MineWorkerRequest = {
-        heads,
-        mineSeconds: MINE_SECONDS,
-        retargetAfterMs: RETARGET_AFTER_MS,
-        retargetEveryMs: RETARGET_EVERY_MS,
-        fastBits: FAST_BITS,
-      }
-      worker.postMessage(req)
-    } catch {
-      startFallback()
     }
 
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.clearTimeout(deadline)
       worker?.terminate()
       cancelAnimationFrame(raf)
     }
@@ -873,6 +944,13 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       pinchRef.current = null
       dragRef.current = { px: e.clientX, py: e.clientY, cx: cur.x, cy: cur.y, moved: false }
     } else if (pointersRef.current.size === 2) {
+      for (const pointerId of pointersRef.current.keys()) {
+        try {
+          e.currentTarget.setPointerCapture(pointerId)
+        } catch {
+          // Pointer may have been released while the pinch gesture starts.
+        }
+      }
       const [p1, p2] = [...pointersRef.current.values()]
       const mx = (p1.x + p2.x) / 2
       const my = (p1.y + p2.y) / 2

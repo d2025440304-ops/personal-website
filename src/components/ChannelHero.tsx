@@ -1,3 +1,4 @@
+import type { ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
 import liveFrame from '../assets/live-frame.webp'
 import './Hero.css'
@@ -5,8 +6,7 @@ import './Hero.css'
 type Props = {
   lines: string[]
   lede: string
-  hueVar: string
-  hue2Var: string
+  channel: ChannelId
   primaryLabel: string
   primaryHref: string
   secondaryLabel: string
@@ -21,13 +21,12 @@ type Props = {
 function ChannelHero({
   lines,
   lede,
-  hueVar,
+  channel,
   primaryLabel,
   primaryHref,
   secondaryLabel,
   secondaryHref,
 }: Props) {
-  const channel = hueVar.replace('--hue-', '')
   const art = channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null
 
   return (
@@ -47,7 +46,7 @@ function ChannelHero({
         <div className="channel-hero__copy">
           <h1 className="channel-hero__title">
             {lines.map((line, i) => (
-              <span className="channel-hero__line" key={line}>
+              <span className="channel-hero__line" key={`${i}-${line}`}>
                 <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
               </span>
             ))}

@@ -24,8 +24,7 @@ function StudyView() {
       <ChannelHero
         lines={STUDY_HERO.lines}
         lede={STUDY_HERO.lede}
-        hueVar="--hue-study"
-        hue2Var="--hue-cc"
+        channel="study"
         primaryLabel={STUDY_HERO.primaryLabel}
         primaryHref="#tracks"
         secondaryLabel={STUDY_HERO.secondaryLabel}
@@ -123,8 +122,8 @@ function StudyView() {
                   {isOpen && (
                     <div className="note__body">
                       <ul className="note__list">
-                        {note.takeaways.map((point) => (
-                          <li key={point}>{point}</li>
+                        {note.takeaways.map((point, i) => (
+                          <li key={`${note.id}-${i}`}>{point}</li>
                         ))}
                       </ul>
                     </div>

@@ -27,8 +27,7 @@ function ThoughtsView() {
       <ChannelHero
         lines={THOUGHTS_HERO.lines}
         lede={THOUGHTS_HERO.lede}
-        hueVar="--hue-thoughts"
-        hue2Var="--hue-qt"
+        channel="thoughts"
         primaryLabel={THOUGHTS_HERO.primaryLabel}
         primaryHref="#essays"
         secondaryLabel={THOUGHTS_HERO.secondaryLabel}
@@ -88,8 +87,8 @@ function ThoughtsView() {
 
                   {isOpen && (
                     <div className="essay__full">
-                      {essay.paragraphs.map((p) => (
-                        <p key={p}>{p}</p>
+                      {essay.paragraphs.map((p, i) => (
+                        <p key={`${essay.id}-${i}`}>{p}</p>
                       ))}
                     </div>
                   )}

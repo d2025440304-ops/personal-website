@@ -141,4 +141,36 @@ test.describe('区块门与索引层的真实浏览器旅程', () => {
     await page.keyboard.press(' ')
     await expect(page.locator('.gate__bar')).toHaveClass(/gate__in/)
   })
+
+
+  test('开场拉远运镜连续变化，不被 resize effect 瞬移覆盖', async ({ page }) => {
+    await page.goto('/')
+
+    const readScale = () =>
+      page.locator('.world').evaluate((el) => {
+        const transform = (el as HTMLElement).style.transform
+        return transform.match(/scale\(([-\d.]+)\)/)?.[1] ?? null
+      })
+    const initial = await readScale()
+
+    // 等 STEP_NET 的 2.6s 拉远真正开始（第一次偏离初始 1.6 倍镜头）
+    let started = false
+    for (let i = 0; i < 120; i++) {
+      if ((await readScale()) !== initial) {
+        started = true
+        break
+      }
+      await page.waitForTimeout(50)
+    }
+    expect(started).toBe(true)
+
+    // 连续运镜会在接下来约 1s 内穿过一串中间值；被瞬移覆盖时这里只有一个终点值
+    const scales: string[] = []
+    for (let i = 0; i < 12; i++) {
+      const scale = await readScale()
+      if (scale) scales.push(Number(scale).toFixed(4))
+      await page.waitForTimeout(80)
+    }
+    expect(new Set(scales).size).toBeGreaterThanOrEqual(5)
+  })
 })

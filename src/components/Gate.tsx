@@ -428,6 +428,9 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
   const pinchRef = useRef<{ dist: number; cx: number; cy: number; s: number; wx: number; wy: number } | null>(null)
   const suppressClickRef = useRef(false)
 
+  const stepRef = useRef(step)
+  const posOfRef = useRef<(i: number) => Point>(() => ({ x: 0, y: 0 }))
+
   const ready = step >= STEP_READY
   const winner = mine?.winner ?? null
   const found = winner !== null
@@ -439,6 +442,13 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     [world, last, winner],
   )
 
+  // resize 监听是长驻回调，不能闭包捕获旧 step/posOf；用 effect 同步最新值
+  useEffect(() => {
+    stepRef.current = step
+  }, [step])
+  useEffect(() => {
+    posOfRef.current = posOf
+  }, [posOf])
   /** 同步执行一帧镜头插值、DOM transform 写入与 Canvas 重绘；需要继续动画则自动预约下一帧 */
   const scheduleDraw = useCallback(() => {
     if (rafRef.current) return
@@ -575,11 +585,17 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
     liftTimerRef.current = window.setTimeout(onDone, LIFT_MS)
   }, [focusIdx, mine, winner, last, world.miners, onLift, onDone])
 
-  // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放
+  // 同步 Canvas 像素尺寸（DPR 上限 2，兼顾清晰度与 GPU 填充率）与监听窗口缩放。
+  // 关键：这个 effect 不随 step 重跑；否则每次进入新阶段都会用 moveCam(..., 0)
+  // 把正在播放的 2.6s 拉远或两段式推近瞬移到终点。
   useEffect(() => {
     const syncCanvas = () => {
+      const prev = viewportRef.current
       const v = readViewport()
+      const widthDelta = Math.abs(v.w - prev.w)
+      const orientationChanged = v.w < v.h !== prev.w < prev.h
       viewportRef.current = v
+
       const canvas = canvasRef.current
       if (canvas) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -588,13 +604,19 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
         const ctx = canvas.getContext('2d')
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
-      if (step >= STEP_READY) {
-        moveCam(closeUp(v, posOf(focusRef.current)), 0)
-      } else if (step >= STEP_NET) {
-        moveCam(overview(v, world.half), 0)
-      } else {
-        scheduleDraw()
+
+      // 移动端地址栏伸缩只改高度：画布适配，但不重置用户/自动镜头。
+      // 只有宽度明显变化或横竖屏切换才重新取景。
+      if (widthDelta > 64 || orientationChanged) {
+        const stepNow = stepRef.current
+        if (stepNow >= STEP_READY) {
+          moveCam(closeUp(v, posOfRef.current(focusRef.current)), 0)
+        } else if (stepNow >= STEP_NET) {
+          moveCam(overview(v, world.half), 0)
+          return
+        }
       }
+      scheduleDraw()
     }
     syncCanvas()
     window.addEventListener('resize', syncCanvas)
@@ -603,7 +625,7 @@ function Gate({ onLift, onDone, onBackToPortal, suspended = false }: Props) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-  }, [step, world, posOf, moveCam, scheduleDraw])
+  }, [world, moveCam, scheduleDraw])
 
   // 时间线：每一步只排一个定时器，step 变了或组件卸载就清掉
   useEffect(() => {

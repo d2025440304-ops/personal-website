@@ -33,9 +33,59 @@ func (f *fakeStore) PublishedContent(_ context.Context, channel string) ([]store
 	return f.items, nil
 }
 
+func (f *fakeStore) AdminUserByUsername(context.Context, string) (store.AdminUser, error) {
+	return store.AdminUser{}, store.ErrNotFound
+}
+
+func (f *fakeStore) AdminUserByID(context.Context, string) (store.AdminUser, error) {
+	return store.AdminUser{}, store.ErrNotFound
+}
+
+func (f *fakeStore) CreateAdminSession(context.Context, store.AdminSession) error { return nil }
+
+func (f *fakeStore) AdminSessionByTokenHash(context.Context, string) (store.AdminSession, error) {
+	return store.AdminSession{}, store.ErrNotFound
+}
+
+func (f *fakeStore) RevokeAdminSession(context.Context, string) error { return nil }
+
+func (f *fakeStore) ListAdminContent(context.Context, string, string) ([]store.ContentItem, error) {
+	return nil, nil
+}
+
+func (f *fakeStore) ContentByID(context.Context, string) (store.ContentItem, error) {
+	return store.ContentItem{}, store.ErrNotFound
+}
+
+func (f *fakeStore) CreateContent(_ context.Context, item store.ContentItem) (store.ContentItem, error) {
+	return item, nil
+}
+
+func (f *fakeStore) SaveContentDraft(_ context.Context, id, slug string, sortOrder int, data json.RawMessage) (store.ContentItem, error) {
+	return store.ContentItem{ID: id, Slug: slug, SortOrder: sortOrder, DraftData: data}, nil
+}
+
+func (f *fakeStore) PublishContent(context.Context, string) (store.ContentItem, error) {
+	return store.ContentItem{}, store.ErrNotFound
+}
+
+func (f *fakeStore) UnpublishContent(context.Context, string) (store.ContentItem, error) {
+	return store.ContentItem{}, store.ErrNotFound
+}
+
+func (f *fakeStore) ContentRevisions(context.Context, string) ([]store.ContentRevision, error) {
+	return nil, nil
+}
+
+func (f *fakeStore) RestoreRevisionAsDraft(context.Context, string, int) (store.ContentItem, error) {
+	return store.ContentItem{}, store.ErrNotFound
+}
+
+func (f *fakeStore) DeleteContent(context.Context, string) error { return nil }
+
 func newTestServer(s Store) *Server {
 	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
-	return NewServer(s, logger, []string{"http://localhost:5173", "https://dbexy.me"})
+	return NewServer(s, logger, []string{"http://localhost:5173", "https://dbexy.me"}, false)
 }
 
 func item(channel, typ, slug string, data string) store.ContentItem {

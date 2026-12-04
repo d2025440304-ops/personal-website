@@ -12,6 +12,7 @@ type Config struct {
 	AllowedOrigins  []string
 	AutoMigrate     bool
 	AutoSeed        bool
+	SecureCookies   bool
 	ShutdownSeconds int
 }
 
@@ -23,6 +24,7 @@ func Load() Config {
 		AllowedOrigins:  splitCSV(env("APP_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173,https://dbexy.me")),
 		AutoMigrate:     boolEnv("APP_AUTO_MIGRATE", true),
 		AutoSeed:        boolEnv("APP_AUTO_SEED", true),
+		SecureCookies:   boolEnv("APP_SECURE_COOKIES", false),
 		ShutdownSeconds: 10,
 	}
 }

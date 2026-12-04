@@ -13,7 +13,7 @@
 - vitest（单元 + 组件测试）+ Playwright（真实浏览器 e2e，含 @axe-core 可访问性检查）+ oxlint（静态检查）
 - SEO 基建：robots.txt / sitemap.xml / 自定义 404 / canonical，随 `public/` 直接发布
 - GitHub Actions → GitHub Pages（push 到 main 部署，PR 上跑同一套校验不部署；权限按 job 最小化）
-- Go 1.27 + PostgreSQL（`server/`：公开内容 API 的阶段 0+1；前端优先读 API，失败时回退静态内容）
+- Go 1.27 + PostgreSQL（`server/`：公开内容 API + 管理员内容后台；前端优先读 API，失败时回退静态内容）
 
 ## 本地开发
 
@@ -29,9 +29,9 @@ npm run test:e2e    # Playwright 真实浏览器用例（首次需 npx playwrigh
 npm run test:visual # 视觉回归用例
 ```
 
-## Go 内容 API（阶段 0+1）
+## Go 内容 API 与管理后台（阶段 0+1+2）
 
-`server/` 是新增的 Go 后端骨架，目前只开放公开只读内容 API；登录、后台编辑、图片和留言会在后续阶段接入。当前闭环是：数据库 seed 收录现有生活 / 学习 / 感悟 / 项目内容 → API 按频道返回 → 前端运行时校验并替换静态兜底内容。
+`server/` 是 Go 后端：公开只读内容 API 已接入前端；阶段 2 又加入管理员登录、Session/CSRF、内容草稿/发布/下架、版本恢复和 `?admin=1` 最小管理后台。当前闭环是：数据库 seed 收录现有内容 → API 按频道返回公开快照 → 前端运行时校验并替换静态兜底内容；后台编辑先写草稿，只有点击「发布」才会改变公开页。
 
 ```bash
 # 首次本地准备（macOS/Homebrew）
@@ -44,9 +44,24 @@ brew services start postgresql@19   # 或按 brew info postgresql@19 用 pg_ctl 
 cp .env.example .env.local
 
 npm run server:dev     # 启动 Go API（默认 :8080，启动时自动 migration + 空库 seed）
+npm run server:create-admin  # 创建或重置本地管理员；密码交互隐藏输入，不进 shell history
 npm run dev            # 另开终端启动前端
 npm run server:test    # Go 单元测试；设置 TEST_DATABASE_URL 后包含 PostgreSQL 集成测试
 npm run seed:export    # src/data 静态兜底内容变更后，重新导出数据库 seed
+```
+
+后台入口：`http://localhost:5173/?admin=1`。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。图片上传、留言审核和生产部署仍未实现。
+
+Go 服务主要环境变量：
+
+```bash
+DATABASE_URL='postgres://localhost:5432/personal_website_dev?sslmode=disable'
+APP_ADDR=':8080'
+APP_ALLOWED_ORIGINS='http://localhost:5173,http://localhost:4173,https://dbexy.me'
+APP_SECURE_COOKIES=false   # 生产 HTTPS 必须为 true
+APP_AUTO_MIGRATE=true
+APP_AUTO_SEED=true
+TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disable'
 ```
 
 本地集成测试需要：
@@ -92,7 +107,7 @@ src/
 └── index.css        # 全局样式 + 设计系统变量
 
 e2e/                # Playwright 真实浏览器用例（journey/channels/a11y/visual）
-server/              # Go 内容 API（cmd/api、internal/config/httpapi/store、migration 与 seed）
+server/              # Go 内容 API 与管理接口（cmd/api、internal/auth/config/httpapi/store、migration 与 seed）
 scripts/             # 内容 seed 导出等本地工具
 public/             # CNAME、favicon、robots.txt、sitemap.xml、404.html、og 图与稳定图片路径
 ```

@@ -68,9 +68,9 @@ func SeedIfEmpty(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 			return 0, fmt.Errorf("insert seed item %s: %w", item.ID, err)
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO content_revisions (content_item_id, version, data)
-			VALUES ($1, 1, $2::jsonb)
-		`, item.ID, string(item.Data)); err != nil {
+			INSERT INTO content_revisions (content_item_id, version, slug, sort_order, data)
+			VALUES ($1, 1, $2, $3, $4::jsonb)
+		`, item.ID, item.Slug, item.SortOrder, string(item.Data)); err != nil {
 			return 0, fmt.Errorf("insert seed revision %s: %w", item.ID, err)
 		}
 	}

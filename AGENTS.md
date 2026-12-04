@@ -7,6 +7,7 @@
 - `npm run test:e2e`（Playwright 真实浏览器用例在 `e2e/*.spec.ts`，含 `@axe-core/playwright` 可访问性检查）
 - `npm run server:test`（Go API；本地 PostgreSQL 集成测试需先建 `personal_website_test` 并设置 `TEST_DATABASE_URL`）
 - 修改 `src/data` 静态兜底内容后运行 `npm run seed:export`，并用 `src/content-seed.test.ts` 确认 seed 未漂移
+- 本地创建/重置管理员用 `npm run server:create-admin`；不要把管理员密码写入仓库或前端环境变量
 
 ## 部署
 - push 到 `main` 即由 GitHub Actions 部署到 GitHub Pages（自定义域名 dbexy.me）。
@@ -21,6 +22,6 @@
 
 
 ## 后端内容边界
-- `server/` 目前是 Go + PostgreSQL 的公开只读内容 API（阶段 0+1），前端优先运行时读取 API，失败时必须回退 `STATIC_SITE_CONTENT`，不允许因后端未部署而白屏。
+- `server/` 目前是 Go + PostgreSQL 的公开内容 API 与管理后台（阶段 0+1+2）；前台优先运行时读取 API，失败时必须回退 `STATIC_SITE_CONTENT`，不允许因后端未部署而白屏。后台编辑必须先写草稿，只有 publish 才能改变公开快照。
 - CMS 只管结构化内容和图片；布局、互动演示、动画和视觉系统仍由代码控制，不要把任意 HTML/JS 当成内容入库。
 - 前端只能配置公开 API 地址（`VITE_API_BASE_URL`）；任何数据库、对象存储或管理员写入密钥都不得进入 Vite bundle。

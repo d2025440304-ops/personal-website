@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "seed:export": "node scripts/export-content-seed.mjs",
     "server:dev": "cd server && go run ./cmd/api serve",
-    "server:test": "cd server && go test -race ./..."
+    "server:test": "cd server && go test -race ./...",
+    "server:create-admin": "cd server && go run ./cmd/api create-admin"
   },
   "dependencies": {
     "react": "^19.3.1",

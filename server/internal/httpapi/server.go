@@ -10,10 +10,24 @@ import (
 	"github.com/d2025440304-ops/personal-website/server/internal/store"
 )
 
-// Store 是 HTTP 层需要的最小存储接口，方便单测用内存假实现替换 PostgreSQL。
+// Store 是 HTTP 层需要的存储接口，方便单测用内存假实现替换 PostgreSQL。
 type Store interface {
 	Ping(ctx context.Context) error
 	PublishedContent(ctx context.Context, channel string) ([]store.ContentItem, error)
+	AdminUserByUsername(ctx context.Context, username string) (store.AdminUser, error)
+	AdminUserByID(ctx context.Context, id string) (store.AdminUser, error)
+	CreateAdminSession(ctx context.Context, session store.AdminSession) error
+	AdminSessionByTokenHash(ctx context.Context, tokenHash string) (store.AdminSession, error)
+	RevokeAdminSession(ctx context.Context, tokenHash string) error
+	ListAdminContent(ctx context.Context, channel, status string) ([]store.ContentItem, error)
+	ContentByID(ctx context.Context, id string) (store.ContentItem, error)
+	CreateContent(ctx context.Context, item store.ContentItem) (store.ContentItem, error)
+	SaveContentDraft(ctx context.Context, id, slug string, sortOrder int, data json.RawMessage) (store.ContentItem, error)
+	PublishContent(ctx context.Context, id string) (store.ContentItem, error)
+	UnpublishContent(ctx context.Context, id string) (store.ContentItem, error)
+	ContentRevisions(ctx context.Context, id string) ([]store.ContentRevision, error)
+	RestoreRevisionAsDraft(ctx context.Context, id string, version int) (store.ContentItem, error)
+	DeleteContent(ctx context.Context, id string) error
 }
 
 // Server 保存路由和中间件依赖。
@@ -22,14 +36,18 @@ type Server struct {
 	logger         *slog.Logger
 	mux            *http.ServeMux
 	allowedOrigins map[string]struct{}
+	secureCookies  bool
+	loginLimiter   *loginLimiter
 }
 
-func NewServer(store Store, logger *slog.Logger, allowedOrigins []string) *Server {
+func NewServer(store Store, logger *slog.Logger, allowedOrigins []string, secureCookies bool) *Server {
 	s := &Server{
 		store:          store,
 		logger:         logger,
 		mux:            http.NewServeMux(),
 		allowedOrigins: make(map[string]struct{}, len(allowedOrigins)),
+		secureCookies:  secureCookies,
+		loginLimiter:   newLoginLimiter(5, 5*time.Minute),
 	}
 	for _, origin := range allowedOrigins {
 		s.allowedOrigins[origin] = struct{}{}
@@ -42,6 +60,18 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
 	s.mux.HandleFunc("GET /readyz", s.handleReadyz)
 	s.mux.HandleFunc("GET /api/v1/public/content", s.handlePublicContent)
+	s.mux.HandleFunc("POST /api/v1/admin/login", s.handleAdminLogin)
+	s.mux.HandleFunc("POST /api/v1/admin/logout", s.handleAdminLogout)
+	s.mux.HandleFunc("GET /api/v1/admin/session", s.handleAdminSession)
+	s.mux.HandleFunc("GET /api/v1/admin/content", s.handleAdminListContent)
+	s.mux.HandleFunc("POST /api/v1/admin/content", s.handleAdminCreateContent)
+	s.mux.HandleFunc("GET /api/v1/admin/content/{id}", s.handleAdminGetContent)
+	s.mux.HandleFunc("PATCH /api/v1/admin/content/{id}", s.handleAdminSaveDraft)
+	s.mux.HandleFunc("POST /api/v1/admin/content/{id}/publish", s.handleAdminPublishContent)
+	s.mux.HandleFunc("POST /api/v1/admin/content/{id}/unpublish", s.handleAdminUnpublishContent)
+	s.mux.HandleFunc("DELETE /api/v1/admin/content/{id}", s.handleAdminDeleteContent)
+	s.mux.HandleFunc("GET /api/v1/admin/content/{id}/revisions", s.handleAdminContentRevisions)
+	s.mux.HandleFunc("POST /api/v1/admin/content/{id}/restore/{version}", s.handleAdminRestoreRevision)
 }
 
 // Handler 返回包完横切关注点的根 handler。
@@ -167,13 +197,14 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	})
 }
 
-// withCORS 只放行配置里的站点来源；公开 GET 不带凭证，未来带 Cookie 的管理接口还需要单独收紧。
+// withCORS 只放行配置里的站点来源；管理接口依赖 Cookie，因此凭证模式也必须随 origin 白名单一起收紧。
 func (s *Server) withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
 			if _, ok := s.allowedOrigins[origin]; ok {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
 				w.Header().Add("Vary", "Origin")
 			}
 		}
@@ -183,8 +214,8 @@ func (s *Server) withCORS(next http.Handler) http.Handler {
 				writeError(w, http.StatusForbidden, "origin_not_allowed", "origin is not allowed")
 				return
 			}
-			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

@@ -44,7 +44,7 @@ func TestMigrateSeedAndReadIntegration(t *testing.T) {
 	}()
 
 	// 这是专用测试库；每次用空表验证 migration + seed 的完整链路。
-	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS admin_sessions, admin_users, content_revisions, content_items, schema_migrations"); err != nil {
+	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS media_assets, admin_sessions, admin_users, content_revisions, content_items, schema_migrations"); err != nil {
 		t.Fatalf("reset test database: %v", err)
 	}
 
@@ -93,5 +93,71 @@ func TestMigrateSeedAndReadIntegration(t *testing.T) {
 	}
 	if len(lifeItems) != 10 {
 		t.Fatalf("expected 10 life items, got %d", len(lifeItems))
+	}
+
+	// 媒体引用保护必须覆盖草稿、当前快照和 revision；这里直接用 PostgreSQL jsonb 的真实序列化验证。
+	if err := contents.UpsertAdminUser(ctx, "admin_media_test", "media_admin", "not-a-real-password-hash"); err != nil {
+		t.Fatalf("create media admin user: %v", err)
+	}
+	sha := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	publicURL := "http://media.test/images/" + sha + ".webp"
+	mediaAsset, err := contents.CreateMediaAsset(ctx, MediaAsset{
+		ID:        "med_integration",
+		ObjectKey: "images/" + sha + ".webp",
+		PublicURL: publicURL,
+		MimeType:  "image/webp",
+		Width:     64,
+		Height:    64,
+		SizeBytes: 128,
+		SHA256:    sha,
+		UploadedBy: func() *string {
+			id := "admin_media_test"
+			return &id
+		}(),
+	})
+	if err != nil {
+		t.Fatalf("create media asset: %v", err)
+	}
+	if mediaAsset.ID != "med_integration" {
+		t.Fatalf("unexpected created media asset: %+v", mediaAsset)
+	}
+	if _, err := contents.CreateMediaAsset(ctx, mediaAsset); err == nil {
+		t.Fatal("duplicate media sha256 should be rejected")
+	}
+
+	contentID := "life-life_moment-media-reference-test"
+	baseData := []byte(`{"id":"media-reference-test","frameNo":"99A","date":"2026-12","location":"测试","category":"日常","title":"媒体引用","excerpt":"摘要","exif":"35mm","accentTint":"1 2 3"}`)
+	if _, err := contents.CreateContent(ctx, ContentItem{ID: contentID, Channel: "life", Type: "life_moment", Slug: "media-reference-test", SortOrder: 999, Data: baseData}); err != nil {
+		t.Fatalf("create media reference content: %v", err)
+	}
+	usage, err := contents.CountMediaUsage(ctx, publicURL)
+	if err != nil || usage != 0 {
+		t.Fatalf("unreferenced media usage: count=%d err=%v", usage, err)
+	}
+
+	draftData := []byte(`{"id":"media-reference-test","frameNo":"99A","date":"2026-12","location":"测试","category":"日常","title":"媒体引用","excerpt":"摘要","exif":"35mm","accentTint":"1 2 3","image":"` + publicURL + `"}`)
+	if _, err := contents.SaveContentDraft(ctx, contentID, "media-reference-test", 999, draftData); err != nil {
+		t.Fatalf("save draft with media reference: %v", err)
+	}
+	usage, err = contents.CountMediaUsage(ctx, publicURL)
+	if err != nil || usage != 1 {
+		t.Fatalf("draft media usage: count=%d err=%v", usage, err)
+	}
+	if _, err := contents.PublishContent(ctx, contentID); err != nil {
+		t.Fatalf("publish media reference content: %v", err)
+	}
+	usage, err = contents.CountMediaUsage(ctx, publicURL)
+	if err != nil || usage != 2 {
+		t.Fatalf("published + revision media usage: count=%d err=%v", usage, err)
+	}
+	if err := contents.DeleteContent(ctx, contentID); err != nil {
+		t.Fatalf("delete media reference content: %v", err)
+	}
+	usage, err = contents.CountMediaUsage(ctx, publicURL)
+	if err != nil || usage != 0 {
+		t.Fatalf("deleted content media usage: count=%d err=%v", usage, err)
+	}
+	if err := contents.DeleteMediaAsset(ctx, mediaAsset.ID); err != nil {
+		t.Fatalf("delete media asset metadata: %v", err)
 	}
 }

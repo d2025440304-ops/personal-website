@@ -29,9 +29,9 @@ npm run test:e2e    # Playwright 真实浏览器用例（首次需 npx playwrigh
 npm run test:visual # 视觉回归用例
 ```
 
-## Go 内容 API 与管理后台（阶段 0+1+2）
+## Go 内容 API 与管理后台（阶段 0+1+2+3）
 
-`server/` 是 Go 后端：公开只读内容 API 已接入前端；阶段 2 又加入管理员登录、Session/CSRF、内容草稿/发布/下架、版本恢复和 `?admin=1` 最小管理后台。当前闭环是：数据库 seed 收录现有内容 → API 按频道返回公开快照 → 前端运行时校验并替换静态兜底内容；后台编辑先写草稿，只有点击「发布」才会改变公开页。
+`server/` 是 Go 后端：公开只读内容 API 已接入前端；阶段 2 加入管理员登录、Session/CSRF、内容草稿/发布/下架、版本恢复和 `?admin=1` 最小管理后台；阶段 3 加入图片上传、统一 WebP 处理、媒体库和本地/S3 兼容对象存储适配。当前闭环是：数据库 seed 收录现有内容 → API 按频道返回公开快照 → 前端运行时校验并替换静态兜底内容；后台编辑先写草稿，只有点击「发布」才会改变公开页。
 
 ```bash
 # 首次本地准备（macOS/Homebrew）
@@ -50,7 +50,7 @@ npm run server:test    # Go 单元测试；设置 TEST_DATABASE_URL 后包含 Po
 npm run seed:export    # src/data 静态兜底内容变更后，重新导出数据库 seed
 ```
 
-后台入口：`http://localhost:5173/?admin=1`。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。图片上传、留言审核和生产部署仍未实现。
+后台入口：`http://localhost:5173/?admin=1`。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。媒体库可上传 JPEG/PNG/静态 WebP，服务端校验 magic bytes、解码图片、按 EXIF 转正、限制尺寸并统一重编码为 WebP；生活切片可写入顶层 `image` 字段，项目档案可写入 `shot.src/alt/width/height`。写入按钮只修改 JSON 编辑器，仍需保存草稿并发布才会公开。留言审核和生产部署仍未实现。
 
 Go 服务主要环境变量：
 
@@ -62,6 +62,18 @@ APP_SECURE_COOKIES=false   # 生产 HTTPS 必须为 true
 APP_AUTO_MIGRATE=true
 APP_AUTO_SEED=true
 TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disable'
+
+# 媒体存储
+MEDIA_BACKEND=local                         # local 或 s3
+MEDIA_LOCAL_DIR=./data/media                # local：API 通过 /media/... 只读公开
+MEDIA_PUBLIC_BASE_URL=http://localhost:8080/media  # local；s3/R2 改成公开 bucket 或 CDN 前缀
+# s3/R2 时还必须配置：
+S3_ENDPOINT=''                              # AWS 可留空；R2/兼容服务填 endpoint
+S3_REGION=auto
+S3_BUCKET=''
+S3_ACCESS_KEY_ID=''
+S3_SECRET_ACCESS_KEY=''
+# 例：MEDIA_PUBLIC_BASE_URL='https://cdn.example.com/media'
 ```
 
 本地集成测试需要：
@@ -71,6 +83,8 @@ TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disab
 ```
 
 注意：`VITE_API_BASE_URL` 只应指向公开 API 地址；前端 bundle 里不能放任何写入密钥。后端未部署或 API 故障时，网站仍会显示静态兜底内容，不会白屏。
+
+媒体处理边界：单张上传最大 10 MiB，源图最大 8000×8000 且不超过 4000 万像素，输出最长边 2400px；动画 WebP 会被拒绝。处理后的文件以内容 SHA-256 作为对象 key，重复上传同一结果会复用已有媒体资产。删除图片前，后端会检查当前公开快照、未发布草稿和历史 revision；任何引用存在都会返回 409，避免恢复旧版本后出现破图。本地 `server/data/` 已 gitignore。使用 S3/R2 时，对象写入密钥只留在 Go 服务环境变量中；图片公开读取应由 bucket policy 或 CDN 配置完成，不要把对象存储密钥放进 `VITE_` 变量或前端代码。
 
 ## 测试
 
@@ -107,7 +121,7 @@ src/
 └── index.css        # 全局样式 + 设计系统变量
 
 e2e/                # Playwright 真实浏览器用例（journey/channels/a11y/visual）
-server/              # Go 内容 API 与管理接口（cmd/api、internal/auth/config/httpapi/store、migration 与 seed）
+server/              # Go 内容 API 与管理接口（cmd/api、internal/auth/config/httpapi/media/store、migration 与 seed）
 scripts/             # 内容 seed 导出等本地工具
 public/             # CNAME、favicon、robots.txt、sitemap.xml、404.html、og 图与稳定图片路径
 ```

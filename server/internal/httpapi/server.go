@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/d2025440304-ops/personal-website/server/internal/media"
 	"github.com/d2025440304-ops/personal-website/server/internal/store"
 )
 
@@ -38,9 +39,21 @@ type Server struct {
 	allowedOrigins map[string]struct{}
 	secureCookies  bool
 	loginLimiter   *loginLimiter
+	mediaService   *media.Service
+	localMediaRoot string
 }
 
-func NewServer(store Store, logger *slog.Logger, allowedOrigins []string, secureCookies bool) *Server {
+type ServerOption func(*Server)
+
+// WithMedia 启用媒体上传 API；localMediaRoot 非空时同时公开本地开发图片。
+func WithMedia(mediaService *media.Service, localMediaRoot string) ServerOption {
+	return func(s *Server) {
+		s.mediaService = mediaService
+		s.localMediaRoot = localMediaRoot
+	}
+}
+
+func NewServer(store Store, logger *slog.Logger, allowedOrigins []string, secureCookies bool, options ...ServerOption) *Server {
 	s := &Server{
 		store:          store,
 		logger:         logger,
@@ -51,6 +64,9 @@ func NewServer(store Store, logger *slog.Logger, allowedOrigins []string, secure
 	}
 	for _, origin := range allowedOrigins {
 		s.allowedOrigins[origin] = struct{}{}
+	}
+	for _, option := range options {
+		option(s)
 	}
 	s.routes()
 	return s
@@ -72,6 +88,14 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("DELETE /api/v1/admin/content/{id}", s.handleAdminDeleteContent)
 	s.mux.HandleFunc("GET /api/v1/admin/content/{id}/revisions", s.handleAdminContentRevisions)
 	s.mux.HandleFunc("POST /api/v1/admin/content/{id}/restore/{version}", s.handleAdminRestoreRevision)
+	if s.mediaService != nil {
+		s.mux.HandleFunc("GET /api/v1/admin/media", s.handleAdminListMedia)
+		s.mux.HandleFunc("POST /api/v1/admin/media", s.handleAdminUploadMedia)
+		s.mux.HandleFunc("DELETE /api/v1/admin/media/{id}", s.handleAdminDeleteMedia)
+	}
+	if s.localMediaRoot != "" {
+		s.mux.HandleFunc("GET /media/", s.handleLocalMedia)
+	}
 }
 
 // Handler 返回包完横切关注点的根 handler。

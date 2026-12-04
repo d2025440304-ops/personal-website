@@ -20,6 +20,19 @@ const noteData = {
   takeaways: ['要点'],
 }
 
+
+const mediaAsset = {
+  id: 'med_test',
+  objectKey: 'images/' + 'a'.repeat(64) + '.webp',
+  publicUrl: 'http://api.test/media/images/' + 'a'.repeat(64) + '.webp',
+  mimeType: 'image/webp',
+  width: 512,
+  height: 384,
+  sizeBytes: 2048,
+  sha256: 'a'.repeat(64),
+  createdAt: '2026-12-01T00:00:00Z',
+}
+
 const adminItem = {
   id: 'study-study_note-note-1',
   channel: 'study',
@@ -33,8 +46,10 @@ const adminItem = {
   updatedAt: '2026-12-01T00:00:00Z',
 }
 
-function mockAdminFetch(items = [adminItem]) {
-  return vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+type MockAdminItem = Omit<typeof adminItem, 'data'> & { data: unknown }
+
+function mockAdminFetch(items: MockAdminItem[] = [adminItem], mediaItems = [mediaAsset], mediaListStatus = 200) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.endsWith('/api/v1/admin/session')) {
       return jsonResponse(200, { authenticated: false })
@@ -55,6 +70,18 @@ function mockAdminFetch(items = [adminItem]) {
     }
     if (url.includes('/revisions')) {
       return jsonResponse(200, { items: [] })
+    }
+    if (url.includes('/api/v1/admin/media')) {
+      if (init?.method === 'POST') {
+        return jsonResponse(201, { item: { ...mediaAsset, id: 'med_uploaded' } })
+      }
+      if (init?.method === 'DELETE') {
+        return jsonResponse(200, { ok: true })
+      }
+      if (mediaListStatus !== 200) {
+        return jsonResponse(mediaListStatus, { error: { code: 'internal_error', message: '媒体数据库不可用' } })
+      }
+      return jsonResponse(200, { items: mediaItems })
     }
     throw new Error(`unexpected fetch ${url}`)
   })
@@ -137,6 +164,73 @@ describe('AdminApp', () => {
     expect(confirmMock).toHaveBeenCalled()
     expect(screen.getByLabelText('结构化内容 JSON')).toHaveValue('{broken')
     confirmMock.mockRestore()
+  })
+
+  it('上传图片使用 multipart FormData，并显示处理后的媒体资产', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const fetchMock = mockAdminFetch()
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    expect(await screen.findByText(/512×384/)).toBeInTheDocument()
+
+    const file = new File(['fake-png'], 'test.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('上传图片'), { target: { files: [file] } })
+
+    expect(await screen.findByText(/图片已处理为 WebP/)).toBeInTheDocument()
+    const uploadCall = fetchMock.mock.calls.find(([url, init]) => String(url).includes('/api/v1/admin/media') && (init as RequestInit | undefined)?.method === 'POST')
+    expect(uploadCall).toBeTruthy()
+    const init = uploadCall?.[1] as RequestInit
+    expect(init.body).toBeInstanceOf(FormData)
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+    expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-token')
+  })
+
+  it('写入生活切片图片只修改 JSON 编辑器，不会自动保存或发布', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const momentData = {
+      id: 'moment-1', frameNo: '01A', date: '2026-12', location: '测试', category: '日常', title: '生活切片',
+      excerpt: '摘要', exif: '35mm', accentTint: '1 2 3',
+    }
+    const momentItem = {
+      ...adminItem,
+      id: 'life-life_moment-moment-1',
+      channel: 'life',
+      type: 'life_moment',
+      slug: 'moment-1',
+      data: momentData,
+    }
+    const fetchMock = mockAdminFetch([momentItem])
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await screen.findByDisplayValue('moment-1')
+
+    fireEvent.click(screen.getAllByRole('button', { name: '写入 JSON' })[0])
+
+    expect(await screen.findByText('图片已写入 JSON 编辑器；仍需保存草稿，发布后才会公开。')).toBeInTheDocument()
+    expect((screen.getByLabelText('结构化内容 JSON') as HTMLTextAreaElement).value).toContain(mediaAsset.publicUrl)
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
+  })
+
+  it('媒体列表失败时显示错误状态，不伪装成空媒体库', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const fetchMock = mockAdminFetch([adminItem], [mediaAsset], 500)
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+
+    expect(await screen.findByText(/媒体库加载失败：媒体数据库不可用/)).toBeInTheDocument()
+    expect(screen.queryByText('还没有上传图片。')).not.toBeInTheDocument()
   })
 
 })

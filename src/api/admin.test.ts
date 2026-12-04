@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AdminApiError, listAdminContent, loginAdmin, saveAdminDraft } from './admin'
+import { AdminApiError, listAdminContent, loginAdmin, saveAdminDraft, uploadAdminMedia } from './admin'
 
 function jsonResponse(status: number, payload: unknown) {
   return {
@@ -69,4 +69,24 @@ describe('admin api client', () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { items: [{ broken: true }] })))
     await expect(listAdminContent()).rejects.toBeInstanceOf(AdminApiError)
   })
+  it('上传媒体使用 FormData 和 CSRF，不手工设置 multipart Content-Type', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const asset = {
+      id: 'med_1', objectKey: 'images/hash.webp', publicUrl: 'http://api.test/media/images/hash.webp', mimeType: 'image/webp',
+      width: 64, height: 64, sizeBytes: 100, sha256: 'hash', createdAt: '2026-12-01T00:00:00Z',
+    }
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse(201, { item: asset }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const file = new File(['png'], 'test.png', { type: 'image/png' })
+    await expect(uploadAdminMedia(file, 'csrf-token')).resolves.toMatchObject({ id: 'med_1', width: 64 })
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeInstanceOf(FormData)
+    const headers = init.headers as Record<string, string>
+    expect(headers['X-CSRF-Token']).toBe('csrf-token')
+    expect(headers['Content-Type']).toBeUndefined()
+  })
+
 })

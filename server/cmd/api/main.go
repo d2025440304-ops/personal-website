@@ -18,6 +18,7 @@ import (
 	"github.com/d2025440304-ops/personal-website/server/internal/auth"
 	"github.com/d2025440304-ops/personal-website/server/internal/config"
 	"github.com/d2025440304-ops/personal-website/server/internal/httpapi"
+	"github.com/d2025440304-ops/personal-website/server/internal/media"
 	"github.com/d2025440304-ops/personal-website/server/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -123,6 +124,34 @@ func createAdmin(ctx context.Context, contentStore *store.ContentStore, logger *
 	return nil
 }
 
+// buildMediaService 根据配置选择本地磁盘或 S3 兼容对象存储。
+// local 模式额外返回本地根目录，HTTP 层会用受白名单约束的 /media/ 路由公开这些文件。
+func buildMediaService(cfg config.Config, contentStore *store.ContentStore) (*media.Service, string, error) {
+	switch strings.ToLower(strings.TrimSpace(cfg.MediaBackend)) {
+	case "", "local":
+		objects, err := media.NewLocalObjectStore(cfg.MediaLocalDir, cfg.MediaPublicBaseURL)
+		if err != nil {
+			return nil, "", err
+		}
+		return media.NewService(objects, contentStore), objects.Root(), nil
+	case "s3":
+		objects, err := media.NewS3ObjectStore(media.S3Config{
+			Endpoint:        cfg.S3Endpoint,
+			Region:          cfg.S3Region,
+			Bucket:          cfg.S3Bucket,
+			AccessKeyID:     cfg.S3AccessKeyID,
+			SecretAccessKey: cfg.S3SecretAccessKey,
+			PublicBaseURL:   cfg.MediaPublicBaseURL,
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		return media.NewService(objects, contentStore), "", nil
+	default:
+		return nil, "", fmt.Errorf("unsupported MEDIA_BACKEND %q: expected local or s3", cfg.MediaBackend)
+	}
+}
+
 func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) error {
 	if cfg.AutoMigrate {
 		if err := store.Migrate(ctx, pool); err != nil {
@@ -140,7 +169,11 @@ func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *s
 	}
 
 	contentStore := store.NewContentStore(pool)
-	api := httpapi.NewServer(contentStore, logger, cfg.AllowedOrigins, cfg.SecureCookies)
+	mediaService, localMediaRoot, err := buildMediaService(cfg, contentStore)
+	if err != nil {
+		return err
+	}
+	api := httpapi.NewServer(contentStore, logger, cfg.AllowedOrigins, cfg.SecureCookies, httpapi.WithMedia(mediaService, localMediaRoot))
 	server := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           api.Handler(),

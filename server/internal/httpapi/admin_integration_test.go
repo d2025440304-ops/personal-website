@@ -32,10 +32,6 @@ func integrationStore(t *testing.T) (*store.ContentStore, func()) {
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS admin_sessions, admin_users, content_revisions, content_items, schema_migrations"); err != nil {
-		pool.Close()
-		t.Fatalf("reset test database: %v", err)
-	}
 	lockConn, err := pool.Acquire(ctx)
 	if err != nil {
 		pool.Close()
@@ -52,6 +48,10 @@ func integrationStore(t *testing.T) (*store.ContentStore, func()) {
 		}
 	}()
 
+	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS media_assets, admin_sessions, admin_users, content_revisions, content_items, schema_migrations"); err != nil {
+		pool.Close()
+		t.Fatalf("reset test database: %v", err)
+	}
 	if err := store.Migrate(ctx, pool); err != nil {
 		pool.Close()
 		t.Fatalf("migrate test database: %v", err)

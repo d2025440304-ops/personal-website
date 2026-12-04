@@ -39,3 +39,6 @@ blob-report/
 
 # vitest coverage 报告
 coverage/
+
+# Go API 本地开发媒体文件（内容由对象存储语义管理，不入库）
+server/data/

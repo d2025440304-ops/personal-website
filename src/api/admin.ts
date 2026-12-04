@@ -40,6 +40,20 @@ export type AdminContentItem = {
   draftUpdatedAt?: string
 }
 
+
+export type AdminMediaAsset = {
+  id: string
+  objectKey: string
+  publicUrl: string
+  mimeType: 'image/webp'
+  width: number
+  height: number
+  sizeBytes: number
+  sha256: string
+  uploadedBy?: string
+  createdAt: string
+}
+
 export type AdminRevision = {
   contentItemId: string
   version: number
@@ -69,8 +83,14 @@ async function adminRequest<T>(path: string, options: {
   csrfToken?: string
 } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isMultipart = options.body instanceof FormData
+  if (options.body !== undefined && !isMultipart) headers['Content-Type'] = 'application/json'
   if (options.csrfToken) headers['X-CSRF-Token'] = options.csrfToken
+
+  let requestBody: BodyInit | undefined
+  if (options.body !== undefined) {
+    requestBody = isMultipart ? options.body as FormData : JSON.stringify(options.body)
+  }
 
   let response: Response
   try {
@@ -79,7 +99,7 @@ async function adminRequest<T>(path: string, options: {
       credentials: 'include',
       cache: 'no-store',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: requestBody,
     })
   } catch (error) {
     throw new AdminApiError(0, 'network_error', error instanceof Error ? error.message : '网络请求失败')
@@ -115,6 +135,28 @@ function isAdminContentItem(value: unknown): value is AdminContentItem {
     'data' in value &&
     typeof value.version === 'number'
   )
+}
+
+
+function isAdminMediaAsset(value: unknown): value is AdminMediaAsset {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.objectKey === 'string' &&
+    typeof value.publicUrl === 'string' &&
+    value.mimeType === 'image/webp' &&
+    typeof value.width === 'number' &&
+    typeof value.height === 'number' &&
+    typeof value.sizeBytes === 'number' &&
+    typeof value.sha256 === 'string'
+  )
+}
+
+function requireMediaItem(payload: unknown): AdminMediaAsset {
+  if (!isRecord(payload) || !isAdminMediaAsset(payload.item)) {
+    throw new AdminApiError(0, 'invalid_response', '媒体响应格式不正确')
+  }
+  return payload.item
 }
 
 function requireItemList(payload: unknown): AdminContentItem[] {
@@ -198,4 +240,22 @@ export async function listAdminRevisions(id: string) {
 
 export async function restoreAdminRevision(id: string, version: number, csrfToken: string) {
   return requireItem(await adminRequest<unknown>(`/api/v1/admin/content/${encodeURIComponent(id)}/restore/${version}`, { method: 'POST', csrfToken }))
+}
+
+export async function listAdminMedia(limit = 100) {
+  const payload = await adminRequest<unknown>(`/api/v1/admin/media?limit=${encodeURIComponent(String(limit))}`)
+  if (!isRecord(payload) || !Array.isArray(payload.items) || !payload.items.every(isAdminMediaAsset)) {
+    throw new AdminApiError(0, 'invalid_response', '媒体列表响应格式不正确')
+  }
+  return payload.items
+}
+
+export async function uploadAdminMedia(file: File, csrfToken: string) {
+  const formData = new FormData()
+  formData.set('file', file)
+  return requireMediaItem(await adminRequest<unknown>('/api/v1/admin/media', { method: 'POST', body: formData, csrfToken }))
+}
+
+export function deleteAdminMedia(id: string, csrfToken: string) {
+  return adminRequest<{ ok: boolean }>(`/api/v1/admin/media/${encodeURIComponent(id)}`, { method: 'DELETE', csrfToken })
 }

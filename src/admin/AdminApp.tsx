@@ -3,8 +3,10 @@ import {
   AdminApiError,
   createAdminContent,
   deleteAdminContent,
+  deleteAdminMedia,
   fetchAdminSession,
   listAdminContent,
+  listAdminMedia,
   listAdminRevisions,
   loginAdmin,
   logoutAdmin,
@@ -12,11 +14,14 @@ import {
   restoreAdminRevision,
   saveAdminDraft,
   unpublishAdminContent,
+  uploadAdminMedia,
   type AdminContentItem,
+  type AdminMediaAsset,
   type AdminRevision,
   type AdminSession,
 } from '../api/admin'
 import { CHANNEL_LABELS, CONTENT_TYPE_OPTIONS, TYPE_LABELS, typeLabel } from './contentTypes'
+import { bindMediaToContent, canBindMediaToType } from './mediaBinding'
 import './admin.css'
 
 type SessionState =
@@ -147,6 +152,8 @@ export default function AdminApp() {
   const [sortOrder, setSortOrder] = useState('100')
   const [query, setQuery] = useState('')
   const [revisions, setRevisions] = useState<AdminRevision[]>([])
+  const [mediaAssets, setMediaAssets] = useState<AdminMediaAsset[]>([])
+  const [mediaError, setMediaError] = useState('')
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -190,6 +197,17 @@ export default function AdminApp() {
     }
   }, [selectItem])
 
+
+  const loadMedia = useCallback(async () => {
+    try {
+      setMediaAssets(await listAdminMedia())
+      setMediaError('')
+    } catch (error) {
+      // 媒体库是编辑器辅助能力；接口故障不能伪装成“空媒体库”，也不应阻断文本内容编辑。
+      setMediaError(errorMessage(error))
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     fetchAdminSession()
@@ -201,7 +219,7 @@ export default function AdminApp() {
         }
         setSession({ status: 'authenticated', username: remoteSession.user.username, csrfToken: remoteSession.csrfToken })
         try {
-          await loadItems()
+          await Promise.all([loadItems(), loadMedia()])
         } catch (error) {
           if (!cancelled) setBootError(errorMessage(error))
         }
@@ -215,7 +233,7 @@ export default function AdminApp() {
     return () => {
       cancelled = true
     }
-  }, [loadItems])
+  }, [loadItems, loadMedia])
 
   const selected = items.find((item) => item.id === selectedId) ?? null
   const selectedMetadata = selected ? editableMetadata(selected) : null
@@ -264,7 +282,7 @@ export default function AdminApp() {
     if (!remoteSession.user || !remoteSession.csrfToken) return
     setBootError('')
     setSession({ status: 'authenticated', username: remoteSession.user.username, csrfToken: remoteSession.csrfToken })
-    void loadItems().catch((error) => setBootError(errorMessage(error)))
+    void Promise.all([loadItems(), loadMedia()]).catch((error) => setBootError(errorMessage(error)))
   }
 
   const handleLogout = () => runAction('logout', async () => {
@@ -336,6 +354,45 @@ export default function AdminApp() {
       const updated = await restoreAdminRevision(selected.id, version, requireCsrf())
       upsertItem(updated)
       setFeedback({ kind: 'ok', text: `版本 ${version} 已恢复为草稿；请检查后再发布。` })
+    })
+  }
+
+  const handleMediaUpload = (event: FormEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    void runAction('upload-media', async () => {
+      const asset = await uploadAdminMedia(file, requireCsrf())
+      setMediaAssets((current) => [asset, ...current.filter((item) => item.id !== asset.id)])
+      setMediaError('')
+      setFeedback({ kind: 'ok', text: `图片已处理为 WebP（${asset.width}×${asset.height}）。` })
+    })
+  }
+
+  const handleBindMedia = (asset: AdminMediaAsset) => {
+    if (!selected) return
+    void runAction('bind-media', async () => {
+      const parsed = parseEditorJSON(editorText)
+      const bound = bindMediaToContent(selected.type, parsed, asset)
+      setEditorText(JSON.stringify(bound, null, 2))
+      setFeedback({ kind: 'ok', text: '图片已写入 JSON 编辑器；仍需保存草稿，发布后才会公开。' })
+    })
+  }
+
+  const handleCopyMediaURL = (asset: AdminMediaAsset) => {
+    void runAction(`copy-media-${asset.id}`, async () => {
+      await navigator.clipboard.writeText(asset.publicUrl)
+      setFeedback({ kind: 'ok', text: '图片 URL 已复制。' })
+    })
+  }
+
+  const handleDeleteMedia = (asset: AdminMediaAsset) => {
+    if (!window.confirm('删除这张图片？已被内容或历史版本引用时后端会拒绝。')) return
+    void runAction(`delete-media-${asset.id}`, async () => {
+      await deleteAdminMedia(asset.id, requireCsrf())
+      setMediaAssets((current) => current.filter((item) => item.id !== asset.id))
+      setFeedback({ kind: 'ok', text: '图片已删除。' })
     })
   }
 
@@ -494,6 +551,39 @@ export default function AdminApp() {
                 结构化内容 JSON
                 <textarea value={editorText} onChange={(event) => setEditorText(event.target.value)} disabled={busyAction !== null} spellCheck={false} />
               </label>
+
+
+              <section className="admin-media">
+                <div className="admin-media__head">
+                  <div>
+                    <h3>图片媒体库</h3>
+                    <p className="admin-muted">上传后统一转为 WebP；写入 JSON 只是改编辑器，仍需保存草稿并发布。</p>
+                  </div>
+                  <label className={`admin-button admin-button--primary admin-upload ${busyAction !== null ? 'admin-upload--disabled' : ''}`}>
+                    {busyAction === 'upload-media' ? '上传中…' : '上传图片'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleMediaUpload} disabled={busyAction !== null} />
+                  </label>
+                </div>
+                {mediaError && <p className="admin-alert admin-alert--error">媒体库加载失败：{mediaError}</p>}
+                {mediaAssets.length > 0 ? (
+                  <div className="admin-media__grid">
+                    {mediaAssets.map((asset) => (
+                      <figure className="admin-media-card" key={asset.id}>
+                        <img src={asset.publicUrl} alt="" loading="lazy" />
+                        <figcaption>
+                          <span>{asset.width}×{asset.height} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB</span>
+                          <span className="admin-media-card__actions">
+                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset)} disabled={busyAction !== null || !canBindMediaToType(selected.type)}>写入 JSON</button>
+                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleCopyMediaURL(asset)} disabled={busyAction !== null}>复制 URL</button>
+                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleDeleteMedia(asset)} disabled={busyAction !== null}>删除</button>
+                          </span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                ) : !mediaError && <p className="admin-muted">还没有上传图片。</p>}
+                {selected && !canBindMediaToType(selected.type) && <p className="admin-muted">当前类型没有图片字段；生活切片和项目档案可以直接写入。</p>}
+              </section>
 
               <section className="admin-revisions">
                 <div className="admin-revisions__head">

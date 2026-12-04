@@ -20,8 +20,11 @@
 - 首次访问只保留技术频道 `Gate.tsx` 的 P2P/SHA-256 区块门；生活/学习/感悟旧 Canvas 开场已废除。Portal 是纯文字频道索引层，频道切换用短促快门动画。
 - 标题使用系统中文宋体栈，不再引入 `@fontsource/noto-serif-sc`；不要恢复大体积字体分片 CSS。
 
-
 ## 后端内容边界
-- `server/` 目前是 Go + PostgreSQL 的公开内容 API 与管理后台（阶段 0+1+2）；前台优先运行时读取 API，失败时必须回退 `STATIC_SITE_CONTENT`，不允许因后端未部署而白屏。后台编辑必须先写草稿，只有 publish 才能改变公开快照。
+- `server/` 目前是 Go + PostgreSQL 的公开内容 API 与管理后台（阶段 0+1+2+3）；前台优先运行时读取 API，失败时必须回退 `STATIC_SITE_CONTENT`，不允许因后端未部署而白屏。后台编辑必须先写草稿，只有 publish 才能改变公开快照。
 - CMS 只管结构化内容和图片；布局、互动演示、动画和视觉系统仍由代码控制，不要把任意 HTML/JS 当成内容入库。
 - 前端只能配置公开 API 地址（`VITE_API_BASE_URL`）；任何数据库、对象存储或管理员写入密钥都不得进入 Vite bundle。
+
+## Go API / 媒体
+- 本地开发统一用 `localhost` 访问前端与 API，不要混用 `127.0.0.1`，否则 `SameSite=Lax` 登录 Cookie 不会随跨站 fetch 发送。
+- 媒体上传统一转 WebP；本地开发文件在 `server/data/media`，该目录已 gitignore。生产对象存储密钥只允许出现在 Go 服务环境变量中，禁止放入 `VITE_` 变量或前端代码。

@@ -113,8 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # 先作为非阻塞观察项：失败只留报告，不影响 deploy
-    continue-on-error: true
+    # 浏览器回归是部署门禁：失败必须阻断发布，而不是只留下报告
     steps:
       - name: 检出代码
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -148,7 +147,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    needs: [build, go-test]
+    needs: [build, go-test, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read

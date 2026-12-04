@@ -12,7 +12,10 @@
     "test:e2e": "playwright test --grep-invert @visual",
     "test:visual": "playwright test --grep @visual",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seed:export": "node scripts/export-content-seed.mjs",
+    "server:dev": "cd server && go run ./cmd/api serve",
+    "server:test": "cd server && go test -race ./..."
   },
   "dependencies": {
     "react": "^19.3.1",

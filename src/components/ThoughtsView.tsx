@@ -1,11 +1,6 @@
 import { useState, type CSSProperties } from 'react'
-import {
-  THOUGHTS_ESSAYS,
-  THOUGHTS_FRAGMENTS,
-  THOUGHTS_HERO,
-  THOUGHTS_TOPICS,
-  type ThoughtsTopic,
-} from '../data/thoughts'
+import { THOUGHTS_TOPICS, type ThoughtsTopic } from '../data/thoughts'
+import { useSiteContent } from './siteContentContext'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
 
@@ -14,23 +9,34 @@ import './ChannelViews.css'
  * 包含可展开长文的随笔札记，以及暗场宋体句摘卡片。
  */
 function ThoughtsView() {
+  const { thoughts } = useSiteContent()
   const [topic, setTopic] = useState<ThoughtsTopic>('全部')
-  const [openId, setOpenId] = useState<string | null>(THOUGHTS_ESSAYS[0]?.id ?? null)
+  // default：尚未交互时展开第一篇；closed：用户显式收起；open：用户选中了某篇。
+  // 远端内容更新后若 open 指向的 id 已不存在，渲染期自然回落到第一篇，不需要 effect setState。
+  const [openState, setOpenState] = useState<
+    { type: 'default' } | { type: 'closed' } | { type: 'open'; id: string }
+  >({ type: 'default' })
+  const openId =
+    openState.type === 'closed'
+      ? null
+      : openState.type === 'open' && thoughts.essays.some((essay) => essay.id === openState.id)
+        ? openState.id
+        : (thoughts.essays[0]?.id ?? null)
 
   const essays =
     topic === '全部'
-      ? THOUGHTS_ESSAYS
-      : THOUGHTS_ESSAYS.filter((e) => e.topic === topic)
+      ? thoughts.essays
+      : thoughts.essays.filter((e) => e.topic === topic)
 
   return (
     <div style={{ '--space-hue': 'var(--hue-thoughts)' } as CSSProperties}>
       <ChannelHero
-        lines={THOUGHTS_HERO.lines}
-        lede={THOUGHTS_HERO.lede}
+        lines={thoughts.hero.lines}
+        lede={thoughts.hero.lede}
         channel="thoughts"
-        primaryLabel={THOUGHTS_HERO.primaryLabel}
+        primaryLabel={thoughts.hero.primaryLabel}
         primaryHref="#essays"
-        secondaryLabel={THOUGHTS_HERO.secondaryLabel}
+        secondaryLabel={thoughts.hero.secondaryLabel}
         secondaryHref="#fragments"
       />
 
@@ -77,7 +83,7 @@ function ThoughtsView() {
                       className="essay__trigger"
                       aria-expanded={isOpen}
                       aria-controls={panelId}
-                      onClick={() => setOpenId(isOpen ? null : essay.id)}
+                      onClick={() => setOpenState(isOpen ? { type: 'closed' } : { type: 'open', id: essay.id })}
                     >
                       <span className="essay__top">
                         <span>
@@ -126,7 +132,7 @@ function ThoughtsView() {
           </div>
 
           <div className="fragments">
-            {THOUGHTS_FRAGMENTS.map((frag) => (
+            {thoughts.fragments.map((frag) => (
               <figure key={frag.id} className="fragment">
                 <blockquote className="fragment__quote">「{frag.quote}」</blockquote>
                 <figcaption className="fragment__foot">

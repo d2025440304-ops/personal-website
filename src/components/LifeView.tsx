@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import {
-  LIFE_CATEGORIES,
-  LIFE_HERO,
-  LIFE_MOMENTS,
-  LIFE_RHYTHM,
-  type LifeCategory,
-  type LifeMoment,
-} from '../data/life'
+import { LIFE_CATEGORIES, type LifeCategory, type LifeMoment } from '../data/life'
+import { useSiteContent } from './siteContentContext'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
 import './About.css'
@@ -16,6 +10,7 @@ import './About.css'
  * 包含暗室胶片风格首屏、可按类别筛选与放大查看的胶片切片网格，以及日常坐标胶囊区。
  */
 function LifeView() {
+  const { life } = useSiteContent()
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -23,8 +18,8 @@ function LifeView() {
 
   const items =
     category === '全部'
-      ? LIFE_MOMENTS
-      : LIFE_MOMENTS.filter((m) => m.category === category)
+      ? life.moments
+      : life.moments.filter((m) => m.category === category)
 
   // 放大检视是个模态：锁滚动、把焦点交给关闭按钮、Esc 退出，关闭后焦点还给触发它的切片
   useEffect(() => {
@@ -50,12 +45,12 @@ function LifeView() {
   return (
     <div style={{ '--space-hue': 'var(--hue-life)' } as CSSProperties}>
       <ChannelHero
-        lines={LIFE_HERO.lines}
-        lede={LIFE_HERO.lede}
+        lines={life.hero.lines}
+        lede={life.hero.lede}
         channel="life"
-        primaryLabel={LIFE_HERO.primaryLabel}
+        primaryLabel={life.hero.primaryLabel}
         primaryHref="#moments"
-        secondaryLabel={LIFE_HERO.secondaryLabel}
+        secondaryLabel={life.hero.secondaryLabel}
         secondaryHref="#rhythm"
       />
 
@@ -131,7 +126,7 @@ function LifeView() {
 
           <div>
             <dl className="about__facts" style={{ marginTop: 0 }}>
-              {LIFE_RHYTHM.map((group) => (
+              {life.rhythm.map((group) => (
                 <div key={group.label}>
                   <dt>{group.label}</dt>
                   <dd className="about__tags" style={{ '--hue': `var(${group.hueVar})` } as CSSProperties}>

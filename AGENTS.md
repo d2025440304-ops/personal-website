@@ -5,6 +5,8 @@
 - `npm test`（vitest，单测 + 组件测试都在 `src/*.test.*`，纯逻辑用 Node crypto 当参照，组件走 jsdom）
 - `npm run build`（tsc -b + vite build）
 - `npm run test:e2e`（Playwright 真实浏览器用例在 `e2e/*.spec.ts`，含 `@axe-core/playwright` 可访问性检查）
+- `npm run server:test`（Go API；本地 PostgreSQL 集成测试需先建 `personal_website_test` 并设置 `TEST_DATABASE_URL`）
+- 修改 `src/data` 静态兜底内容后运行 `npm run seed:export`，并用 `src/content-seed.test.ts` 确认 seed 未漂移
 
 ## 部署
 - push 到 `main` 即由 GitHub Actions 部署到 GitHub Pages（自定义域名 dbexy.me）。
@@ -16,3 +18,9 @@
 - 桌面端是满屏图像首屏；移动端是上图下文，不做桌面构图的简单缩放。导航在移动端拆成顶部 Logo/索引与底部四频道栏。
 - 首次访问只保留技术频道 `Gate.tsx` 的 P2P/SHA-256 区块门；生活/学习/感悟旧 Canvas 开场已废除。Portal 是纯文字频道索引层，频道切换用短促快门动画。
 - 标题使用系统中文宋体栈，不再引入 `@fontsource/noto-serif-sc`；不要恢复大体积字体分片 CSS。
+
+
+## 后端内容边界
+- `server/` 目前是 Go + PostgreSQL 的公开只读内容 API（阶段 0+1），前端优先运行时读取 API，失败时必须回退 `STATIC_SITE_CONTENT`，不允许因后端未部署而白屏。
+- CMS 只管结构化内容和图片；布局、互动演示、动画和视觉系统仍由代码控制，不要把任意 HTML/JS 当成内容入库。
+- 前端只能配置公开 API 地址（`VITE_API_BASE_URL`）；任何数据库、对象存储或管理员写入密钥都不得进入 Vite bundle。

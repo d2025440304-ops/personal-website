@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { STUDY_HERO, STUDY_NOTES, STUDY_TRACKS } from '../data/study'
+import { useSiteContent } from './siteContentContext'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
 
@@ -11,23 +11,34 @@ const NOTE_FILTERS: NoteFilter[] = ['全部', '笔记', '书单']
  * 包含主线轨道卡片与可展开要点的笔记/书单列表。
  */
 function StudyView() {
+  const { study } = useSiteContent()
   const [filter, setFilter] = useState<NoteFilter>('全部')
-  const [openId, setOpenId] = useState<string | null>(STUDY_NOTES[0]?.id ?? null)
+  // default：尚未交互时展开第一条；closed：用户显式收起；open：用户选中了某条。
+  // 远端内容更新后若 open 指向的 id 已不存在，渲染期自然回落到第一条，不需要 effect setState。
+  const [openState, setOpenState] = useState<
+    { type: 'default' } | { type: 'closed' } | { type: 'open'; id: string }
+  >({ type: 'default' })
+  const openId =
+    openState.type === 'closed'
+      ? null
+      : openState.type === 'open' && study.notes.some((note) => note.id === openState.id)
+        ? openState.id
+        : (study.notes[0]?.id ?? null)
 
   const notes =
     filter === '全部'
-      ? STUDY_NOTES
-      : STUDY_NOTES.filter((n) => n.kind === filter)
+      ? study.notes
+      : study.notes.filter((n) => n.kind === filter)
 
   return (
     <div style={{ '--space-hue': 'var(--hue-study)' } as CSSProperties}>
       <ChannelHero
-        lines={STUDY_HERO.lines}
-        lede={STUDY_HERO.lede}
+        lines={study.hero.lines}
+        lede={study.hero.lede}
         channel="study"
-        primaryLabel={STUDY_HERO.primaryLabel}
+        primaryLabel={study.hero.primaryLabel}
         primaryHref="#tracks"
-        secondaryLabel={STUDY_HERO.secondaryLabel}
+        secondaryLabel={study.hero.secondaryLabel}
         secondaryHref="#notes"
       />
 
@@ -43,7 +54,7 @@ function StudyView() {
           </div>
 
           <div className="tracks">
-            {STUDY_TRACKS.map((track) => (
+            {study.tracks.map((track) => (
               <article
                 key={track.id}
                 className="track"
@@ -111,7 +122,7 @@ function StudyView() {
                       className="note__trigger"
                       aria-expanded={isOpen}
                       aria-controls={panelId}
-                      onClick={() => setOpenId(isOpen ? null : note.id)}
+                      onClick={() => setOpenState(isOpen ? { type: 'closed' } : { type: 'open', id: note.id })}
                     >
                       <span className="note__meta">
                         <span>

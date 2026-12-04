@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# 环境变量文件可能含本地服务地址或密钥；示例文件除外
+.env
+.env.*
+!.env.example
+
 # 校对截图与设计工具的工作目录（本地产物，不入库）
 shots
 .taste-skill

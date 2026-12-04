@@ -1,0 +1,218 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/d2025440304-ops/personal-website/server/internal/store"
+)
+
+// Store 是 HTTP 层需要的最小存储接口，方便单测用内存假实现替换 PostgreSQL。
+type Store interface {
+	Ping(ctx context.Context) error
+	PublishedContent(ctx context.Context, channel string) ([]store.ContentItem, error)
+}
+
+// Server 保存路由和中间件依赖。
+type Server struct {
+	store          Store
+	logger         *slog.Logger
+	mux            *http.ServeMux
+	allowedOrigins map[string]struct{}
+}
+
+func NewServer(store Store, logger *slog.Logger, allowedOrigins []string) *Server {
+	s := &Server{
+		store:          store,
+		logger:         logger,
+		mux:            http.NewServeMux(),
+		allowedOrigins: make(map[string]struct{}, len(allowedOrigins)),
+	}
+	for _, origin := range allowedOrigins {
+		s.allowedOrigins[origin] = struct{}{}
+	}
+	s.routes()
+	return s
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
+	s.mux.HandleFunc("GET /readyz", s.handleReadyz)
+	s.mux.HandleFunc("GET /api/v1/public/content", s.handlePublicContent)
+}
+
+// Handler 返回包完横切关注点的根 handler。
+func (s *Server) Handler() http.Handler {
+	return s.withLogging(s.withCORS(s.mux))
+}
+
+func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := s.store.Ping(ctx); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "not_ready", "database is not reachable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+type lifeContent struct {
+	Hero    json.RawMessage   `json:"hero"`
+	Moments []json.RawMessage `json:"moments"`
+	Rhythm  []json.RawMessage `json:"rhythm"`
+}
+
+type studyContent struct {
+	Hero   json.RawMessage   `json:"hero"`
+	Tracks []json.RawMessage `json:"tracks"`
+	Notes  []json.RawMessage `json:"notes"`
+}
+
+type thoughtsContent struct {
+	Hero      json.RawMessage   `json:"hero"`
+	Essays    []json.RawMessage `json:"essays"`
+	Fragments []json.RawMessage `json:"fragments"`
+}
+
+type techContent struct {
+	Projects []json.RawMessage `json:"projects"`
+}
+
+type publicContentResponse struct {
+	GeneratedAt time.Time `json:"generatedAt"`
+	Channels    struct {
+		Life     lifeContent     `json:"life"`
+		Study    studyContent    `json:"study"`
+		Thoughts thoughtsContent `json:"thoughts"`
+		Tech     techContent     `json:"tech"`
+	} `json:"channels"`
+}
+
+func newPublicContentResponse() publicContentResponse {
+	var out publicContentResponse
+	out.GeneratedAt = time.Now().UTC()
+	out.Channels.Life.Moments = make([]json.RawMessage, 0)
+	out.Channels.Life.Rhythm = make([]json.RawMessage, 0)
+	out.Channels.Study.Tracks = make([]json.RawMessage, 0)
+	out.Channels.Study.Notes = make([]json.RawMessage, 0)
+	out.Channels.Thoughts.Essays = make([]json.RawMessage, 0)
+	out.Channels.Thoughts.Fragments = make([]json.RawMessage, 0)
+	out.Channels.Tech.Projects = make([]json.RawMessage, 0)
+	return out
+}
+
+func (s *Server) handlePublicContent(w http.ResponseWriter, r *http.Request) {
+	channel := r.URL.Query().Get("channel")
+	if channel != "" && channel != "life" && channel != "study" && channel != "thoughts" && channel != "tech" {
+		writeError(w, http.StatusBadRequest, "bad_channel", "channel must be one of life, study, thoughts, tech")
+		return
+	}
+
+	items, err := s.store.PublishedContent(r.Context(), channel)
+	if err != nil {
+		s.logger.Error("query public content failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "failed to load content")
+		return
+	}
+
+	out := newPublicContentResponse()
+	for _, item := range items {
+		switch item.Channel + "/" + item.Type {
+		case "life/hero":
+			out.Channels.Life.Hero = item.Data
+		case "life/life_moment":
+			out.Channels.Life.Moments = append(out.Channels.Life.Moments, item.Data)
+		case "life/life_rhythm":
+			out.Channels.Life.Rhythm = append(out.Channels.Life.Rhythm, item.Data)
+		case "study/hero":
+			out.Channels.Study.Hero = item.Data
+		case "study/study_track":
+			out.Channels.Study.Tracks = append(out.Channels.Study.Tracks, item.Data)
+		case "study/study_note":
+			out.Channels.Study.Notes = append(out.Channels.Study.Notes, item.Data)
+		case "thoughts/hero":
+			out.Channels.Thoughts.Hero = item.Data
+		case "thoughts/thought_essay":
+			out.Channels.Thoughts.Essays = append(out.Channels.Thoughts.Essays, item.Data)
+		case "thoughts/thought_fragment":
+			out.Channels.Thoughts.Fragments = append(out.Channels.Thoughts.Fragments, item.Data)
+		case "tech/tech_project":
+			out.Channels.Tech.Projects = append(out.Channels.Tech.Projects, item.Data)
+		}
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{
+		"error": map[string]string{
+			"code":    code,
+			"message": message,
+		},
+	})
+}
+
+// withCORS 只放行配置里的站点来源；公开 GET 不带凭证，未来带 Cookie 的管理接口还需要单独收紧。
+func (s *Server) withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin != "" {
+			if _, ok := s.allowedOrigins[origin]; ok {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Add("Vary", "Origin")
+			}
+		}
+
+		if r.Method == http.MethodOptions {
+			if _, ok := s.allowedOrigins[origin]; !ok {
+				writeError(w, http.StatusForbidden, "origin_not_allowed", "origin is not allowed")
+				return
+			}
+			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(status int) {
+	w.status = status
+	w.ResponseWriter.WriteHeader(status)
+}
+
+// withLogging 记录请求结果；不记录 query，避免未来把敏感参数写进日志。
+func (s *Server) withLogging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		s.logger.Info("http request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", sw.status,
+			"duration_ms", time.Since(start).Milliseconds(),
+		)
+	})
+}

@@ -1,0 +1,638 @@
+{
+  "items": [
+    {
+      "id": "life-hero",
+      "channel": "life",
+      "type": "hero",
+      "slug": "hero",
+      "status": "published",
+      "sortOrder": 0,
+      "data": {
+        "lines": [
+          "鸽群飞过黑夜，",
+          "城市安静得像一张底片。"
+        ],
+        "lede": "不谈性能和架构，只留一抬头的瞬间、常听的唱片和桌边器物。",
+        "primaryLabel": "看切片",
+        "secondaryLabel": "日常坐标"
+      }
+    },
+    {
+      "id": "life-life_moment-sunset-overpass",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "sunset-overpass",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "id": "sunset-overpass",
+        "frameNo": "09A",
+        "date": "2026-10",
+        "location": "晚高峰天桥",
+        "category": "光影",
+        "title": "五点半的逆光与车流尾灯",
+        "excerpt": "下课穿过天桥时太阳刚压到楼宇边缘，玻璃幕墙把整条街道染成暖琥珀色，脚步不自觉慢了半拍。",
+        "exif": "35mm · f/2.0 · 1/250s",
+        "accentTint": "232 168 96"
+      }
+    },
+    {
+      "id": "life-life_moment-late-convenience",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "late-convenience",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "id": "late-convenience",
+        "frameNo": "14A",
+        "date": "2026-09",
+        "location": "街角便利店",
+        "category": "城市",
+        "title": "零点后的冷白灯箱",
+        "excerpt": "写完一个模块下楼买热美式，整条街只剩便利店玻璃窗亮着，把湿漉漉的柏油路切出一条亮边。",
+        "exif": "50mm · f/1.8 · 1/60s",
+        "accentTint": "124 186 218"
+      }
+    },
+    {
+      "id": "life-life_moment-rainy-desk",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "rainy-desk",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "id": "rainy-desk",
+        "frameNo": "21A",
+        "date": "2026-08",
+        "location": "书桌窗台",
+        "category": "日常",
+        "title": "雨天台灯与半杯手冲",
+        "excerpt": "雨点敲在窗框上的时候最适合安静看点闲书，浅烘豆子凉了一半，桌面只有台灯那一圈暖光。",
+        "exif": "28mm · f/2.8 · 1/80s",
+        "accentTint": "214 152 108"
+      }
+    },
+    {
+      "id": "life-life_moment-harbor-ferry",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "harbor-ferry",
+      "status": "published",
+      "sortOrder": 4,
+      "data": {
+        "id": "harbor-ferry",
+        "frameNo": "27A",
+        "date": "2026-06",
+        "location": "海边渡口",
+        "category": "光影",
+        "title": "退潮后留在礁石上的反光",
+        "excerpt": "傍晚风很大，水面被吹成细碎的银箔，远处的轮渡鸣笛拖得很长，像把时间拉宽了一点。",
+        "exif": "35mm · f/4.0 · 1/500s",
+        "accentTint": "188 164 218"
+      }
+    },
+    {
+      "id": "life-life_moment-old-alley",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "old-alley",
+      "status": "published",
+      "sortOrder": 5,
+      "data": {
+        "id": "old-alley",
+        "frameNo": "32A",
+        "date": "2026-05",
+        "location": "老街巷口",
+        "category": "城市",
+        "title": "梧桐树影落在砖墙上的下午",
+        "excerpt": "没有目的地的散步总能撞见安静的小院，三点钟的树影斜着爬上斑驳灰墙，风一吹就晃起来。",
+        "exif": "40mm · f/2.0 · 1/320s",
+        "accentTint": "206 176 116"
+      }
+    },
+    {
+      "id": "life-life_moment-film-rolls",
+      "channel": "life",
+      "type": "life_moment",
+      "slug": "film-rolls",
+      "status": "published",
+      "sortOrder": 6,
+      "data": {
+        "id": "film-rolls",
+        "frameNo": "36A",
+        "date": "2026-03",
+        "location": "桌角托盘",
+        "category": "日常",
+        "title": "待冲洗的几卷负片与旧耳机",
+        "excerpt": "把零碎的周末装进塑料暗盒里，等攒够三四卷再一起送去冲洗，留一点延迟满足的期待。",
+        "exif": "35mm · f/2.8 · 1/100s",
+        "accentTint": "164 178 214"
+      }
+    },
+    {
+      "id": "life-life_rhythm-rhythm-1",
+      "channel": "life",
+      "type": "life_rhythm",
+      "slug": "rhythm-1",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "label": "最近常听",
+        "hueVar": "--hue-life",
+        "tags": [
+          "Post-Rock",
+          "Ambient Piano",
+          "City Pop",
+          "Lo-Fi Beats"
+        ]
+      }
+    },
+    {
+      "id": "life-life_rhythm-rhythm-2",
+      "channel": "life",
+      "type": "life_rhythm",
+      "slug": "rhythm-2",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "label": "城市角落",
+        "hueVar": "--hue-cc",
+        "tags": [
+          "傍晚天桥",
+          "24h 书店",
+          "江边步道",
+          "老街咖啡馆"
+        ]
+      }
+    },
+    {
+      "id": "life-life_rhythm-rhythm-3",
+      "channel": "life",
+      "type": "life_rhythm",
+      "slug": "rhythm-3",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "label": "日常器物",
+        "hueVar": "--hue-ds",
+        "tags": [
+          "35mm 定焦",
+          "机械键盘",
+          "手冲壶",
+          "方格笔记本"
+        ]
+      }
+    },
+    {
+      "id": "study-hero",
+      "channel": "study",
+      "type": "hero",
+      "slug": "hero",
+      "status": "published",
+      "sortOrder": 0,
+      "data": {
+        "lines": [
+          "把名词连成网，",
+          "再亲手推一遍。"
+        ],
+        "lede": "不背名词，找概念之间的因果线，直到自己能独立推演一遍。",
+        "primaryLabel": "看主线",
+        "secondaryLabel": "笔记与书单"
+      }
+    },
+    {
+      "id": "study-study_track-os-concurrency",
+      "channel": "study",
+      "type": "study_track",
+      "slug": "os-concurrency",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "id": "os-concurrency",
+        "num": "01",
+        "title": "操作系统与并发原语",
+        "status": "深入中",
+        "hueVar": "--hue-study",
+        "summary": "顺着虚拟内存、页表映射与进程调度往下挖，用小实验验证锁竞争、无锁队列与条件变量的边界条件。",
+        "topics": [
+          "虚拟内存",
+          "epoll 事件循环",
+          "Mutex / Condvar",
+          "内存屏障"
+        ]
+      }
+    },
+    {
+      "id": "study-study_track-network-storage",
+      "channel": "study",
+      "type": "study_track",
+      "slug": "network-storage",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "id": "network-storage",
+        "num": "02",
+        "title": "网络协议与本地存储",
+        "status": "持续补充",
+        "hueVar": "--hue-cc",
+        "summary": "关注连接复用、超时退避与 WAL 日志持久化，尽量把书里的状态机落到实际抓包和崩溃恢复测试里。",
+        "topics": [
+          "TCP 状态机",
+          "HTTP/2 多路复用",
+          "SQLite WAL",
+          "指数退避"
+        ]
+      }
+    },
+    {
+      "id": "study-study_track-ds-algorithms",
+      "channel": "study",
+      "type": "study_track",
+      "slug": "ds-algorithms",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "id": "ds-algorithms",
+        "num": "03",
+        "title": "数据结构与算法分析",
+        "status": "已成体系",
+        "hueVar": "--hue-ds",
+        "summary": "用 C 手写实现顺序表、堆、二叉树与常见排序，给每个结构补全测试并做复杂度分析。",
+        "topics": [
+          "三路快排",
+          "二叉堆",
+          "二叉树",
+          "复杂度分析"
+        ]
+      }
+    },
+    {
+      "id": "study-study_note-note-wal",
+      "channel": "study",
+      "type": "study_note",
+      "slug": "note-wal",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "id": "note-wal",
+        "kind": "笔记",
+        "date": "2026-11",
+        "title": "为什么流式输出也要做节流落盘",
+        "topic": "本地持久化",
+        "summary": "逐 token 写磁盘会放大 I/O，完全等结束再写又怕中途崩溃丢上下文，节流增量写与 WAL 刚好取到折中。",
+        "takeaways": [
+          "把高频内存追加与低频事务提交解耦，避免事件循环卡顿",
+          "用单调递增序号标识 checkpoint，恢复时天然幂等",
+          "写入失败时保留内存缓冲并允许退避重试，不打断主流程"
+        ]
+      }
+    },
+    {
+      "id": "study-study_note-book-ddia",
+      "channel": "study",
+      "type": "study_note",
+      "slug": "book-ddia",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "id": "book-ddia",
+        "kind": "书单",
+        "date": "2026-10",
+        "title": "《Designing Data-Intensive Applications》重读札记",
+        "topic": "数据系统",
+        "summary": "第二遍读更在意作者怎样把看似不同的组件都拆回“复制、分区、事务与共识”四把尺子。",
+        "takeaways": [
+          "没有无代价的一致性，先问清楚业务容忍哪种异常现象",
+          "Append-only 日志是跨系统解耦与重放状态最稳的抽象",
+          "把“部分失败”当常态设计，而不是事后补丁"
+        ]
+      }
+    },
+    {
+      "id": "study-study_note-note-midstate",
+      "channel": "study",
+      "type": "study_note",
+      "slug": "note-midstate",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "id": "note-midstate",
+        "kind": "笔记",
+        "date": "2026-09",
+        "title": "SHA-256 前缀不变时的 Midstate 预计算",
+        "topic": "密码学与性能",
+        "summary": "挖矿只需要改末尾 nonce，把前面完整的 64 字节块提前压进 8 个状态字，避免对不变前缀重复压缩。",
+        "takeaways": [
+          "把分配在热循环里的 Uint8Array 移到预分配缓冲，彻底消除 GC 抖动",
+          "利用 Web Worker 把密集循环移出主线程，画面只定时拿快照",
+          "做优化前先写 0–200 字节长度与前缀进位边界测试（对照 Node crypto），确保零比特偏差"
+        ]
+      }
+    },
+    {
+      "id": "study-study_note-book-csapp",
+      "channel": "study",
+      "type": "study_note",
+      "slug": "book-csapp",
+      "status": "published",
+      "sortOrder": 4,
+      "data": {
+        "id": "book-csapp",
+        "kind": "书单",
+        "date": "2026-07",
+        "title": "《深入理解计算机系统》第 6 章局部性实验",
+        "topic": "体系结构",
+        "summary": "同样是 O(N²) 的二维数组遍历，换一下内外层循环顺序，L1 Cache 命中率就能差出一个数量级。",
+        "takeaways": [
+          "步长为 1 的连续访问能吃满硬件预取器",
+          "算法复杂度里的常数项在真实硬件上往往决定体感速度"
+        ]
+      }
+    },
+    {
+      "id": "study-study_note-note-swift-concurrency",
+      "channel": "study",
+      "type": "study_note",
+      "slug": "note-swift-concurrency",
+      "status": "published",
+      "sortOrder": 5,
+      "data": {
+        "id": "note-swift-concurrency",
+        "kind": "笔记",
+        "date": "2026-06",
+        "title": "Swift 结构化并发里的先返回者胜出",
+        "topic": "并发模型",
+        "summary": "用 TaskGroup 并发请求多个翻译接口时，拿到第一个有效结果立即 cancelAll，避免长尾请求拖慢面板。",
+        "takeaways": [
+          "竞速场景必须显式处理所有子任务均失败的聚合错误",
+          "对失败节点记录 60s 冷却时间，减少无意义重试开销"
+        ]
+      }
+    },
+    {
+      "id": "thoughts-hero",
+      "channel": "thoughts",
+      "type": "hero",
+      "slug": "hero",
+      "status": "published",
+      "sortOrder": 0,
+      "data": {
+        "lines": [
+          "散场之后，",
+          "把情绪写成句子。"
+        ],
+        "lede": "关于秩序、工具和节奏的笔记碎片，写给自己看。",
+        "primaryLabel": "读札记",
+        "secondaryLabel": "看句摘"
+      }
+    },
+    {
+      "id": "thoughts-thought_essay-essay-restraint",
+      "channel": "thoughts",
+      "type": "thought_essay",
+      "slug": "essay-restraint",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "id": "essay-restraint",
+        "num": "01",
+        "date": "2026-11",
+        "topic": "秩序",
+        "title": "克制比堆满更难，也更耐用",
+        "lead": "刚开始做页面或写工具总想把所有本事都摆在第一屏，后来才发现真正让人愿意留下来的，往往是那些没放上去的东西。",
+        "paragraphs": [
+          "写小工具时也是这样：一个热键弹出来的翻译窗，只要把原句、译文和语言切换摆对位置就够了，多塞一个无关面板，反而打断原本的专注。",
+          "做完加法后再忍痛做减法，把多余的边框、不必要的动画和炫技删掉，剩下的结构才会自己站稳。"
+        ]
+      }
+    },
+    {
+      "id": "thoughts-thought_essay-essay-feedback",
+      "channel": "thoughts",
+      "type": "thought_essay",
+      "slug": "essay-feedback",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "id": "essay-feedback",
+        "num": "02",
+        "date": "2026-09",
+        "topic": "创作",
+        "title": "为自己解决真问题，是最好的起点",
+        "lead": "几乎所有坚持迭代下去的项目，最早都不是为了简历，而是某天自己用着别扭，顺手写了一个能顶上的小东西。",
+        "paragraphs": [
+          "因为自己是第一个用户，所以哪里慢了 200 毫秒、哪里焦点丢了、哪次崩溃把写到一半的内容弄没了，都会立刻疼在自己身上。",
+          "把自己的痛点真正修顺的过程，本身就会逼着你去补全工程里最容易被忽略的细节。"
+        ]
+      }
+    },
+    {
+      "id": "thoughts-thought_essay-essay-pace",
+      "channel": "thoughts",
+      "type": "thought_essay",
+      "slug": "essay-pace",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "id": "essay-pace",
+        "num": "03",
+        "date": "2026-07",
+        "topic": "慢行",
+        "title": "接受阶段性的“还没想清楚”",
+        "lead": "不是每一个问题都要当晚得出结论，有些卡住的架构或困惑，放过一晚、走一段路，反而自己松开了。",
+        "paragraphs": [
+          "以前遇到卡点喜欢硬耗到凌晨，后来发现精力见底时写出来的判断，第二天大多要推翻重写。",
+          "把问题记在卡片上，出门吹吹风或者洗一卷胶片，让潜意识继续在后台跑着，往往比死盯着屏幕更快找到出口。"
+        ]
+      }
+    },
+    {
+      "id": "thoughts-thought_essay-essay-depth",
+      "channel": "thoughts",
+      "type": "thought_essay",
+      "slug": "essay-depth",
+      "status": "published",
+      "sortOrder": 4,
+      "data": {
+        "id": "essay-depth",
+        "num": "04",
+        "date": "2026-05",
+        "topic": "秩序",
+        "title": "亲手写过一遍，才算真正拥有那个概念",
+        "lead": "看懂一篇博客只需要十分钟，但真正把边界条件、异常分支和内存释放写进测试并跑绿，才能在脑子里落成自己的砖。",
+        "paragraphs": [
+          "这也是为什么后来还是愿意用 C 重新写一遍基础数据结构——不是为了重复造轮子，而是确认自己真的知道轮子怎么转。"
+        ]
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-1",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-1",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "id": "frag-1",
+        "quote": "真正好用的工具，是做完事之后让你几乎忘了它的存在。",
+        "context": "写完热键翻译面板后记下",
+        "date": "2026-11"
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-2",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-2",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "id": "frag-2",
+        "quote": "把复杂留给底层处理，把平静留给面前的屏幕。",
+        "context": "重构动画帧率之后",
+        "date": "2026-10"
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-3",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-3",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "id": "frag-3",
+        "quote": "慢下来不是偷懒，是为了看清哪一步根本不用走。",
+        "context": "夜行散步",
+        "date": "2026-09"
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-4",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-4",
+      "status": "published",
+      "sortOrder": 4,
+      "data": {
+        "id": "frag-4",
+        "quote": "直觉很多时候只是被压缩过的经验，值得再拆开验证一遍。",
+        "context": "调试并发竞态",
+        "date": "2026-08"
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-5",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-5",
+      "status": "published",
+      "sortOrder": 5,
+      "data": {
+        "id": "frag-5",
+        "quote": "一件事只要开始长期记录，时间自己会替你显影。",
+        "context": "整理旧笔记",
+        "date": "2026-07"
+      }
+    },
+    {
+      "id": "thoughts-thought_fragment-frag-6",
+      "channel": "thoughts",
+      "type": "thought_fragment",
+      "slug": "frag-6",
+      "status": "published",
+      "sortOrder": 6,
+      "data": {
+        "id": "frag-6",
+        "quote": "留白不是空的，它是让主要的那句话有地方呼吸。",
+        "context": "版式调整",
+        "date": "2026-06"
+      }
+    },
+    {
+      "id": "tech-tech_project-quicktranslate",
+      "channel": "tech",
+      "type": "tech_project",
+      "slug": "quicktranslate",
+      "status": "published",
+      "sortOrder": 1,
+      "data": {
+        "key": "quicktranslate",
+        "name": "QuickTranslate",
+        "tech": [
+          "Swift",
+          "macOS",
+          "Swift Testing"
+        ],
+        "what": "热键一按就弹出的翻译面板，不切窗口，不抢焦点。",
+        "detail": "四个翻译端点同时请求，谁先成功用谁；失败的端点冷却 60 秒后自动回到队列。82 个 @Test 用例覆盖（Swift Testing）。",
+        "link": "https://github.com/d2025440304-ops/QuickTrans_macOS",
+        "layout": "center",
+        "hue": "var(--hue-qt)",
+        "demo": "quicktranslate",
+        "demoLabel": "试玩四路竞速",
+        "shot": {
+          "src": "/images/projects/quicktranslate.webp",
+          "alt": "QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是\"快速翻译\"，背景是半透明的毛玻璃",
+          "width": 1024,
+          "height": 741
+        }
+      }
+    },
+    {
+      "id": "tech-tech_project-claude-gui",
+      "channel": "tech",
+      "type": "tech_project",
+      "slug": "claude-gui",
+      "status": "published",
+      "sortOrder": 2,
+      "data": {
+        "key": "claude-gui",
+        "name": "Claude Code GUI",
+        "tech": [
+          "TypeScript",
+          "Electron",
+          "React",
+          "SQLite"
+        ],
+        "what": "给 Claude Code 套的 macOS 桌面界面：多会话、本地存档、流式输出，右边直接看 diff。",
+        "detail": "助手回复按节流增量写进 SQLite，流式输出中途崩溃，已经收到的部分也不会丢。",
+        "link": "https://github.com/d2025440304-ops/Claude-code-GUI",
+        "layout": "split",
+        "hue": "var(--hue-cc)",
+        "demo": "claude-gui",
+        "demoLabel": "试玩断点续写",
+        "shot": {
+          "src": "/images/projects/claude-code-gui.webp",
+          "alt": "Claude Code GUI 的主窗口：左侧是按项目分组的会话列表，中间是对话区，右侧面板显示代码改动的 diff",
+          "width": 1800,
+          "height": 1130
+        }
+      }
+    },
+    {
+      "id": "tech-tech_project-datastructure",
+      "channel": "tech",
+      "type": "tech_project",
+      "slug": "datastructure",
+      "status": "published",
+      "sortOrder": 3,
+      "data": {
+        "key": "datastructure",
+        "name": "DataStructure_Employment",
+        "tech": [
+          "C",
+          "CMake"
+        ],
+        "what": "顺序表到堆、二叉树、排序，C 手写，每个结构配一套测试。",
+        "detail": "三路快排一次划分出小于、等于、大于三段，等于的那段不再递归，大量重复元素时不会退化到 O(N²)。",
+        "link": "https://github.com/d2025440304-ops/DataStructure_Employment",
+        "layout": "code",
+        "hue": "var(--hue-ds)",
+        "demo": "code-panel"
+      }
+    }
+  ]
+}

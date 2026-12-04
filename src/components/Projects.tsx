@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import claudeCodeGui from '../assets/claude-code-gui.webp'
-import quickTranslate from '../assets/quicktranslate.webp'
+import { type Project, type Shot } from '../data/projects'
+import { useSiteContent } from './siteContentContext'
 import './Projects.css'
 
 /**
@@ -10,85 +10,11 @@ import './Projects.css'
  * 点击截图可放大看原图，也可直接切换成迷你互动演示体验核心机制。
  */
 
-type Shot = {
-  src: string
-  alt: string
-  width: number
-  height: number
-}
-
-type ProjectKey = 'quicktranslate' | 'claude-gui' | 'datastructure'
-
-type Project = {
-  key: ProjectKey
-  name: string
-  tech: string[]
-  what: string
-  /** 真实的技术点，来自仓库 */
-  detail: string
-  link: string
-  /** 构图：center 截图居中在上；split 文字左截图右；code 代码左文字右 */
-  layout: 'center' | 'split' | 'code'
-  /** 环境光颜色，对应 index.css 里的 --hue-* */
-  hue: string
-  /** 没有截图的项目用代码面板代替 */
-  shot?: Shot
-  /** 试玩按钮文案（动宾结构） */
-  demoLabel?: string
-}
-
 type LightboxItem = {
   name: string
   hue: string
   shot: Shot
 }
-
-const projects: Project[] = [
-  {
-    key: 'quicktranslate',
-    name: 'QuickTranslate',
-    tech: ['Swift', 'macOS', 'Swift Testing'],
-    what: '热键一按就弹出的翻译面板，不切窗口，不抢焦点。',
-    detail: '四个翻译端点同时请求，谁先成功用谁；失败的端点冷却 60 秒后自动回到队列。82 个 @Test 用例覆盖（Swift Testing）。',
-    link: 'https://github.com/d2025440304-ops/QuickTrans_macOS',
-    layout: 'center',
-    hue: 'var(--hue-qt)',
-    demoLabel: '试玩四路竞速',
-    shot: {
-      src: quickTranslate,
-      alt: 'QuickTranslate 的翻译面板：上方原句框里是 QuickTranslate，下方译文框里是"快速翻译"，背景是半透明的毛玻璃',
-      width: 1024,
-      height: 741,
-    },
-  },
-  {
-    key: 'claude-gui',
-    name: 'Claude Code GUI',
-    tech: ['TypeScript', 'Electron', 'React', 'SQLite'],
-    what: '给 Claude Code 套的 macOS 桌面界面：多会话、本地存档、流式输出，右边直接看 diff。',
-    detail: '助手回复按节流增量写进 SQLite，流式输出中途崩溃，已经收到的部分也不会丢。',
-    link: 'https://github.com/d2025440304-ops/Claude-code-GUI',
-    layout: 'split',
-    hue: 'var(--hue-cc)',
-    demoLabel: '试玩断点续写',
-    shot: {
-      src: claudeCodeGui,
-      alt: 'Claude Code GUI 的主窗口：左侧是按项目分组的会话列表，中间是对话区，右侧面板显示代码改动的 diff',
-      width: 1800,
-      height: 1130,
-    },
-  },
-  {
-    key: 'datastructure',
-    name: 'DataStructure_Employment',
-    tech: ['C', 'CMake'],
-    what: '顺序表到堆、二叉树、排序，C 手写，每个结构配一套测试。',
-    detail: '三路快排一次划分出小于、等于、大于三段，等于的那段不再递归，大量重复元素时不会退化到 O(N²)。',
-    link: 'https://github.com/d2025440304-ops/DataStructure_Employment',
-    layout: 'code',
-    hue: 'var(--hue-ds)',
-  },
-]
 
 const ClaudeGuiDemo = lazy(() => import('./ClaudeGuiDemo'))
 const CodePanel = lazy(() => import('./CodePanel'))
@@ -117,6 +43,12 @@ function breakableName(name: string) {
       {part}
     </Fragment>
   ))
+}
+
+
+/** 只有代码里确实有对应互动实现的展台，才允许出现「试玩」开关 */
+function canToggleDemo(project: Project) {
+  return Boolean(project.shot && project.demo && project.demoLabel && project.demo !== 'code-panel')
 }
 
 type TiltState = {
@@ -153,9 +85,10 @@ function StageVisual({
     active: false,
     raf: 0,
   })
-  const flat = demoActive || !project.shot
+  const demoVisible = demoActive && canToggleDemo(project)
+  const flat = demoVisible || !project.shot
 
-  if (demoActive && !mountedDemo) {
+  if (demoVisible && !mountedDemo) {
     setMountedDemo(true)
   }
 
@@ -238,7 +171,7 @@ function StageVisual({
         >
           {project.shot ? (
             <>
-              <div hidden={demoActive}>
+              <div hidden={demoVisible}>
                 <button
                   type="button"
                   className="frame frame-btn"
@@ -261,13 +194,13 @@ function StageVisual({
               </div>
 
               {mountedDemo && (
-                <div hidden={!demoActive}>
+                <div hidden={!demoVisible}>
                   <Suspense fallback={<DemoFallback label="正在载入互动演示…" />}>
-                    {project.key === 'quicktranslate' ? (
+                    {project.demo === 'quicktranslate' ? (
                       <QuickTranslateDemo />
-                    ) : (
+                    ) : project.demo === 'claude-gui' ? (
                       <ClaudeGuiDemo />
-                    )}
+                    ) : null}
                   </Suspense>
                 </div>
               )}
@@ -280,15 +213,15 @@ function StageVisual({
         </div>
       </div>
 
-      {project.shot && (
+      {canToggleDemo(project) && (
         <div className="stage__bar">
           <button
             type="button"
-            className={`stage__toggle ${demoActive ? 'stage__toggle--active' : ''}`}
-            aria-pressed={demoActive}
+            className={`stage__toggle ${demoVisible ? 'stage__toggle--active' : ''}`}
+            aria-pressed={demoVisible}
             onClick={onToggleDemo}
           >
-            {demoActive ? '返回截图' : project.demoLabel}
+            {demoVisible ? '返回截图' : project.demoLabel}
           </button>
         </div>
       )}
@@ -297,6 +230,8 @@ function StageVisual({
 }
 
 function Projects() {
+  const { tech } = useSiteContent()
+  const projects = tech.projects
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
   const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
   const stageRefs = useRef<(HTMLElement | null)[]>([])
@@ -342,7 +277,7 @@ function Projects() {
     }
 
     return () => observer.disconnect()
-  }, [])
+  }, [projects.length])
 
   // 大图检视打开时锁滚动、聚焦关闭按钮、支持 Esc 退出，关闭后归还焦点
   useEffect(() => {
@@ -369,8 +304,9 @@ function Projects() {
     setLightbox({ name: p.name, hue: p.hue, shot: p.shot })
   }
 
-  const toggleDemo = (key: ProjectKey) => {
-    setDemoOpen((prev) => ({ ...prev, [key]: !prev[key] }))
+  const toggleDemo = (project: Project) => {
+    if (!canToggleDemo(project)) return
+    setDemoOpen((prev) => ({ ...prev, [project.key]: !prev[project.key] }))
   }
 
   return (
@@ -382,7 +318,7 @@ function Projects() {
 
       {projects.map((p, idx) => (
         <article
-          className={`stage stage--${p.layout} ${demoOpen[p.key] ? 'stage--demo' : ''}`}
+          className={`stage stage--${p.layout} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
           key={p.key}
           ref={(el) => {
             stageRefs.current[idx] = el
@@ -392,9 +328,9 @@ function Projects() {
           <div className="container stage__inner">
             <StageVisual
               project={p}
-              demoActive={Boolean(demoOpen[p.key])}
+              demoActive={Boolean(demoOpen[p.key]) && canToggleDemo(p)}
               onOpenLightbox={(trigger) => openLightbox(p, trigger)}
-              onToggleDemo={() => toggleDemo(p.key)}
+              onToggleDemo={() => toggleDemo(p)}
             />
 
             <div className="stage__text">

@@ -13,6 +13,7 @@
 - vitest（单元 + 组件测试）+ Playwright（真实浏览器 e2e，含 @axe-core 可访问性检查）+ oxlint（静态检查）
 - SEO 基建：robots.txt / sitemap.xml / 自定义 404 / canonical，随 `public/` 直接发布
 - GitHub Actions → GitHub Pages（push 到 main 部署，PR 上跑同一套校验不部署；权限按 job 最小化）
+- Go 1.27 + PostgreSQL（`server/`：公开内容 API 的阶段 0+1；前端优先读 API，失败时回退静态内容）
 
 ## 本地开发
 
@@ -27,6 +28,34 @@ npm run preview # 本地预览构建产物
 npm run test:e2e    # Playwright 真实浏览器用例（首次需 npx playwright install）
 npm run test:visual # 视觉回归用例
 ```
+
+## Go 内容 API（阶段 0+1）
+
+`server/` 是新增的 Go 后端骨架，目前只开放公开只读内容 API；登录、后台编辑、图片和留言会在后续阶段接入。当前闭环是：数据库 seed 收录现有生活 / 学习 / 感悟 / 项目内容 → API 按频道返回 → 前端运行时校验并替换静态兜底内容。
+
+```bash
+# 首次本地准备（macOS/Homebrew）
+brew install go postgresql
+brew services start postgresql@19   # 或按 brew info postgresql@19 用 pg_ctl 手动启动
+/opt/homebrew/opt/postgresql@19/bin/createdb personal_website_dev
+/opt/homebrew/opt/postgresql@19/bin/createdb personal_website_test
+
+# 前端读取本地 API；.env.local 已被 gitignore，不要提交真实环境配置
+cp .env.example .env.local
+
+npm run server:dev     # 启动 Go API（默认 :8080，启动时自动 migration + 空库 seed）
+npm run dev            # 另开终端启动前端
+npm run server:test    # Go 单元测试；设置 TEST_DATABASE_URL 后包含 PostgreSQL 集成测试
+npm run seed:export    # src/data 静态兜底内容变更后，重新导出数据库 seed
+```
+
+本地集成测试需要：
+
+```bash
+TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disable' npm run server:test
+```
+
+注意：`VITE_API_BASE_URL` 只应指向公开 API 地址；前端 bundle 里不能放任何写入密钥。后端未部署或 API 故障时，网站仍会显示静态兜底内容，不会白屏。
 
 ## 测试
 
@@ -56,14 +85,16 @@ src/
 │   ├── ClaudeGuiDemo.tsx / QuickTranslateDemo.tsx      # 两个可交互项目演示
 │   ├── About.tsx       # 关于我
 │   └── Contact.tsx     # 联系方式 + 页脚（含访客区块凭证回连）
-├── data/           # 四频道内容数据（channels/life/study/thoughts，改文案直接编辑数组）
+├── data/           # 四频道静态兜底内容（channels/life/study/thoughts/projects；API 不可用时使用）
 ├── assets/         # 截图与图像素材（webp：rooftop-sky、void-doves、live-frame、avatar 与项目截图）
 ├── App.tsx          # 根组件：开场/频道切换状态机、快门切换过渡、黑场白鸽过渡、?space= 深链处理
 ├── main.tsx         # 应用入口，挂载根节点与渲染期错误兜底
 └── index.css        # 全局样式 + 设计系统变量
 
 e2e/                # Playwright 真实浏览器用例（journey/channels/a11y/visual）
-public/             # CNAME、favicon、robots.txt、sitemap.xml、404.html、og 图
+server/              # Go 内容 API（cmd/api、internal/config/httpapi/store、migration 与 seed）
+scripts/             # 内容 seed 导出等本地工具
+public/             # CNAME、favicon、robots.txt、sitemap.xml、404.html、og 图与稳定图片路径
 ```
 
 ## 部署

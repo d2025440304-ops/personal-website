@@ -277,15 +277,73 @@ export default function ContentForm({
     onChange(next)
   }
 
+  const textInput = (label: string, key: string, opts: { placeholder?: string; optional?: boolean } = {}) => (
+    <label className="admin-field">
+      {label}
+      <input
+        value={readString(data, key)}
+        placeholder={opts.placeholder}
+        disabled={disabled}
+        onChange={(event) => {
+          const val = event.target.value
+          if (opts.optional) onChange(setOptionalField(data, key, val))
+          else updateField(key, val)
+        }}
+      />
+    </label>
+  )
+
+  const textareaInput = (label: string, key: string, rows = 4) => (
+    <label className="admin-field">
+      {label}
+      <textarea
+        rows={rows}
+        value={readString(data, key)}
+        disabled={disabled}
+        onChange={(event) => updateField(key, event.target.value)}
+      />
+    </label>
+  )
+
+  const selectInput = (
+    label: string,
+    key: string,
+    options: Array<{ value: string; label: string }>,
+    opts: { fallback?: string; optional?: boolean } = {},
+  ) => (
+    <label className="admin-field">
+      {label}
+      <select
+        value={readString(data, key) || opts.fallback || ''}
+        disabled={disabled}
+        onChange={(event) => {
+          const val = event.target.value
+          if (opts.optional) onChange(setOptionalField(data, key, val))
+          else updateField(key, val)
+        }}
+      >
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  )
+
+  const listInput = (label: string, key: string, addLabel: string, multiline = false) => (
+    <StringListField
+      label={label}
+      items={readStringArray(data, key)}
+      addLabel={addLabel}
+      multiline={multiline}
+      disabled={disabled}
+      onChange={(nextList) => updateField(key, nextList)}
+    />
+  )
+
   const updateProjectShot = (updater: (shot: ContentRecord) => ContentRecord | null) => {
     const next = cloneContentRecord(data)
     const currentShot = isContentRecord(next.shot) ? next.shot : {}
     const updated = updater(currentShot)
-    if (updated === null) {
-      delete next.shot
-    } else {
-      next.shot = updated
-    }
+    if (updated === null) delete next.shot
+    else next.shot = updated
     onChange(next)
   }
 
@@ -294,39 +352,11 @@ export default function ContentForm({
       case 'hero':
         return (
           <div className="admin-form-stack">
-            <StringListField
-              label="首屏主标题（逐行折行）"
-              items={readStringArray(data, 'lines')}
-              addLabel="增加一行标题"
-              disabled={disabled}
-              onChange={(lines) => updateField('lines', lines)}
-            />
-            <label className="admin-field">
-              首屏导语
-              <textarea
-                rows={3}
-                value={readString(data, 'lede')}
-                disabled={disabled}
-                onChange={(event) => updateField('lede', event.target.value)}
-              />
-            </label>
+            {listInput('首屏主标题（逐行折行）', 'lines', '增加一行标题')}
+            {textareaInput('首屏导语', 'lede', 3)}
             <div className="admin-form-grid">
-              <label className="admin-field">
-                主按钮文案
-                <input
-                  value={readString(data, 'primaryLabel')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('primaryLabel', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                次按钮文案
-                <input
-                  value={readString(data, 'secondaryLabel')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('secondaryLabel', event.target.value)}
-                />
-              </label>
+              {textInput('主按钮文案', 'primaryLabel')}
+              {textInput('次按钮文案', 'secondaryLabel')}
             </div>
           </div>
         )
@@ -334,82 +364,21 @@ export default function ContentForm({
       case 'life_moment':
         return (
           <div className="admin-form-stack">
-            <label className="admin-field">
-              标题
-              <input
-                value={readString(data, 'title')}
-                disabled={disabled}
-                onChange={(event) => updateField('title', event.target.value)}
-              />
-            </label>
+            {textInput('标题', 'title')}
             <div className="admin-form-grid admin-form-grid--4">
-              <label className="admin-field">
-                片号
-                <input
-                  value={readString(data, 'frameNo')}
-                  placeholder="01A"
-                  disabled={disabled}
-                  onChange={(event) => updateField('frameNo', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                日期
-                <input
-                  value={readString(data, 'date')}
-                  placeholder="2026-10"
-                  disabled={disabled}
-                  onChange={(event) => updateField('date', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                分类
-                <select
-                  value={readString(data, 'category') || '日常'}
-                  disabled={disabled}
-                  onChange={(event) => updateField('category', event.target.value)}
-                >
-                  <option value="光影">光影</option>
-                  <option value="城市">城市</option>
-                  <option value="日常">日常</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                地点
-                <input
-                  value={readString(data, 'location')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('location', event.target.value)}
-                />
-              </label>
+              {textInput('片号', 'frameNo', { placeholder: '01A' })}
+              {textInput('日期', 'date', { placeholder: '2026-10' })}
+              {selectInput('分类', 'category', [
+                { value: '光影', label: '光影' },
+                { value: '城市', label: '城市' },
+                { value: '日常', label: '日常' },
+              ], { fallback: '日常' })}
+              {textInput('地点', 'location')}
             </div>
-            <label className="admin-field">
-              记录文字
-              <textarea
-                rows={4}
-                value={readString(data, 'excerpt')}
-                disabled={disabled}
-                onChange={(event) => updateField('excerpt', event.target.value)}
-              />
-            </label>
+            {textareaInput('记录文字', 'excerpt', 4)}
             <div className="admin-form-grid">
-              <label className="admin-field">
-                拍摄参数 / EXIF
-                <input
-                  value={readString(data, 'exif')}
-                  placeholder="35mm · f/2.0 · 1/250s"
-                  disabled={disabled}
-                  onChange={(event) => updateField('exif', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                底片氛围色（RGB）
-                <input
-                  value={readString(data, 'accentTint')}
-                  placeholder="232 168 96"
-                  disabled={disabled}
-                  onChange={(event) => updateField('accentTint', event.target.value)}
-                />
-              </label>
+              {textInput('拍摄参数 / EXIF', 'exif', { placeholder: '35mm · f/2.0 · 1/250s' })}
+              {textInput('底片氛围色（RGB）', 'accentTint', { placeholder: '232 168 96' })}
             </div>
             <VisualImageField
               title="切片照片"
@@ -427,31 +396,10 @@ export default function ContentForm({
         return (
           <div className="admin-form-stack">
             <div className="admin-form-grid">
-              <label className="admin-field">
-                分组名称
-                <input
-                  value={readString(data, 'label')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('label', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                色调 CSS 变量
-                <input
-                  value={readString(data, 'hueVar')}
-                  placeholder="--hue-life"
-                  disabled={disabled}
-                  onChange={(event) => updateField('hueVar', event.target.value)}
-                />
-              </label>
+              {textInput('分组名称', 'label')}
+              {textInput('色调 CSS 变量', 'hueVar', { placeholder: '--hue-life' })}
             </div>
-            <StringListField
-              label="标签列表"
-              items={readStringArray(data, 'tags')}
-              addLabel="增加一个标签"
-              disabled={disabled}
-              onChange={(tags) => updateField('tags', tags)}
-            />
+            {listInput('标签列表', 'tags', '增加一个标签')}
           </div>
         )
 
@@ -459,61 +407,17 @@ export default function ContentForm({
         return (
           <div className="admin-form-stack">
             <div className="admin-form-grid admin-form-grid--3">
-              <label className="admin-field">
-                序号
-                <input
-                  value={readString(data, 'num')}
-                  placeholder="01"
-                  disabled={disabled}
-                  onChange={(event) => updateField('num', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                当前状态
-                <select
-                  value={readString(data, 'status') || '持续补充'}
-                  disabled={disabled}
-                  onChange={(event) => updateField('status', event.target.value)}
-                >
-                  <option value="深入中">深入中</option>
-                  <option value="已成体系">已成体系</option>
-                  <option value="持续补充">持续补充</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                色调 CSS 变量
-                <input
-                  value={readString(data, 'hueVar')}
-                  placeholder="--hue-study"
-                  disabled={disabled}
-                  onChange={(event) => updateField('hueVar', event.target.value)}
-                />
-              </label>
+              {textInput('序号', 'num', { placeholder: '01' })}
+              {selectInput('当前状态', 'status', [
+                { value: '深入中', label: '深入中' },
+                { value: '已成体系', label: '已成体系' },
+                { value: '持续补充', label: '持续补充' },
+              ], { fallback: '持续补充' })}
+              {textInput('色调 CSS 变量', 'hueVar', { placeholder: '--hue-study' })}
             </div>
-            <label className="admin-field">
-              主线标题
-              <input
-                value={readString(data, 'title')}
-                disabled={disabled}
-                onChange={(event) => updateField('title', event.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              主线说明
-              <textarea
-                rows={4}
-                value={readString(data, 'summary')}
-                disabled={disabled}
-                onChange={(event) => updateField('summary', event.target.value)}
-              />
-            </label>
-            <StringListField
-              label="核心主题"
-              items={readStringArray(data, 'topics')}
-              addLabel="增加一个主题"
-              disabled={disabled}
-              onChange={(topics) => updateField('topics', topics)}
-            />
+            {textInput('主线标题', 'title')}
+            {textareaInput('主线说明', 'summary', 4)}
+            {listInput('核心主题', 'topics', '增加一个主题')}
           </div>
         )
 
@@ -521,60 +425,16 @@ export default function ContentForm({
         return (
           <div className="admin-form-stack">
             <div className="admin-form-grid admin-form-grid--3">
-              <label className="admin-field">
-                内容分类
-                <select
-                  value={readString(data, 'kind') || '笔记'}
-                  disabled={disabled}
-                  onChange={(event) => updateField('kind', event.target.value)}
-                >
-                  <option value="笔记">笔记</option>
-                  <option value="书单">书单</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                日期
-                <input
-                  value={readString(data, 'date')}
-                  placeholder="2026-12"
-                  disabled={disabled}
-                  onChange={(event) => updateField('date', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                主题标签
-                <input
-                  value={readString(data, 'topic')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('topic', event.target.value)}
-                />
-              </label>
+              {selectInput('内容分类', 'kind', [
+                { value: '笔记', label: '笔记' },
+                { value: '书单', label: '书单' },
+              ], { fallback: '笔记' })}
+              {textInput('日期', 'date', { placeholder: '2026-12' })}
+              {textInput('主题标签', 'topic')}
             </div>
-            <label className="admin-field">
-              标题
-              <input
-                value={readString(data, 'title')}
-                disabled={disabled}
-                onChange={(event) => updateField('title', event.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              摘要
-              <textarea
-                rows={4}
-                value={readString(data, 'summary')}
-                disabled={disabled}
-                onChange={(event) => updateField('summary', event.target.value)}
-              />
-            </label>
-            <StringListField
-              label="核心要点"
-              items={readStringArray(data, 'takeaways')}
-              addLabel="增加一条要点"
-              multiline
-              disabled={disabled}
-              onChange={(takeaways) => updateField('takeaways', takeaways)}
-            />
+            {textInput('标题', 'title')}
+            {textareaInput('摘要', 'summary', 4)}
+            {listInput('核心要点', 'takeaways', '增加一条要点', true)}
           </div>
         )
 
@@ -582,95 +442,27 @@ export default function ContentForm({
         return (
           <div className="admin-form-stack">
             <div className="admin-form-grid admin-form-grid--3">
-              <label className="admin-field">
-                序号
-                <input
-                  value={readString(data, 'num')}
-                  placeholder="01"
-                  disabled={disabled}
-                  onChange={(event) => updateField('num', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                日期
-                <input
-                  value={readString(data, 'date')}
-                  placeholder="2026-12"
-                  disabled={disabled}
-                  onChange={(event) => updateField('date', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                主题
-                <select
-                  value={readString(data, 'topic') || '秩序'}
-                  disabled={disabled}
-                  onChange={(event) => updateField('topic', event.target.value)}
-                >
-                  <option value="秩序">秩序</option>
-                  <option value="创作">创作</option>
-                  <option value="慢行">慢行</option>
-                </select>
-              </label>
+              {textInput('序号', 'num', { placeholder: '01' })}
+              {textInput('日期', 'date', { placeholder: '2026-12' })}
+              {selectInput('主题', 'topic', [
+                { value: '秩序', label: '秩序' },
+                { value: '创作', label: '创作' },
+                { value: '慢行', label: '慢行' },
+              ], { fallback: '秩序' })}
             </div>
-            <label className="admin-field">
-              随笔标题
-              <input
-                value={readString(data, 'title')}
-                disabled={disabled}
-                onChange={(event) => updateField('title', event.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              引子
-              <textarea
-                rows={3}
-                value={readString(data, 'lead')}
-                disabled={disabled}
-                onChange={(event) => updateField('lead', event.target.value)}
-              />
-            </label>
-            <StringListField
-              label="正文段落"
-              items={readStringArray(data, 'paragraphs')}
-              addLabel="增加一段正文"
-              multiline
-              disabled={disabled}
-              onChange={(paragraphs) => updateField('paragraphs', paragraphs)}
-            />
+            {textInput('随笔标题', 'title')}
+            {textareaInput('引子', 'lead', 3)}
+            {listInput('正文段落', 'paragraphs', '增加一段正文', true)}
           </div>
         )
 
       case 'thought_fragment':
         return (
           <div className="admin-form-stack">
-            <label className="admin-field">
-              句摘正文
-              <textarea
-                rows={4}
-                value={readString(data, 'quote')}
-                disabled={disabled}
-                onChange={(event) => updateField('quote', event.target.value)}
-              />
-            </label>
+            {textareaInput('句摘正文', 'quote', 4)}
             <div className="admin-form-grid">
-              <label className="admin-field">
-                背景说明
-                <input
-                  value={readString(data, 'context')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('context', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                日期
-                <input
-                  value={readString(data, 'date')}
-                  placeholder="2026-12"
-                  disabled={disabled}
-                  onChange={(event) => updateField('date', event.target.value)}
-                />
-              </label>
+              {textInput('背景说明', 'context')}
+              {textInput('日期', 'date', { placeholder: '2026-12' })}
             </div>
           </div>
         )
@@ -682,97 +474,30 @@ export default function ContentForm({
         const shotDims = shot && typeof shot.width === 'number' && typeof shot.height === 'number'
           ? `${shot.width} × ${shot.height} px`
           : undefined
-        const demoValue = readString(data, 'demo')
 
         return (
           <div className="admin-form-stack">
             <div className="admin-form-grid">
-              <label className="admin-field">
-                项目名称
-                <input
-                  value={readString(data, 'name')}
-                  disabled={disabled}
-                  onChange={(event) => updateField('name', event.target.value)}
-                />
-              </label>
-              <label className="admin-field">
-                仓库或项目链接
-                <input
-                  value={readString(data, 'link')}
-                  placeholder="https://github.com/..."
-                  disabled={disabled}
-                  onChange={(event) => updateField('link', event.target.value)}
-                />
-              </label>
+              {textInput('项目名称', 'name')}
+              {textInput('仓库或项目链接', 'link', { placeholder: 'https://github.com/...' })}
             </div>
-            <label className="admin-field">
-              一句话说明
-              <input
-                value={readString(data, 'what')}
-                disabled={disabled}
-                onChange={(event) => updateField('what', event.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              技术难点与细节
-              <textarea
-                rows={4}
-                value={readString(data, 'detail')}
-                disabled={disabled}
-                onChange={(event) => updateField('detail', event.target.value)}
-              />
-            </label>
-            <StringListField
-              label="技术栈"
-              items={readStringArray(data, 'tech')}
-              addLabel="增加一项技术栈"
-              disabled={disabled}
-              onChange={(tech) => updateField('tech', tech)}
-            />
+            {textInput('一句话说明', 'what')}
+            {textareaInput('技术难点与细节', 'detail', 4)}
+            {listInput('技术栈', 'tech', '增加一项技术栈')}
             <div className="admin-form-grid admin-form-grid--4">
-              <label className="admin-field">
-                展示版式
-                <select
-                  value={readString(data, 'layout') || 'center'}
-                  disabled={disabled}
-                  onChange={(event) => updateField('layout', event.target.value)}
-                >
-                  <option value="center">居中展台（center）</option>
-                  <option value="split">左右分栏（split）</option>
-                  <option value="code">代码面板（code）</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                互动演示组件
-                <select
-                  value={demoValue}
-                  disabled={disabled}
-                  onChange={(event) => onChange(setOptionalField(data, 'demo', event.target.value))}
-                >
-                  <option value="">无</option>
-                  <option value="quicktranslate">QuickTranslate 竞速</option>
-                  <option value="claude-gui">Claude Code GUI</option>
-                  <option value="code-panel">三路快排源码</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                演示按钮文案
-                <input
-                  value={readString(data, 'demoLabel')}
-                  placeholder="如：试玩四路竞速"
-                  disabled={disabled}
-                  onChange={(event) => onChange(setOptionalField(data, 'demoLabel', event.target.value))}
-                />
-              </label>
-              <label className="admin-field">
-                主题色变量
-                <input
-                  value={readString(data, 'hue')}
-                  placeholder="var(--hue-qt)"
-                  disabled={disabled}
-                  onChange={(event) => updateField('hue', event.target.value)}
-                />
-              </label>
+              {selectInput('展示版式', 'layout', [
+                { value: 'center', label: '居中展台（center）' },
+                { value: 'split', label: '左右分栏（split）' },
+                { value: 'code', label: '代码面板（code）' },
+              ], { fallback: 'center' })}
+              {selectInput('互动演示组件', 'demo', [
+                { value: '', label: '无' },
+                { value: 'quicktranslate', label: 'QuickTranslate 竞速' },
+                { value: 'claude-gui', label: 'Claude Code GUI' },
+                { value: 'code-panel', label: '三路快排源码' },
+              ], { optional: true })}
+              {textInput('演示按钮文案', 'demoLabel', { placeholder: '如：试玩四路竞速', optional: true })}
+              {textInput('主题色变量', 'hue', { placeholder: 'var(--hue-qt)' })}
             </div>
             <VisualImageField
               title="项目截图"

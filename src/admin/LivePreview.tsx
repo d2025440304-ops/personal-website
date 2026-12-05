@@ -114,7 +114,7 @@ export default function LivePreview({ items, selected, draftData, draftSortOrder
   }, [activeSurface, viewportMode, siteContent])
 
   const targetAnchor = targetAnchorForType(selected?.type)
-  const virtualWidth = viewportMode === 'mobile' ? 390 : 1240
+  const virtualWidth = viewportMode === 'mobile' ? 390 : 1400
   const scale = viewportMode === 'mobile'
     ? Math.min(1, Math.max(0.5, (containerWidth - 16) / 390))
     : Math.min(1, Math.max(0.32, containerWidth / virtualWidth))

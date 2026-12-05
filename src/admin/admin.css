@@ -459,6 +459,10 @@
   color: var(--text-soft);
 }
 
+.admin-mobile-back {
+  display: none;
+}
+
 .admin-alert {
   padding: 10px 12px;
   border: 1px solid var(--line);

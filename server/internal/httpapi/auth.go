@@ -85,7 +85,18 @@ func (l *loginLimiter) reset(key string) {
 	l.mu.Unlock()
 }
 
-func clientIP(r *http.Request) string {
+// clientIP 返回用于限流的客户端地址。
+// 托管平台的边缘代理会把真实来源追加到 X-Forwarded-For 末尾；客户端自带的值只会出现在更靠前的位置，
+// 因此只取最后一个合法 IP。未声明可信代理时完全忽略该头部。
+func (s *Server) clientIP(r *http.Request) string {
+	if s.trustProxy {
+		if forwarded := r.Header.Values("X-Forwarded-For"); len(forwarded) > 0 {
+			parts := strings.Split(forwarded[len(forwarded)-1], ",")
+			if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
+				return ip.String()
+			}
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err == nil {
 		return host
@@ -221,7 +232,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limitKey := clientIP(r) + "|" + strings.ToLower(req.Username)
+	limitKey := s.clientIP(r) + "|" + strings.ToLower(req.Username)
 	if !s.loginLimiter.allow(limitKey, time.Now()) {
 		writeError(w, http.StatusTooManyRequests, "login_rate_limited", "too many login attempts, try again later")
 		return

@@ -62,6 +62,33 @@ func TestValidateServeRejectsUnknownEnvironment(t *testing.T) {
 	}
 }
 
+func TestListenAddrPrefersAppAddrThenPlatformPort(t *testing.T) {
+	t.Setenv("APP_ADDR", "")
+	t.Setenv("PORT", "")
+	if got := Load().Addr; got != ":8080" {
+		t.Fatalf("default addr: got %q", got)
+	}
+	t.Setenv("PORT", "3000")
+	if got := Load().Addr; got != ":3000" {
+		t.Fatalf("platform PORT should be used, got %q", got)
+	}
+	t.Setenv("APP_ADDR", "127.0.0.1:9000")
+	if got := Load().Addr; got != "127.0.0.1:9000" {
+		t.Fatalf("explicit APP_ADDR must win over PORT, got %q", got)
+	}
+}
+
+func TestTrustProxyHeadersDefaultsOff(t *testing.T) {
+	t.Setenv("APP_TRUST_PROXY_HEADERS", "")
+	if Load().TrustProxyHeaders {
+		t.Fatal("proxy headers must not be trusted unless explicitly enabled")
+	}
+	t.Setenv("APP_TRUST_PROXY_HEADERS", "true")
+	if !Load().TrustProxyHeaders {
+		t.Fatal("APP_TRUST_PROXY_HEADERS=true should enable proxy header trust")
+	}
+}
+
 func TestValidateServeDoesNotRejectDevelopmentDefaults(t *testing.T) {
 	cfg := Load()
 	if err := cfg.ValidateServe(); err != nil {

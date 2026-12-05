@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"time"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -39,6 +40,12 @@ func (s *Server) handleAdminUploadMedia(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	// 全局 10s 读写超时只适合 JSON；图片上传要容纳慢速上行、解码重编码和对象存储写入，单独放宽。
+	// 测试用 ResponseRecorder 不支持 deadline，忽略 ErrNotSupported 即可。
+	controller := http.NewResponseController(w)
+	deadline := time.Now().Add(mediaUploadTimeout)
+	_ = controller.SetReadDeadline(deadline)
+	_ = controller.SetWriteDeadline(deadline)
 	// multipart 会有边界和表单开销，因此 HTTP 层略宽，真正的图片上限由 ProcessImage 的 10 MiB 控制。
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 	if err := r.ParseMultipartForm(12 << 20); err != nil {
@@ -103,6 +110,8 @@ func (s *Server) handleLocalMedia(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	http.ServeFile(w, r, filepath.Join(s.localMediaRoot, filepath.FromSlash(key)))
 }
+
+const mediaUploadTimeout = 90 * time.Second
 
 var localMediaKeyPattern = regexp.MustCompile(`^images/[a-f0-9]{64}\.webp$`)
 

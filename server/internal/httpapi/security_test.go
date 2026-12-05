@@ -109,6 +109,28 @@ func TestUnsafeRequestFromAllowedOriginStillReachesHandler(t *testing.T) {
 	}
 }
 
+func TestClientIPIgnoresForwardedHeadersUnlessTrusted(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/login", nil)
+	req.RemoteAddr = "10.0.0.7:5555"
+	req.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.9")
+
+	untrusted := newTestServer(&fakeStore{})
+	if got := untrusted.clientIP(req); got != "10.0.0.7" {
+		t.Fatalf("untrusted server must use TCP peer, got %q", got)
+	}
+
+	trusted := newTestServer(&fakeStore{})
+	trusted.trustProxy = true
+	if got := trusted.clientIP(req); got != "203.0.113.9" {
+		t.Fatalf("trusted proxy should use the last forwarded hop, got %q", got)
+	}
+
+	req.Header.Set("X-Forwarded-For", "not-an-ip")
+	if got := trusted.clientIP(req); got != "10.0.0.7" {
+		t.Fatalf("invalid forwarded value should fall back to TCP peer, got %q", got)
+	}
+}
+
 func TestLoginLimiterPrunesAndCapsAttemptKeys(t *testing.T) {
 	limiter := newLoginLimiter(2, time.Minute)
 	now := time.Unix(1_800_000_000, 0)

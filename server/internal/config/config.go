@@ -15,6 +15,7 @@ type Config struct {
 	AutoMigrate        bool
 	AutoSeed           bool
 	SecureCookies      bool
+	TrustProxyHeaders  bool
 	ShutdownSeconds    int
 	MediaBackend       string
 	MediaLocalDir      string
@@ -30,12 +31,13 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Environment:        env("APP_ENV", "development"),
-		Addr:               env("APP_ADDR", ":8080"),
+		Addr:               listenAddr(),
 		DatabaseURL:        env("DATABASE_URL", "postgres://localhost:5432/personal_website_dev?sslmode=disable"),
 		AllowedOrigins:     splitCSV(env("APP_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173,https://dbexy.me")),
 		AutoMigrate:        boolEnv("APP_AUTO_MIGRATE", true),
 		AutoSeed:           boolEnv("APP_AUTO_SEED", true),
 		SecureCookies:      boolEnv("APP_SECURE_COOKIES", false),
+		TrustProxyHeaders:  boolEnv("APP_TRUST_PROXY_HEADERS", false),
 		ShutdownSeconds:    10,
 		MediaBackend:       env("MEDIA_BACKEND", "local"),
 		MediaLocalDir:      env("MEDIA_LOCAL_DIR", "./data/media"),
@@ -76,6 +78,17 @@ func (c Config) ValidateServe() error {
 		return fmt.Errorf("invalid production configuration: %s", strings.Join(problems, "; "))
 	}
 	return nil
+}
+
+// listenAddr 优先使用显式 APP_ADDR；托管平台（Railway/Fly 等）只注入 PORT 时自动监听 :PORT。
+func listenAddr() string {
+	if addr := strings.TrimSpace(os.Getenv("APP_ADDR")); addr != "" {
+		return addr
+	}
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		return ":" + port
+	}
+	return ":8080"
 }
 
 func env(key, fallback string) string {

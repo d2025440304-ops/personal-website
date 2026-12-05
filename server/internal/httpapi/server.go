@@ -39,6 +39,7 @@ type Server struct {
 	mux            *http.ServeMux
 	allowedOrigins map[string]struct{}
 	secureCookies  bool
+	trustProxy     bool
 	loginLimiter   *loginLimiter
 	mediaService   *media.Service
 	localMediaRoot string
@@ -51,6 +52,14 @@ func WithMedia(mediaService *media.Service, localMediaRoot string) ServerOption 
 	return func(s *Server) {
 		s.mediaService = mediaService
 		s.localMediaRoot = localMediaRoot
+	}
+}
+
+// WithTrustedProxyHeaders 声明服务只部署在会追加 X-Forwarded-For 的可信反向代理之后。
+// 未开启时一律使用 TCP 对端地址，避免客户端伪造头部绕过登录限流。
+func WithTrustedProxyHeaders(enabled bool) ServerOption {
+	return func(s *Server) {
+		s.trustProxy = enabled
 	}
 }
 

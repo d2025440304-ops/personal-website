@@ -50,7 +50,7 @@ npm run server:test    # Go 单元测试；设置 TEST_DATABASE_URL 后包含 Po
 npm run seed:export    # src/data 静态兜底内容变更后，重新导出数据库 seed
 ```
 
-后台入口：`http://localhost:5173/?admin=1`；技术频道首屏头像也可点击展开「本人登录」入口。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。媒体库可上传 JPEG/PNG/静态 WebP，服务端校验 magic bytes、解码图片、按 EXIF 转正、限制尺寸并统一重编码为 WebP；生活切片可写入顶层 `image` 字段，项目档案可写入 `shot.src/alt/width/height`。写入按钮只修改 JSON 编辑器，仍需保存草稿并发布才会公开。留言审核和生产部署仍未实现。
+后台入口：`http://localhost:5173/?admin=1`；技术频道首屏头像也可点击展开「本人登录」入口。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。媒体库可上传 JPEG/PNG/静态 WebP，服务端校验 magic bytes、解码图片、按 EXIF 转正、限制尺寸并统一重编码为 WebP；生活切片可写入顶层 `image` 字段，项目档案可写入 `shot.src/alt/width/height`。写入按钮只修改 JSON 编辑器，仍需保存草稿并发布才会公开。留言审核仍未实现。
 
 Go 服务主要环境变量：
 
@@ -86,6 +86,29 @@ TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disab
 注意：`VITE_API_BASE_URL` 只应指向公开 API 地址；前端 bundle 里不能放任何写入密钥。后端未部署或 API 故障时，网站仍会显示静态兜底内容，不会白屏。
 
 媒体处理边界：单张上传最大 10 MiB，源图最大 8000×8000 且不超过 4000 万像素，输出最长边 2400px；动画 WebP 会被拒绝。处理后的文件以内容 SHA-256 作为对象 key，重复上传同一结果会复用已有媒体资产。删除图片前，后端会检查当前公开快照、未发布草稿和历史 revision；任何引用存在都会返回 409，避免恢复旧版本后出现破图。本地 `server/data/` 已 gitignore。使用 S3/R2 时，对象写入密钥只留在 Go 服务环境变量中；图片公开读取应由 bucket policy 或 CDN 配置完成，不要把对象存储密钥放进 `VITE_` 变量或前端代码。
+
+## 生产部署（Railway + Cloudflare R2）
+
+前端仍由 GitHub Pages 发布；Go API 用 `server/Dockerfile` 部署到 Railway，图片存 Cloudflare R2。API 必须绑定在 `dbexy.me` 的子域名（`api.dbexy.me`）：登录 Cookie 是 `SameSite=Lax`，若直接用 `*.up.railway.app` 会变成跨站，后台无法保持登录。
+
+1. **R2**：建 bucket（如 `dbexy-media`）→ 绑定自定义域 `media.dbexy.me` 公开读 → 创建仅限该 bucket 的 「Object Read & Write」 API Token。
+2. **Railway**：New Project → Deploy from GitHub repo，服务 Root Directory 设为 `/server`（自动读取 `server/railway.toml`，健康检查 `/readyz`）；再 Add → PostgreSQL。
+3. **API 服务变量**（`APP_ENV=production`、`APP_SECURE_COOKIES=true`、`APP_TRUST_PROXY_HEADERS=true`、`MEDIA_BACKEND=s3` 已在镜像内默认）：
+   ```bash
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   APP_ALLOWED_ORIGINS=https://dbexy.me
+   MEDIA_PUBLIC_BASE_URL=https://media.dbexy.me
+   S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
+   S3_REGION=auto
+   S3_BUCKET=dbexy-media
+   S3_ACCESS_KEY_ID=...
+   S3_SECRET_ACCESS_KEY=...
+   ```
+   监听端口自动读取 Railway 注入的 `PORT`；只有确定所有流量都经过会追加 `X-Forwarded-For` 的可信代理时才开启 `APP_TRUST_PROXY_HEADERS`。
+4. **域名**：Railway Settings → Networking → Custom Domain 填 `api.dbexy.me`，按提示在 DNS 加 CNAME。
+5. **管理员**：用 Railway Postgres 的公网连接串在本机创建（密码交互隐藏输入）：`DATABASE_URL='<DATABASE_PUBLIC_URL>' npm run server:create-admin`。
+6. **前端接入**：GitHub 仓库 Settings → Secrets and variables → Actions → **Variables** 新增 `VITE_API_BASE_URL=https://api.dbexy.me`，重新运行部署工作流。未配置时前端继续使用静态兜底。
+7. **验证**：`curl https://api.dbexy.me/readyz` 返回 `{"ok":true}`；打开 `https://dbexy.me/?admin=1` 登录、上传一张图、保存草稿并发布，刷新公开页确认内容更新。
 
 ## 测试
 

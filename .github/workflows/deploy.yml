@@ -50,6 +50,9 @@ jobs:
         run: npm run test:coverage
 
       - name: 构建静态产物
+        # 公开 API 地址来自仓库 Variables（非 Secret）；未配置时为空，前端自动使用静态兜底内容
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: npm run build
 
       - name: 配置 Pages
@@ -108,6 +111,9 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/personal_website_test?sslmode=disable
         run: go test -race ./...
+
+      - name: 构建生产镜像（只验证 Dockerfile，不推送）
+        run: docker build --pull -t personal-website-api:ci server
 
   e2e:
     runs-on: ubuntu-latest

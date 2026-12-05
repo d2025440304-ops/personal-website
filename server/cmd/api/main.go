@@ -176,7 +176,7 @@ func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *s
 	if err != nil {
 		return err
 	}
-	api := httpapi.NewServer(contentStore, logger, cfg.AllowedOrigins, cfg.SecureCookies, httpapi.WithMedia(mediaService, localMediaRoot))
+	api := httpapi.NewServer(contentStore, logger, cfg.AllowedOrigins, cfg.SecureCookies, httpapi.WithMedia(mediaService, localMediaRoot), httpapi.WithTrustedProxyHeaders(cfg.TrustProxyHeaders))
 	server := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           api.Handler(),

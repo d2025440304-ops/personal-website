@@ -59,8 +59,8 @@ func TestMigrateSeedAndReadIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seed empty database: %v", err)
 	}
-	if inserted != 33 {
-		t.Fatalf("expected 33 seed items, got %d", inserted)
+	if inserted != 36 {
+		t.Fatalf("expected 36 seed items, got %d", inserted)
 	}
 
 	var revisionSlug *string
@@ -84,8 +84,8 @@ func TestMigrateSeedAndReadIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read published content: %v", err)
 	}
-	if len(items) != 33 {
-		t.Fatalf("expected 33 published items, got %d", len(items))
+	if len(items) != 36 {
+		t.Fatalf("expected 36 published items, got %d", len(items))
 	}
 	lifeItems, err := contents.PublishedContent(ctx, "life")
 	if err != nil {

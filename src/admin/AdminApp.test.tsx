@@ -20,7 +20,6 @@ const noteData = {
   takeaways: ['要点'],
 }
 
-
 const mediaAsset = {
   id: 'med_test',
   objectKey: 'images/' + 'a'.repeat(64) + '.webp',
@@ -87,6 +86,12 @@ function mockAdminFetch(items: MockAdminItem[] = [adminItem], mediaItems = [medi
   })
 }
 
+async function loginToAdmin() {
+  fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
+  fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
+  fireEvent.click(screen.getByRole('button', { name: '登录' }))
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -100,50 +105,50 @@ describe('AdminApp', () => {
     expect(screen.getByText('尚未配置内容 API')).toBeInTheDocument()
   })
 
-  it('登录后加载内容列表，保存草稿时发送 PATCH 并提示公开页未变', async () => {
+  it('登录后以可视化表单加载内容，修改标题保存草稿时发送 PATCH 并提示公开页未变', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const fetchMock = mockAdminFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await loginToAdmin()
 
     expect((await screen.findAllByText('测试笔记')).length).toBeGreaterThan(0)
     expect(screen.getByDisplayValue('note-1')).toBeInTheDocument()
 
+    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '修改后的笔记' } })
     fireEvent.click(screen.getByRole('button', { name: '保存草稿' }))
     expect(await screen.findByText('草稿已保存；公开页面还没有变化。')).toBeInTheDocument()
+
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/v1/admin/content/'),
       expect.objectContaining({
         method: 'PATCH',
         credentials: 'include',
         headers: expect.objectContaining({ 'X-CSRF-Token': 'csrf-token' }),
+        body: expect.stringContaining('"title":"修改后的笔记"'),
       }),
     ))
   })
 
-  it('JSON 语法错误在本地拦截，不发送到后端', async () => {
+  it('可视化表单必填校验在本地拦截，不发送到后端', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const fetchMock = mockAdminFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await loginToAdmin()
     await screen.findAllByText('测试笔记')
 
-    fireEvent.change(screen.getByLabelText('结构化内容 JSON'), { target: { value: '{broken' } })
+    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '   ' } })
     const patchCallsBefore = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH').length
     fireEvent.click(screen.getByRole('button', { name: '保存草稿' }))
 
-    expect(await screen.findByText(/JSON 语法错误/)).toBeInTheDocument()
+    expect(await screen.findByText('「标题」不能为空')).toBeInTheDocument()
     const patchCallsAfter = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH').length
     expect(patchCallsAfter).toBe(patchCallsBefore)
   })
+
   it('切换条目前会拦截未保存输入，避免静默丢草稿', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const secondData = { ...noteData, id: 'note-2', title: '第二条笔记' }
@@ -153,43 +158,18 @@ describe('AdminApp', () => {
     const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await loginToAdmin()
     await screen.findAllByText('第二条笔记')
 
-    fireEvent.change(screen.getByLabelText('结构化内容 JSON'), { target: { value: '{broken' } })
+    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '还没保存的标题' } })
     fireEvent.click(screen.getByRole('button', { name: /第二条笔记/ }))
 
     expect(confirmMock).toHaveBeenCalled()
-    expect(screen.getByLabelText('结构化内容 JSON')).toHaveValue('{broken')
+    expect(screen.getByLabelText('标题')).toHaveValue('还没保存的标题')
     confirmMock.mockRestore()
   })
 
-  it('上传图片使用 multipart FormData，并显示处理后的媒体资产', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const fetchMock = mockAdminFetch()
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
-    expect(await screen.findByText(/512×384/)).toBeInTheDocument()
-
-    const file = new File(['fake-png'], 'test.png', { type: 'image/png' })
-    fireEvent.change(screen.getByLabelText('上传图片'), { target: { files: [file] } })
-
-    expect(await screen.findByText(/图片已处理为 WebP/)).toBeInTheDocument()
-    const uploadCall = fetchMock.mock.calls.find(([url, init]) => String(url).includes('/api/v1/admin/media') && (init as RequestInit | undefined)?.method === 'POST')
-    expect(uploadCall).toBeTruthy()
-    const init = uploadCall?.[1] as RequestInit
-    expect(init.body).toBeInstanceOf(FormData)
-    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
-    expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-token')
-  })
-
-  it('写入生活切片图片只修改 JSON 编辑器，不会自动保存或发布', async () => {
+  it('上传图片使用 multipart FormData，并支持在图片区域直接拖拽上传绑定到当前条目', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const momentData = {
       id: 'moment-1', frameNo: '01A', date: '2026-12', location: '测试', category: '日常', title: '生活切片',
@@ -207,15 +187,48 @@ describe('AdminApp', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await loginToAdmin()
+    expect(await screen.findByText(/512×384/)).toBeInTheDocument()
+
+    const file = new File(['fake-png'], 'photo.png', { type: 'image/png' })
+    const dropzone = screen.getByRole('region', { name: '切片照片拖拽上传区' })
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } })
+
+    expect(await screen.findByText(/并填入当前条目/)).toBeInTheDocument()
+    const uploadCall = fetchMock.mock.calls.find(([url, init]) => String(url).includes('/api/v1/admin/media') && (init as RequestInit | undefined)?.method === 'POST')
+    expect(uploadCall).toBeTruthy()
+    const init = uploadCall?.[1] as RequestInit
+    expect(init.body).toBeInstanceOf(FormData)
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+    expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-token')
+    expect(screen.getByAltText('切片照片')).toHaveAttribute('src', mediaAsset.publicUrl)
+  })
+
+  it('媒体库设为当前图片只更新可视化表单预览，不会自动保存或发布', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const momentData = {
+      id: 'moment-1', frameNo: '01A', date: '2026-12', location: '测试', category: '日常', title: '生活切片',
+      excerpt: '摘要', exif: '35mm', accentTint: '1 2 3',
+    }
+    const momentItem = {
+      ...adminItem,
+      id: 'life-life_moment-moment-1',
+      channel: 'life',
+      type: 'life_moment',
+      slug: 'moment-1',
+      data: momentData,
+    }
+    const fetchMock = mockAdminFetch([momentItem])
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    await loginToAdmin()
     await screen.findByDisplayValue('moment-1')
 
-    fireEvent.click(screen.getAllByRole('button', { name: '写入 JSON' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: '设为当前图片' })[0])
 
-    expect(await screen.findByText('图片已写入 JSON 编辑器；仍需保存草稿，发布后才会公开。')).toBeInTheDocument()
-    expect((screen.getByLabelText('结构化内容 JSON') as HTMLTextAreaElement).value).toContain(mediaAsset.publicUrl)
+    expect(await screen.findByText('图片已应用到当前表单；仍需保存草稿，发布后才会公开。')).toBeInTheDocument()
+    expect(screen.getByAltText('切片照片')).toHaveAttribute('src', mediaAsset.publicUrl)
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
   })
 
@@ -225,12 +238,9 @@ describe('AdminApp', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AdminApp />)
-    fireEvent.change(await screen.findByLabelText('用户名'), { target: { value: 'admin' } })
-    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'local-password' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await loginToAdmin()
 
     expect(await screen.findByText(/媒体库加载失败：媒体数据库不可用/)).toBeInTheDocument()
-    expect(screen.queryByText('还没有上传图片。')).not.toBeInTheDocument()
+    expect(screen.queryByText(/还没有上传图片/)).not.toBeInTheDocument()
   })
-
 })

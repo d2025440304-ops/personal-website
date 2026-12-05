@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import {
   AdminApiError,
   createAdminContent,
@@ -20,6 +20,15 @@ import {
   type AdminRevision,
   type AdminSession,
 } from '../api/admin'
+import ContentForm from './ContentForm'
+import {
+  cloneContentRecord,
+  isContentRecord,
+  isSupportedImageFile,
+  prepareContentForSave,
+  serializeContent,
+  type ContentRecord,
+} from './contentFormState'
 import { CHANNEL_LABELS, CONTENT_TYPE_OPTIONS, TYPE_LABELS, typeLabel } from './contentTypes'
 import { bindMediaToContent, canBindMediaToType } from './mediaBinding'
 import './admin.css'
@@ -34,16 +43,12 @@ type Feedback = {
   text: string
 } | null
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function editableData(item: AdminContentItem) {
-  return item.draftData ?? item.data
+function editableData(item: AdminContentItem): ContentRecord {
+  return cloneContentRecord(item.draftData ?? item.data)
 }
 
 function serializedEditableData(item: AdminContentItem) {
-  return JSON.stringify(editableData(item), null, 2)
+  return serializeContent(editableData(item))
 }
 
 function editableMetadata(item: AdminContentItem) {
@@ -54,26 +59,13 @@ function editableMetadata(item: AdminContentItem) {
 }
 
 function itemTitle(item: AdminContentItem) {
-  const data = editableData(item)
-  if (!isRecord(data)) return item.slug
+  const data = item.draftData ?? item.data
+  if (!isContentRecord(data)) return item.slug
   for (const key of ['title', 'name', 'quote', 'label', 'lede']) {
     const value = data[key]
     if (typeof value === 'string' && value.length > 0) return value
   }
   return item.slug
-}
-
-function parseEditorJSON(text: string): unknown {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text)
-  } catch (error) {
-    throw new Error(`JSON 语法错误：${error instanceof Error ? error.message : '无法解析'}`)
-  }
-  if (!isRecord(parsed)) {
-    throw new Error('内容数据必须是一个 JSON 对象')
-  }
-  return parsed
 }
 
 function formatTime(value?: string) {
@@ -147,13 +139,14 @@ export default function AdminApp() {
   const [bootError, setBootError] = useState('')
   const [items, setItems] = useState<AdminContentItem[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [editorText, setEditorText] = useState('')
+  const [editorData, setEditorData] = useState<ContentRecord>({})
   const [slug, setSlug] = useState('')
   const [sortOrder, setSortOrder] = useState('100')
   const [query, setQuery] = useState('')
   const [revisions, setRevisions] = useState<AdminRevision[]>([])
   const [mediaAssets, setMediaAssets] = useState<AdminMediaAsset[]>([])
   const [mediaError, setMediaError] = useState('')
+  const [mediaDragOver, setMediaDragOver] = useState(false)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -166,7 +159,7 @@ export default function AdminApp() {
     setSelectedId(item.id)
     setSlug(item.draftSlug ?? item.slug)
     setSortOrder(String(item.draftSortOrder ?? item.sortOrder))
-    setEditorText(serializedEditableData(item))
+    setEditorData(editableData(item))
   }, [])
 
   const loadRevisions = useCallback(async (id: string) => {
@@ -192,11 +185,10 @@ export default function AdminApp() {
       selectItem(target)
     } else {
       setSelectedId(null)
-      setEditorText('')
+      setEditorData({})
       setRevisions([])
     }
   }, [selectItem])
-
 
   const loadMedia = useCallback(async () => {
     try {
@@ -238,7 +230,9 @@ export default function AdminApp() {
   const selected = items.find((item) => item.id === selectedId) ?? null
   const selectedMetadata = selected ? editableMetadata(selected) : null
   const editorDirty = selected !== null && selectedMetadata !== null && (
-    editorText !== serializedEditableData(selected) || slug !== selectedMetadata.slug || sortOrder !== selectedMetadata.sortOrder
+    serializeContent(editorData) !== serializedEditableData(selected)
+    || slug !== selectedMetadata.slug
+    || sortOrder !== selectedMetadata.sortOrder
   )
 
   const filteredItems = useMemo(() => {
@@ -299,10 +293,11 @@ export default function AdminApp() {
       if (!Number.isInteger(parsedSortOrder) || parsedSortOrder < -9999 || parsedSortOrder > 9999) {
         throw new Error('排序值必须是 -9999 到 9999 之间的整数')
       }
+      const prepared = prepareContentForSave(selected.type, slug, editorData)
       const updated = await saveAdminDraft(selected.id, {
         slug: slug.trim(),
         sortOrder: parsedSortOrder,
-        data: parseEditorJSON(editorText),
+        data: prepared,
       }, requireCsrf())
       upsertItem(updated)
       setFeedback({ kind: 'ok', text: '草稿已保存；公开页面还没有变化。' })
@@ -340,7 +335,7 @@ export default function AdminApp() {
       if (remaining[0]) selectItem(remaining[0])
       else {
         setSelectedId(null)
-        setEditorText('')
+        setEditorData({})
         setRevisions([])
       }
       setFeedback({ kind: 'ok', text: '内容已删除。' })
@@ -357,26 +352,71 @@ export default function AdminApp() {
     })
   }
 
-  const handleMediaUpload = (event: FormEvent<HTMLInputElement>) => {
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
-    void runAction('upload-media', async () => {
-      const asset = await uploadAdminMedia(file, requireCsrf())
-      setMediaAssets((current) => [asset, ...current.filter((item) => item.id !== asset.id)])
+  const uploadFilesToLibrary = async (files: File[], bindLatestToSelected: boolean) => {
+    const valid = files.filter(isSupportedImageFile)
+    if (valid.length === 0) {
+      setFeedback({ kind: 'error', text: '仅支持 JPG、PNG 或静态 WebP 图片' })
+      return
+    }
+    await runAction('upload-media', async () => {
+      const csrf = requireCsrf()
+      let lastAsset: AdminMediaAsset | null = null
+      for (const file of valid) {
+        const asset = await uploadAdminMedia(file, csrf)
+        lastAsset = asset
+        setMediaAssets((current) => [asset, ...current.filter((item) => item.id !== asset.id)])
+      }
       setMediaError('')
-      setFeedback({ kind: 'ok', text: `图片已处理为 WebP（${asset.width}×${asset.height}）。` })
+      if (!lastAsset) return
+      if (bindLatestToSelected && selected && canBindMediaToType(selected.type)) {
+        setEditorData((current) => bindMediaToContent(selected.type, current, lastAsset))
+        setFeedback({
+          kind: 'ok',
+          text: `图片已处理为 WebP（${lastAsset.width}×${lastAsset.height}）并填入当前条目；仍需保存草稿，发布后才会公开。`,
+        })
+      } else {
+        setFeedback({
+          kind: 'ok',
+          text: valid.length > 1
+            ? `已上传 ${valid.length} 张图片，均已转为 WebP。`
+            : `图片已处理为 WebP（${lastAsset.width}×${lastAsset.height}）。`,
+        })
+      }
     })
+  }
+
+  const handleMediaInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(event.currentTarget.files ?? [])]
+    event.currentTarget.value = ''
+    if (files.length === 0) return
+    void uploadFilesToLibrary(files, false)
+  }
+
+  const handleMediaZoneDragOver = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    if (busyAction === null) setMediaDragOver(true)
+  }
+
+  const handleMediaZoneDragLeave = (event: DragEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+    setMediaDragOver(false)
+  }
+
+  const handleMediaZoneDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    setMediaDragOver(false)
+    if (busyAction !== null) return
+    const files = [...event.dataTransfer.files]
+    if (files.length > 0) {
+      void uploadFilesToLibrary(files, false)
+    }
   }
 
   const handleBindMedia = (asset: AdminMediaAsset) => {
     if (!selected) return
     void runAction('bind-media', async () => {
-      const parsed = parseEditorJSON(editorText)
-      const bound = bindMediaToContent(selected.type, parsed, asset)
-      setEditorText(JSON.stringify(bound, null, 2))
-      setFeedback({ kind: 'ok', text: '图片已写入 JSON 编辑器；仍需保存草稿，发布后才会公开。' })
+      setEditorData((current) => bindMediaToContent(selected.type, current, asset))
+      setFeedback({ kind: 'ok', text: '图片已应用到当前表单；仍需保存草稿，发布后才会公开。' })
     })
   }
 
@@ -403,7 +443,7 @@ export default function AdminApp() {
     void runAction('create', async () => {
       const parsedSortOrder = Number(createSortOrder)
       if (!Number.isInteger(parsedSortOrder)) throw new Error('排序值必须是整数')
-      const template = JSON.parse(JSON.stringify(option.template)) as Record<string, unknown>
+      const template = cloneContentRecord(option.template)
       const normalizedSlug = createSlug.trim()
       if (typeof template.id === 'string') template.id = normalizedSlug
       if (typeof template.key === 'string') template.key = normalizedSlug
@@ -538,7 +578,7 @@ export default function AdminApp() {
 
               <div className="admin-fields">
                 <label>
-                  slug
+                  页面标识（slug）
                   <input value={slug} onChange={(event) => setSlug(event.target.value)} disabled={busyAction !== null} />
                 </label>
                 <label>
@@ -547,21 +587,33 @@ export default function AdminApp() {
                 </label>
               </div>
 
-              <label className="admin-json">
-                结构化内容 JSON
-                <textarea value={editorText} onChange={(event) => setEditorText(event.target.value)} disabled={busyAction !== null} spellCheck={false} />
-              </label>
+              <ContentForm
+                channel={selected.channel}
+                type={selected.type}
+                data={editorData}
+                disabled={busyAction !== null}
+                uploading={busyAction === 'upload-media'}
+                onChange={setEditorData}
+                onUploadAndBind={(file) => uploadFilesToLibrary([file], true)}
+                onInvalidFile={(text) => setFeedback({ kind: 'error', text })}
+              />
 
-
-              <section className="admin-media">
+              <section
+                className={`admin-media ${mediaDragOver ? 'admin-media--drag-over' : ''}`}
+                onDragOver={handleMediaZoneDragOver}
+                onDragEnter={handleMediaZoneDragOver}
+                onDragLeave={handleMediaZoneDragLeave}
+                onDrop={handleMediaZoneDrop}
+                aria-label="图片媒体库"
+              >
                 <div className="admin-media__head">
                   <div>
                     <h3>图片媒体库</h3>
-                    <p className="admin-muted">上传后统一转为 WebP；写入 JSON 只是改编辑器，仍需保存草稿并发布。</p>
+                    <p className="admin-muted">拖拽图片到此区域，或点击打开 Finder 选择上传（支持多选，自动转 WebP）；点「设为当前图片」不会自动提交，记得保存草稿并发布。</p>
                   </div>
                   <label className={`admin-button admin-button--primary admin-upload ${busyAction !== null ? 'admin-upload--disabled' : ''}`}>
                     {busyAction === 'upload-media' ? '上传中…' : '上传图片'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleMediaUpload} disabled={busyAction !== null} />
+                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleMediaInputChange} disabled={busyAction !== null} />
                   </label>
                 </div>
                 {mediaError && <p className="admin-alert admin-alert--error">媒体库加载失败：{mediaError}</p>}
@@ -573,7 +625,7 @@ export default function AdminApp() {
                         <figcaption>
                           <span>{asset.width}×{asset.height} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB</span>
                           <span className="admin-media-card__actions">
-                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset)} disabled={busyAction !== null || !canBindMediaToType(selected.type)}>写入 JSON</button>
+                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset)} disabled={busyAction !== null || !canBindMediaToType(selected.type)}>设为当前图片</button>
                             <button className="admin-button admin-button--ghost" type="button" onClick={() => handleCopyMediaURL(asset)} disabled={busyAction !== null}>复制 URL</button>
                             <button className="admin-button admin-button--ghost" type="button" onClick={() => handleDeleteMedia(asset)} disabled={busyAction !== null}>删除</button>
                           </span>
@@ -581,8 +633,8 @@ export default function AdminApp() {
                       </figure>
                     ))}
                   </div>
-                ) : !mediaError && <p className="admin-muted">还没有上传图片。</p>}
-                {selected && !canBindMediaToType(selected.type) && <p className="admin-muted">当前类型没有图片字段；生活切片和项目档案可以直接写入。</p>}
+                ) : !mediaError && <p className="admin-muted">还没有上传图片，可将图片直接拖到这里或点击右上角上传。</p>}
+                {selected && !canBindMediaToType(selected.type) && <p className="admin-muted">当前类型没有图片字段；生活切片和项目档案可以直接设为当前图片。</p>}
               </section>
 
               <section className="admin-revisions">

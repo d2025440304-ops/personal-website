@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"strings"
@@ -18,26 +19,58 @@ import (
 const adminSessionCookie = "pw_admin_session"
 
 type loginLimiter struct {
-	mu       sync.Mutex
-	max      int
-	window   time.Duration
-	attempts map[string][]time.Time
+	mu        sync.Mutex
+	max       int
+	window    time.Duration
+	attempts  map[string][]time.Time
+	lastSweep time.Time
 }
+
+const loginLimiterMaxKeys = 4096
 
 func newLoginLimiter(max int, window time.Duration) *loginLimiter {
 	return &loginLimiter{max: max, window: window, attempts: make(map[string][]time.Time)}
 }
 
-func (l *loginLimiter) allow(key string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	cutoff := now.Add(-l.window)
-	kept := l.attempts[key][:0]
-	for _, attempt := range l.attempts[key] {
+func pruneLoginAttempts(attempts []time.Time, cutoff time.Time) []time.Time {
+	kept := attempts[:0]
+	for _, attempt := range attempts {
 		if attempt.After(cutoff) {
 			kept = append(kept, attempt)
 		}
 	}
+	return kept
+}
+
+func (l *loginLimiter) sweepLocked(now time.Time) {
+	if now.Sub(l.lastSweep) < l.window {
+		return
+	}
+	cutoff := now.Add(-l.window)
+	for key, attempts := range l.attempts {
+		kept := pruneLoginAttempts(attempts, cutoff)
+		if len(kept) == 0 {
+			delete(l.attempts, key)
+		} else {
+			l.attempts[key] = kept
+		}
+	}
+	l.lastSweep = now
+}
+
+func (l *loginLimiter) allow(key string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.sweepLocked(now)
+	// key 由 IP + 用户名组成，恶意请求可以制造大量用户名。容量满时拒绝新 key；
+	// 不能清空已有状态，否则攻击者能用假 key 洗掉真实用户名的限流记录。
+	if len(l.attempts) >= loginLimiterMaxKeys {
+		if _, exists := l.attempts[key]; !exists {
+			return false
+		}
+	}
+	cutoff := now.Add(-l.window)
+	kept := pruneLoginAttempts(l.attempts[key], cutoff)
 	if len(kept) >= l.max {
 		l.attempts[key] = kept
 		return false
@@ -60,8 +93,14 @@ func clientIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-// decodeJSONBody 限制请求体大小并拒绝顶层未知字段，避免管理接口被无边界 JSON 灌入。
+// decodeJSONBody 要求真正的 application/json，限制请求体大小并拒绝顶层未知字段。
+// Content-Type 也是 CSRF 防线：application/json 会触发浏览器预检，攻击者不能用 text/plain/no-cors 绕过。
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any) bool {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || strings.ToLower(mediaType) != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json")
+		return false
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

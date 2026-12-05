@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Hero from './components/Hero'
 import About from './components/About'
 
@@ -24,6 +24,27 @@ describe('Hero：技术频道首屏', () => {
     expect(document.querySelector('.hero__lede')?.textContent).toContain('大一，后端方向')
     expect(screen.getByRole('link', { name: '看项目' })).toHaveAttribute('href', '#projects')
     expect(screen.getByRole('link', { name: '联系我' })).toHaveAttribute('href', '#contact')
+  })
+
+  it('头像是可访问的本人登录入口，Esc 与外部点击可关闭', () => {
+    render(<Hero />)
+    const trigger = screen.getByRole('button', { name: '打开本人登录入口' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: '本人登录' })).toHaveAttribute('href', '/?admin=1')
+
+    const loginLink = screen.getByRole('link', { name: '本人登录' })
+    loginLink.focus()
+    fireEvent.keyDown(loginLink, { key: 'Escape' })
+    expect(screen.queryByRole('link', { name: '本人登录' })).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+
+    fireEvent.click(trigger)
+    expect(screen.getByRole('link', { name: '本人登录' })).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('link', { name: '本人登录' })).not.toBeInTheDocument()
   })
 
   it('是 #top 锚点，含屋顶切片与压暗装饰层', () => {

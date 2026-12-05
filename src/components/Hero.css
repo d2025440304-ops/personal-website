@@ -119,6 +119,7 @@
 }
 
 .hero__portrait {
+  position: relative;
   justify-self: end;
   width: min(168px, 15vw);
   margin-bottom: 4px;
@@ -141,6 +142,54 @@
   font-size: 0.68rem;
   line-height: 1.55;
   color: rgb(240 239 234 / 68%);
+}
+
+.hero__portrait-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hero__portrait-button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+
+.hero__owner-login {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 4;
+  min-width: 156px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  background: rgb(7 7 8 / 96%);
+  box-shadow: 0 14px 38px rgb(0 0 0 / 36%);
+}
+
+.hero__owner-login a {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.hero__owner-login a:hover,
+.hero__owner-login a:focus-visible {
+  color: var(--signal);
+}
+
+.hero__owner-login span {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--text-soft);
 }
 
 .hero__next {
@@ -224,7 +273,7 @@
 
   .hero__portrait {
     order: -1;
-    position: static;
+    position: relative;
     width: 100%;
     margin: 0 0 18px;
     padding-bottom: 16px;
@@ -239,6 +288,18 @@
     width: 56px;
     height: 56px;
     flex-shrink: 0;
+  }
+
+  .hero__portrait-button {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .hero__owner-login {
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: 0;
+    right: auto;
   }
 
   .hero__portrait figcaption {

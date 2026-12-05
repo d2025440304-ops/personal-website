@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import rooftopSky from '../assets/rooftop-sky.webp'
 import avatar from '../assets/avatar.webp'
 import './Hero.css'
@@ -12,6 +12,32 @@ const TITLE_LINES = ['楼顶的天空很宽，', '楼下的代码很长。']
 const SLICES = [0, 1, 2, 3, 4]
 
 function Hero() {
+  const [loginOpen, setLoginOpen] = useState(false)
+  const portraitRef = useRef<HTMLElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  // 入口弹层只负责导航到后台，不把登录表单复制进公开首屏。
+  useEffect(() => {
+    if (!loginOpen) return
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (portraitRef.current && event.target instanceof Node && !portraitRef.current.contains(event.target)) {
+        setLoginOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setLoginOpen(false)
+      // 如果焦点在弹层里，关闭后归还给触发按钮；否则 Tab 顺序会突然丢回文档开头。
+      if (portraitRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [loginOpen])
+
   return (
     <section className="hero hero--tech" id="top">
       <div className="hero__media" aria-hidden="true">
@@ -58,8 +84,24 @@ function Hero() {
           </div>
         </div>
 
-        <figure className="hero__portrait">
-          <img src={avatar} alt="Dai 的个人头像" width="260" height="260" />
+        <figure className="hero__portrait" ref={portraitRef}>
+          <button
+            type="button"
+            ref={triggerRef}
+            className="hero__portrait-button"
+            aria-label="打开本人登录入口"
+            aria-expanded={loginOpen}
+            aria-controls="owner-login-entry"
+            onClick={() => setLoginOpen((open) => !open)}
+          >
+            <img src={avatar} alt="" width="260" height="260" />
+          </button>
+          {loginOpen && (
+            <div className="hero__owner-login" id="owner-login-entry">
+              <a href="/?admin=1">本人登录</a>
+              <span>内容管理入口</span>
+            </div>
+          )}
           <figcaption>C / C++ · macOS</figcaption>
         </figure>
       </div>

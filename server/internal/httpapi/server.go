@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/d2025440304-ops/personal-website/server/internal/media"
@@ -100,7 +101,24 @@ func (s *Server) routes() {
 
 // Handler 返回包完横切关注点的根 handler。
 func (s *Server) Handler() http.Handler {
-	return s.withLogging(s.withCORS(s.mux))
+	return s.withLogging(s.withSecurityHeaders(s.withCORS(s.mux)))
+}
+
+// withSecurityHeaders 放置 API 的基础浏览器安全头。
+// 管理响应统一 no-store；媒体文件的长缓存仍由 /media/ handler 自己覆盖。
+func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Frame-Options", "DENY")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/v1/admin/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
@@ -226,15 +244,17 @@ func (s *Server) withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
+			// 无论是否允许，这个响应都随 Origin 变化；缓存层必须按 Origin 分开。
+			w.Header().Add("Vary", "Origin")
 			if _, ok := s.allowedOrigins[origin]; ok {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
-				w.Header().Add("Vary", "Origin")
 			}
 		}
 
+		_, originAllowed := s.allowedOrigins[origin]
 		if r.Method == http.MethodOptions {
-			if _, ok := s.allowedOrigins[origin]; !ok {
+			if !originAllowed {
 				writeError(w, http.StatusForbidden, "origin_not_allowed", "origin is not allowed")
 				return
 			}
@@ -242,6 +262,16 @@ func (s *Server) withCORS(next http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token")
 			w.WriteHeader(http.StatusNoContent)
 			return
+		}
+
+		// CORS 响应头只能阻止浏览器读取响应，不能阻止 simple/no-cors 请求到达服务端。
+		// 对会产生副作用的方法，白名单 Origin 和 Fetch Metadata 必须在服务端再挡一层。
+		if !isSafeMethod(r.Method) {
+			fetchSite := r.Header.Get("Sec-Fetch-Site")
+			if (origin != "" && !originAllowed) || fetchSite == "cross-site" {
+				writeError(w, http.StatusForbidden, "origin_not_allowed", "origin is not allowed")
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})

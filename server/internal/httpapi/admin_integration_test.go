@@ -136,6 +136,9 @@ func TestAdminContentLifecycleIntegration(t *testing.T) {
 	if cookie == nil || !cookie.HttpOnly {
 		t.Fatal("expected HttpOnly admin session cookie")
 	}
+	if cookie.Path != "/" || cookie.SameSite != http.SameSiteLaxMode || cookie.MaxAge <= 0 || cookie.Secure {
+		t.Fatalf("unexpected admin cookie attributes: %+v", cookie)
+	}
 
 	noteData := map[string]any{
 		"id": "note-admin-test", "kind": "笔记", "date": "2026-12", "title": "后台集成测试", "topic": "测试", "summary": "发布版本",

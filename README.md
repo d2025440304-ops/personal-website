@@ -50,15 +50,16 @@ npm run server:test    # Go 单元测试；设置 TEST_DATABASE_URL 后包含 Po
 npm run seed:export    # src/data 静态兜底内容变更后，重新导出数据库 seed
 ```
 
-后台入口：`http://localhost:5173/?admin=1`。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。媒体库可上传 JPEG/PNG/静态 WebP，服务端校验 magic bytes、解码图片、按 EXIF 转正、限制尺寸并统一重编码为 WebP；生活切片可写入顶层 `image` 字段，项目档案可写入 `shot.src/alt/width/height`。写入按钮只修改 JSON 编辑器，仍需保存草稿并发布才会公开。留言审核和生产部署仍未实现。
+后台入口：`http://localhost:5173/?admin=1`；技术频道首屏头像也可点击展开「本人登录」入口。本地开发请统一使用 `localhost` 访问前端和 API，不要混用 `127.0.0.1`；浏览器会把二者视作不同 site，`SameSite=Lax` 的登录 Cookie 不会跟随跨站 fetch 发送。第一版后台采用「元数据表单 + 结构化 JSON 编辑器」，不做富文本；后端仍会重新校验内容 schema、slug 与内部 `id/key` 一致性、每频道唯一 hero、CSRF 和 Session。媒体库可上传 JPEG/PNG/静态 WebP，服务端校验 magic bytes、解码图片、按 EXIF 转正、限制尺寸并统一重编码为 WebP；生活切片可写入顶层 `image` 字段，项目档案可写入 `shot.src/alt/width/height`。写入按钮只修改 JSON 编辑器，仍需保存草稿并发布才会公开。留言审核和生产部署仍未实现。
 
 Go 服务主要环境变量：
 
 ```bash
 DATABASE_URL='postgres://localhost:5432/personal_website_dev?sslmode=disable'
 APP_ADDR=':8080'
+APP_ENV=development                 # 生产必须设为 production；未知值会拒绝启动
 APP_ALLOWED_ORIGINS='http://localhost:5173,http://localhost:4173,https://dbexy.me'
-APP_SECURE_COOKIES=false   # 生产 HTTPS 必须为 true
+APP_SECURE_COOKIES=false   # 生产 HTTPS 必须为 true；APP_ENV=production 时若为 false 会拒绝启动
 APP_AUTO_MIGRATE=true
 APP_AUTO_SEED=true
 TEST_DATABASE_URL='postgres://localhost:5432/personal_website_test?sslmode=disable'

@@ -153,6 +153,9 @@ func buildMediaService(cfg config.Config, contentStore *store.ContentStore) (*me
 }
 
 func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) error {
+	if err := cfg.ValidateServe(); err != nil {
+		return err
+	}
 	if cfg.AutoMigrate {
 		if err := store.Migrate(ctx, pool); err != nil {
 			return fmt.Errorf("auto migrate: %w", err)

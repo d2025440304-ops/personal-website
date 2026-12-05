@@ -26,6 +26,7 @@ describe('admin api client', () => {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
+      headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
     }))
   })
 

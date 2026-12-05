@@ -101,6 +101,57 @@ test.describe('频道空间内容', () => {
     )
   })
 
+
+  test('技术：头像本人登录入口的桌面位置与键盘契约', async ({ page }) => {
+    await gotoSpace(page, 'tech')
+    const trigger = page.getByRole('button', { name: '打开本人登录入口' })
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const entry = page.locator('#owner-login-entry')
+    const loginLink = page.getByRole('link', { name: '本人登录' })
+    await expect(entry).toBeVisible()
+    await expect(loginLink).toHaveAttribute('href', '/?admin=1')
+
+    // 桌面端弹层在头像上方；DOM/axe 测不到这个真实几何关系。
+    const triggerBox = await trigger.boundingBox()
+    const entryBox = await entry.boundingBox()
+    expect(triggerBox).toBeTruthy()
+    expect(entryBox).toBeTruthy()
+    expect(entryBox!.y + entryBox!.height).toBeLessThan(triggerBox!.y)
+    expect(triggerBox!.y - (entryBox!.y + entryBox!.height)).toBeGreaterThanOrEqual(8)
+
+    // Tab 应自然进入链接；Esc 关闭后焦点归还触发器。
+    await page.keyboard.press('Tab')
+    await expect(loginLink).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
+  test('技术：移动端头像登录弹层在头像下方且不溢出视口', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoSpace(page, 'tech')
+    const trigger = page.getByRole('button', { name: '打开本人登录入口' })
+    await trigger.click()
+
+    const entry = page.locator('#owner-login-entry')
+    await expect(entry).toBeVisible()
+    const portraitBox = await page.locator('.hero__portrait').boundingBox()
+    const entryBox = await entry.boundingBox()
+    expect(portraitBox).toBeTruthy()
+    expect(entryBox).toBeTruthy()
+    expect(entryBox!.y).toBeGreaterThanOrEqual(portraitBox!.y + portraitBox!.height + 6)
+    expect(entryBox!.x).toBeGreaterThanOrEqual(0)
+    expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(390)
+
+    await page.mouse.click(340, 700)
+    await expect(entry).toBeHidden()
+  })
+
   test('技术：lightbox 放大 + Esc + 焦点管理', async ({ page }) => {
     await gotoSpace(page, 'tech')
     await page.getByRole('button', { name: '放大查看 QuickTranslate 截图' }).click()

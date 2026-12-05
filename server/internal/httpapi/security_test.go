@@ -1,0 +1,141 @@
+package httpapi
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestSecurityHeadersAndAdminResponsesAreNotStored(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/admin/session", nil)
+	rec := httptest.NewRecorder()
+
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	checks := map[string]string{
+		"X-Content-Type-Options": "nosniff",
+		"Referrer-Policy":        "no-referrer",
+		"X-Frame-Options":        "DENY",
+		"Cache-Control":          "no-store",
+	}
+	for header, expected := range checks {
+		if got := rec.Header().Get(header); got != expected {
+			t.Errorf("%s: expected %q, got %q", header, expected, got)
+		}
+	}
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Fatalf("unexpected api CSP: %q", csp)
+	}
+}
+
+func TestSecureCookieFlagPropagatesToSessionCookie(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+	server.secureCookies = true
+	rec := httptest.NewRecorder()
+	server.setAdminCookie(rec, "session-token", time.Now().Add(time.Hour))
+
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 || !cookies[0].Secure || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode {
+		t.Fatalf("unexpected secure session cookie attributes: %+v", cookies)
+	}
+}
+
+func TestJSONEndpointsRequireApplicationJSONContentType(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/login", strings.NewReader(`{"username":"admin","password":"x"}`))
+	req.Header.Set("Content-Type", "text/plain")
+	rec := httptest.NewRecorder()
+
+	server.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("text/plain login body should be rejected with 415, got %d", rec.Code)
+	}
+}
+
+func TestUnsafeRequestsRejectDisallowedOriginAndCrossSiteFetchMetadata(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+	for _, test := range []struct {
+		name      string
+		origin    string
+		fetchSite string
+	}{
+		{name: "disallowed origin", origin: "https://evil.example"},
+		{name: "cross-site metadata without origin", fetchSite: "cross-site"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/login", strings.NewReader(`{"username":"admin","password":"x"}`))
+			req.Header.Set("Content-Type", "application/json")
+			if test.origin != "" {
+				req.Header.Set("Origin", test.origin)
+			}
+			if test.fetchSite != "" {
+				req.Header.Set("Sec-Fetch-Site", test.fetchSite)
+			}
+			rec := httptest.NewRecorder()
+
+			server.Handler().ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusForbidden {
+				t.Fatalf("expected 403, got %d", rec.Code)
+			}
+		})
+	}
+}
+
+func TestUnsafeRequestFromAllowedOriginStillReachesHandler(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/login", strings.NewReader(`{"username":"admin","password":"wrong"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Sec-Fetch-Site", "same-site")
+	rec := httptest.NewRecorder()
+
+	server.Handler().ServeHTTP(rec, req)
+
+	// fakeStore 没有这个用户，所以 401 证明请求穿过 CORS 防线进入认证逻辑；403 才表示误伤。
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("allowed origin should reach authentication and get 401 here, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:5173" {
+		t.Fatalf("expected allowed CORS origin, got %q", got)
+	}
+}
+
+func TestLoginLimiterPrunesAndCapsAttemptKeys(t *testing.T) {
+	limiter := newLoginLimiter(2, time.Minute)
+	now := time.Unix(1_800_000_000, 0)
+	if !limiter.allow("ip|user", now) || !limiter.allow("ip|user", now) {
+		t.Fatal("first two attempts should be allowed")
+	}
+	if limiter.allow("ip|user", now) {
+		t.Fatal("third attempt inside window should be limited")
+	}
+	if !limiter.allow("ip|user", now.Add(2*time.Minute)) {
+		t.Fatal("expired attempts should be pruned")
+	}
+
+	for i := 0; i < loginLimiterMaxKeys+100; i++ {
+		limiter.allow(fmt.Sprintf("ip|user-%d", i), now.Add(3*time.Minute))
+	}
+	limiter.mu.Lock()
+	gotKeys := len(limiter.attempts)
+	_, firstKeySurvived := limiter.attempts["ip|user-0"]
+	limiter.mu.Unlock()
+	if gotKeys > loginLimiterMaxKeys {
+		t.Fatalf("limiter attempts map exceeded cap: %d keys", gotKeys)
+	}
+	if !firstKeySurvived {
+		t.Fatal("capacity pressure must not evict/reset existing limiter state")
+	}
+	if limiter.allow("ip|totally-new-user", now.Add(3*time.Minute)) {
+		t.Fatal("new keys should be rejected while the bounded limiter map is full")
+	}
+}

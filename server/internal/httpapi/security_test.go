@@ -60,6 +60,34 @@ func TestJSONEndpointsRequireApplicationJSONContentType(t *testing.T) {
 	}
 }
 
+func TestPreflightAllowsPrivateNetworkOnlyForAllowedOrigins(t *testing.T) {
+	server := newTestServer(&fakeStore{})
+
+	allowed := httptest.NewRequest(http.MethodOptions, "/api/v1/admin/session", nil)
+	allowed.Header.Set("Origin", "https://dbexy.me")
+	allowed.Header.Set("Access-Control-Request-Private-Network", "true")
+	recAllowed := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recAllowed, allowed)
+	if recAllowed.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 for allowed origin preflight, got %d", recAllowed.Code)
+	}
+	if got := recAllowed.Header().Get("Access-Control-Allow-Private-Network"); got != "true" {
+		t.Fatalf("expected Access-Control-Allow-Private-Network=true, got %q", got)
+	}
+
+	disallowed := httptest.NewRequest(http.MethodOptions, "/api/v1/admin/session", nil)
+	disallowed.Header.Set("Origin", "https://evil.example")
+	disallowed.Header.Set("Access-Control-Request-Private-Network", "true")
+	recDisallowed := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recDisallowed, disallowed)
+	if recDisallowed.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for disallowed origin, got %d", recDisallowed.Code)
+	}
+	if got := recDisallowed.Header().Get("Access-Control-Allow-Private-Network"); got != "" {
+		t.Fatalf("disallowed origin must not receive private-network header, got %q", got)
+	}
+}
+
 func TestUnsafeRequestsRejectDisallowedOriginAndCrossSiteFetchMetadata(t *testing.T) {
 	server := newTestServer(&fakeStore{})
 	for _, test := range []struct {

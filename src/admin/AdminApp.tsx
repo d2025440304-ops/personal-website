@@ -153,6 +153,7 @@ export default function AdminApp() {
   const [createType, setCreateType] = useState(0)
   const [createSlug, setCreateSlug] = useState('')
   const [createSortOrder, setCreateSortOrder] = useState('100')
+  const [mobilePane, setMobilePane] = useState<'list' | 'editor'>('list')
   const revisionSeq = useRef(0)
 
   const applyItem = useCallback((item: AdminContentItem) => {
@@ -457,6 +458,7 @@ export default function AdminApp() {
       setCreateOpen(false)
       setCreateSlug('')
       await loadItems(created.id)
+      setMobilePane('editor')
       setFeedback({ kind: 'ok', text: '已创建草稿；编辑后需要发布才会公开。' })
     })
   }
@@ -495,12 +497,12 @@ export default function AdminApp() {
         </div>
         <div className="admin-topbar__actions">
           <a className="admin-button admin-button--ghost" href="/">返回网站</a>
-          <span className="admin-muted">{session.username}</span>
+          <span className="admin-muted admin-topbar__user" title={session.username}>{session.username}</span>
           <button className="admin-button" type="button" onClick={handleLogout} disabled={busyAction !== null}>退出</button>
         </div>
       </header>
 
-      <div className="admin-layout">
+      <div className={`admin-layout admin-layout--mobile-${mobilePane}`}>
         <aside className="admin-sidebar">
           <div className="admin-sidebar__tools">
             <input aria-label="搜索内容" placeholder="搜索标题 / slug / 类型" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -541,6 +543,7 @@ export default function AdminApp() {
                     onClick={() => {
                       if (item.id !== selectedId && editorDirty && !window.confirm('当前编辑还没有保存，切换后会丢弃这些输入。确认切换吗？')) return
                       selectItem(item)
+                      setMobilePane('editor')
                     }}
                   >
                     <span>{itemTitle(item)}</span>
@@ -558,6 +561,13 @@ export default function AdminApp() {
             <>
               <div className="admin-editor__head">
                 <div>
+                  <button
+                    type="button"
+                    className="admin-button admin-button--ghost admin-mobile-back"
+                    onClick={() => setMobilePane('list')}
+                  >
+                    ← 返回内容列表（{items.length}）
+                  </button>
                   <p className="admin-kicker">{typeLabel(selected.channel, selected.type)}</p>
                   <h2>{itemTitle(selected)}</h2>
                   <p className="admin-muted">
@@ -609,7 +619,7 @@ export default function AdminApp() {
                 <div className="admin-media__head">
                   <div>
                     <h3>图片媒体库</h3>
-                    <p className="admin-muted">拖拽图片到此区域，或点击打开 Finder 选择上传（支持多选，自动转 WebP）；点「设为当前图片」不会自动提交，记得保存草稿并发布。</p>
+                    <p className="admin-muted">拖拽图片到此区域，或点击选择本地文件上传（支持多选，自动转 WebP）；点「设为当前图片」不会自动提交，记得保存草稿并发布。</p>
                   </div>
                   <label className={`admin-button admin-button--primary admin-upload ${busyAction !== null ? 'admin-upload--disabled' : ''}`}>
                     {busyAction === 'upload-media' ? '上传中…' : '上传图片'}

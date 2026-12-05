@@ -178,7 +178,7 @@ function VisualImageField({
       <div className="admin-image-field__head">
         <div>
           <h3>{title}</h3>
-          <p className="admin-muted">拖拽图片到这里，或点击打开 Finder 选择；上传后自动转 WebP 并填入当前条目。</p>
+          <p className="admin-muted">拖拽图片到这里，或点击选择本地文件（支持相册 / Finder）；上传后自动转 WebP 并填入当前条目。</p>
         </div>
         <div className="admin-image-field__head-actions">
           <button
@@ -187,7 +187,7 @@ function VisualImageField({
             disabled={disabled || uploading}
             onClick={() => fileInputRef.current?.click()}
           >
-            {uploading ? '上传中…' : imageUrl ? '替换图片' : '打开 Finder 选图'}
+            {uploading ? '上传中…' : imageUrl ? '替换图片' : '选图上传'}
           </button>
           {imageUrl && (
             <button
@@ -251,7 +251,7 @@ function VisualImageField({
             disabled={disabled || uploading}
             onClick={() => fileInputRef.current?.click()}
           >
-            <span>{dragOver ? '松手立即上传图片' : '将 JPG / PNG / WebP 拖到这里，或点击打开 Finder'}</span>
+            <span>{dragOver ? '松手立即上传图片' : '将 JPG / PNG / WebP 拖到这里，或点击选择本地图片'}</span>
             <small>也可以直接从下方「图片媒体库」选一张已上传图片</small>
           </button>
         )}

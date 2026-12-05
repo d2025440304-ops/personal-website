@@ -243,4 +243,25 @@ describe('AdminApp', () => {
     expect(await screen.findByText(/媒体库加载失败：媒体数据库不可用/)).toBeInTheDocument()
     expect(screen.queryByText(/还没有上传图片/)).not.toBeInTheDocument()
   })
+
+  it('移动端支持在内容列表与编辑区之间切屏', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const secondData = { ...noteData, id: 'note-2', title: '第二条笔记' }
+    const secondItem = { ...adminItem, id: 'study-study_note-note-2', slug: 'note-2', data: secondData }
+    const fetchMock = mockAdminFetch([adminItem, secondItem])
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { container } = render(<AdminApp />)
+    await loginToAdmin()
+    await screen.findAllByText('第二条笔记')
+
+    const layout = container.querySelector('.admin-layout')
+    expect(layout).toHaveClass('admin-layout--mobile-list')
+
+    fireEvent.click(screen.getByRole('button', { name: /第二条笔记/ }))
+    expect(layout).toHaveClass('admin-layout--mobile-editor')
+
+    fireEvent.click(screen.getByRole('button', { name: /返回内容列表（2）/ }))
+    expect(layout).toHaveClass('admin-layout--mobile-list')
+  })
 })

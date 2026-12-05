@@ -56,6 +56,17 @@
   gap: 10px;
 }
 
+.admin-topbar__user {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-mobile-back {
+  display: none;
+}
+
 .admin-layout {
   flex: 1;
   min-height: 0;
@@ -618,20 +629,85 @@
     overflow: visible;
   }
 
+  .admin-shell input,
+  .admin-shell textarea,
+  .admin-shell select,
+  .admin-login input {
+    /* 阻止 iOS Safari 在聚焦小于 16px 的输入框时自动放大页面 */
+    font-size: 16px;
+  }
+
+  .admin-button,
+  .admin-list__item,
+  .admin-list-field__controls .admin-button,
+  .admin-media-card__actions .admin-button {
+    min-height: 44px;
+  }
+
+  .admin-topbar {
+    padding:
+      calc(14px + env(safe-area-inset-top))
+      calc(16px + env(safe-area-inset-right))
+      14px
+      calc(16px + env(safe-area-inset-left));
+    gap: 12px;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-topbar__actions {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .admin-topbar__user {
+    max-width: 150px;
+    font-size: 0.85rem;
+  }
+
   .admin-layout {
-    grid-template-columns: 1fr;
+    display: block;
     overflow: visible;
+  }
+
+  .admin-layout--mobile-list .admin-editor {
+    display: none;
+  }
+
+  .admin-layout--mobile-editor .admin-sidebar {
+    display: none;
   }
 
   .admin-sidebar {
     border-right: 0;
-    border-bottom: 1px solid var(--line);
-    max-height: 52vh;
+    overflow: visible;
+    padding:
+      16px
+      calc(16px + env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
+  }
+
+  .admin-list {
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .admin-mobile-back {
+    display: inline-flex;
+    padding: 0;
+    margin-bottom: 10px;
+    color: var(--signal);
+    justify-content: flex-start;
   }
 
   .admin-editor {
     overflow: visible;
-    padding: 16px;
+    padding:
+      14px
+      calc(16px + env(safe-area-inset-right))
+      calc(32px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
   }
 
   .admin-editor__head {
@@ -640,13 +716,23 @@
     margin-bottom: 14px;
     flex-direction: column;
     align-items: stretch;
+    gap: 12px;
   }
 
-  .admin-topbar,
+  .admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
   .admin-media__head,
   .admin-image-field__head {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .admin-image-field__head-actions {
+    flex-wrap: wrap;
   }
 
   .admin-fields,
@@ -655,5 +741,24 @@
   .admin-form-grid--4,
   .admin-image-field__preview {
     grid-template-columns: 1fr;
+  }
+
+  .admin-list-field__row {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .admin-list-field__controls {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .admin-media__grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .admin-revisions li {
+    flex-wrap: wrap;
+    align-items: center;
   }
 }

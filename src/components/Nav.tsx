@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import avatarImg from '../assets/avatar.webp'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
+import { useSiteContent } from './siteContentContext'
 import './Nav.css'
 
 type Props = {
@@ -31,9 +32,13 @@ function detectActive(sectionIds: string[]): string | null {
 }
 
 function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
+  const { tech } = useSiteContent()
+  const settings = tech.settings
+  const avatarSrc = tech.hero.avatarImage?.trim() || avatarImg
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string | null>(null)
-  const sections = CHANNELS[channel].sections
+  const metaOverride = settings.channelMetas.find((m) => m.id === channel)
+  const sections = metaOverride?.sections?.length ? metaOverride.sections : CHANNELS[channel].sections
 
   useEffect(() => {
     const ids = sections.map((s) => s.id)
@@ -60,14 +65,16 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
     <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`} aria-label="主导航">
       <div className="container nav__inner">
         <a className="nav__logo" href="#top">
-          <img className="nav__avatar" src={avatarImg} alt="" width="26" height="26" />
-          <span>Dai</span>
+          <img className="nav__avatar" src={avatarSrc} alt="" width="26" height="26" />
+          <span>{settings.brandName || 'Dai'}</span>
         </a>
 
         {onChannelChange && (
           <div className="nav__channels" role="group" aria-label="切换频道">
             {CHANNEL_ORDER.map((id) => {
-              const meta = CHANNELS[id]
+              const baseMeta = CHANNELS[id]
+              const customMeta = settings.channelMetas.find((m) => m.id === id)
+              const label = customMeta?.label || baseMeta.label
               const isCurrent = id === channel
               return (
                 <button
@@ -75,10 +82,10 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
                   type="button"
                   aria-current={isCurrent ? 'page' : undefined}
                   className={`nav__channel ${isCurrent ? 'nav__channel--active' : ''}`}
-                  style={{ '--ch-hue': `var(${meta.hueVar})` } as CSSProperties}
+                  style={{ '--ch-hue': `var(${baseMeta.hueVar})` } as CSSProperties}
                   onClick={() => onChannelChange(id)}
                 >
-                  {meta.label}
+                  {label}
                 </button>
               )
             })}
@@ -105,7 +112,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
 
           {onOpenPortal && (
             <button type="button" className="nav__portal" onClick={onOpenPortal}>
-              门扉
+              {settings.portalButtonLabel || '门扉'}
             </button>
           )}
         </div>

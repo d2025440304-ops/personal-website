@@ -13,10 +13,12 @@ import path from 'node:path'
 const root = process.cwd()
 const require = createRequire(import.meta.url)
 const dataFiles = [
+  'src/data/channels.ts',
   'src/data/life.ts',
   'src/data/study.ts',
   'src/data/thoughts.ts',
   'src/data/projects.ts',
+  'src/data/tech.ts',
 ]
 
 function compileDataModules() {
@@ -56,6 +58,7 @@ try {
   const study = compiled.load('study')
   const thoughts = compiled.load('thoughts')
   const projects = compiled.load('projects')
+  const tech = compiled.load('tech')
 
   const items = []
 
@@ -99,6 +102,9 @@ try {
     add('thoughts', 'thought_fragment', fragment.id, index + 1, fragment)
   })
 
+  addHero('tech', tech.TECH_HERO)
+  add('tech', 'tech_about', 'about', 1, tech.TECH_ABOUT, 'tech-about')
+  add('tech', 'site_settings', 'settings', 1, tech.SITE_SETTINGS, 'tech-settings')
   projects.PROJECTS.forEach((project, index) => {
     add('tech', 'tech_project', project.key, index + 1, project)
   })

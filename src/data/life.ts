@@ -9,26 +9,31 @@
  */
 
 export const LIFE_HERO = {
+  kicker: '',
   lines: ['鸽群飞过黑夜，', '城市安静得像一张底片。'],
   lede: '不谈性能和架构，只留一抬头的瞬间、常听的唱片和桌边器物。',
   primaryLabel: '看切片',
   secondaryLabel: '日常坐标',
+  bgImage: '',
+  sectionTitle1: '切片',
+  sectionIntro1: '留给光线与散步的记录，点击任一条看完整随记与拍摄参数。',
+  sectionTitle2: '日常',
 }
 
 export const LIFE_CATEGORIES = ['全部', '光影', '城市', '日常'] as const
-export type LifeCategory = (typeof LIFE_CATEGORIES)[number]
+export type LifeCategory = string
 
 export type LifeMoment = {
   id: string
-  frameNo: string
-  date: string
-  location: string
-  category: Exclude<LifeCategory, '全部'>
+  frameNo?: string
+  date?: string
+  location?: string
+  category?: string
   title: string
   excerpt: string
-  exif: string
+  exif?: string
   /** 底片主色调（RGB 三元组），用于未放图时的暗室氛围构图 */
-  accentTint: string
+  accentTint?: string
   /** 预留真实照片地址；填入后自动替换为照片展示 */
   image?: string
 }
@@ -104,7 +109,7 @@ export const LIFE_MOMENTS: LifeMoment[] = [
 
 export type LifeRhythmGroup = {
   label: string
-  hueVar: string
+  hueVar?: string
   tags: string[]
 }
 

@@ -21,12 +21,12 @@ export type Project = {
   tech: string[]
   what: string
   /** 真实的技术点，来自仓库 */
-  detail: string
-  link: string
+  detail?: string
+  link?: string
   /** 构图：center 截图居中在上；split 文字左截图右；code 代码左文字右 */
-  layout: 'center' | 'split' | 'code'
+  layout?: 'center' | 'split' | 'code'
   /** 环境光颜色，对应 index.css 里的 --hue-* */
-  hue: string
+  hue?: string
   /** 没有截图的项目用代码面板代替 */
   shot?: Shot
   /** 代码内预置的互动演示；后台新增项目只能选已有实现 */

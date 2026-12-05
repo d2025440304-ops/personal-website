@@ -43,10 +43,34 @@ func TestValidateRejectsUnknownFields(t *testing.T) {
 	}
 }
 
-func TestValidateRejectsBadEnum(t *testing.T) {
-	data := json.RawMessage(`{"id":"x","frameNo":"1","date":"d","location":"l","category":"任意","title":"t","excerpt":"e","exif":"x","accentTint":"1 2 3"}`)
-	if err := Validate("life", "life_moment", data); err == nil {
-		t.Fatal("expected invalid category error")
+func TestValidateAllowsFreeformCategoryAndMinimalMoment(t *testing.T) {
+	data := json.RawMessage(`{"id":"x","category":"随手拍","title":"t","excerpt":"e","frameNo":"","exif":"","date":"","location":"","accentTint":""}`)
+	if err := Validate("life", "life_moment", data); err != nil {
+		t.Fatalf("expected freeform category and empty metadata to pass, got %v", err)
+	}
+}
+
+func TestValidateTechHeroAboutAndSiteSettings(t *testing.T) {
+	hero := json.RawMessage(`{"kicker":"Dai","lines":["第一行"],"lede":"副标题","primaryLabel":"看项目","secondaryLabel":"","bgImage":"https://cdn.example/bg.webp","avatarCaption":"C++"}`)
+	if err := Validate("tech", "hero", hero); err != nil {
+		t.Fatalf("tech hero failed: %v", err)
+	}
+
+	about := json.RawMessage(`{"title":"关于","lede":"","milestones":[{"index":"01","label":"工具","hue":"var(--hue-qt)","text":"随便写"}],"factGroups":[{"term":"常用","items":["Go"]}]}`)
+	if err := Validate("tech", "tech_about", about); err != nil {
+		t.Fatalf("tech about failed: %v", err)
+	}
+
+	settings := json.RawMessage(`{"brandName":"Dai","portalButtonLabel":"门扉","channelMetas":[{"id":"tech","index":"01","label":"技术","portalDesc":"项目","sections":[{"id":"projects","label":"项目"}]}],"contactLedes":{"tech":"联系我"}}`)
+	if err := Validate("tech", "site_settings", settings); err != nil {
+		t.Fatalf("site settings failed: %v", err)
+	}
+}
+
+func TestValidateRejectsInvalidProjectLayout(t *testing.T) {
+	data := json.RawMessage(`{"key":"x","name":"x","what":"w","layout":"diagonal"}`)
+	if err := Validate("tech", "tech_project", data); err == nil {
+		t.Fatal("expected invalid project layout error")
 	}
 }
 

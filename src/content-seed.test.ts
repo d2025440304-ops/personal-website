@@ -4,6 +4,7 @@ import { LIFE_HERO, LIFE_MOMENTS, LIFE_RHYTHM } from './data/life'
 import { STUDY_HERO, STUDY_NOTES, STUDY_TRACKS } from './data/study'
 import { THOUGHTS_ESSAYS, THOUGHTS_FRAGMENTS, THOUGHTS_HERO } from './data/thoughts'
 import { PROJECTS } from './data/projects'
+import { SITE_SETTINGS, TECH_ABOUT, TECH_HERO } from './data/tech'
 
 type SeedItem = {
   id: string
@@ -23,19 +24,22 @@ function items(type: string) {
 }
 
 describe('server seed 与静态兜底内容一致性', () => {
-  it('导出当前 33 条公开内容', () => {
-    expect(seed.items).toHaveLength(33)
-    expect(new Set(seed.items.map((item) => item.id)).size).toBe(33)
+  it('导出当前 36 条公开内容', () => {
+    expect(seed.items).toHaveLength(36)
+    expect(new Set(seed.items.map((item) => item.id)).size).toBe(36)
     for (const item of seed.items) {
       expect(item.status).toBe('published')
       expect(item.data).toBeTruthy()
     }
   })
 
-  it('频道 hero 与原始数据一致', () => {
+  it('频道 hero 与全局配置与原始数据一致', () => {
     expect(seed.items.find((item) => item.id === 'life-hero')?.data).toEqual(LIFE_HERO)
     expect(seed.items.find((item) => item.id === 'study-hero')?.data).toEqual(STUDY_HERO)
     expect(seed.items.find((item) => item.id === 'thoughts-hero')?.data).toEqual(THOUGHTS_HERO)
+    expect(seed.items.find((item) => item.id === 'tech-hero')?.data).toEqual(TECH_HERO)
+    expect(seed.items.find((item) => item.id === 'tech-about')?.data).toEqual(TECH_ABOUT)
+    expect(seed.items.find((item) => item.id === 'tech-settings')?.data).toEqual(SITE_SETTINGS)
   })
 
   it('各类条目数量和数据一致', () => {

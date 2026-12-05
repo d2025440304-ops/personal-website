@@ -45,7 +45,7 @@ describe('LifeView：胶片切片', () => {
     expect(cards).toHaveLength(LIFE_MOMENTS.length)
     for (const m of LIFE_MOMENTS) {
       expect(screen.getByText(m.title)).toBeInTheDocument()
-      expect(screen.getByText(m.location)).toBeInTheDocument()
+      expect(screen.getByText(m.location ?? '')).toBeInTheDocument()
       expect(screen.getByText(`FRAME ${m.frameNo}`)).toBeInTheDocument()
     }
   })
@@ -74,7 +74,7 @@ describe('LifeView：胶片切片', () => {
     // exif 同时在弹窗的底片构图与元信息里出现两次，excerpt 在卡片与弹窗各一份——都在弹窗内断言
     const inModal = within(modal)
     expect(inModal.getByText(`${first.location} · ${first.date}`)).toBeInTheDocument()
-    expect(inModal.getAllByText(first.exif).length).toBeGreaterThanOrEqual(2)
+    expect(inModal.getAllByText(first.exif ?? '').length).toBeGreaterThanOrEqual(2)
     expect(inModal.getByText(first.excerpt)).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })

@@ -2,13 +2,33 @@ import { LIFE_HERO, LIFE_MOMENTS, LIFE_RHYTHM, type LifeMoment, type LifeRhythmG
 import { STUDY_HERO, STUDY_NOTES, STUDY_TRACKS, type StudyNote, type StudyTrack } from './study'
 import { THOUGHTS_ESSAYS, THOUGHTS_FRAGMENTS, THOUGHTS_HERO, type ThoughtEssay, type ThoughtFragment } from './thoughts'
 import { PROJECTS, type Project } from './projects'
+import {
+  SITE_SETTINGS,
+  TECH_ABOUT,
+  TECH_HERO,
+  type SiteSettingsContent,
+  type TechAboutContent,
+} from './tech'
 
-/** 非技术频道共用首屏文案结构 */
+/** 四个频道共用的首屏文案与背景配置 */
 export type ChannelHeroContent = {
+  kicker?: string
   lines: string[]
   lede: string
-  primaryLabel: string
-  secondaryLabel: string
+  primaryLabel?: string
+  secondaryLabel?: string
+  bgImage?: string
+  bgAlt?: string
+  avatarImage?: string
+  avatarCaption?: string
+  scrollHint?: string
+  dovesQuote?: string
+  dovesImage?: string
+  sectionTitle1?: string
+  sectionIntro1?: string
+  sectionTitle2?: string
+  sectionIntro2?: string
+  projectLinkLabel?: string
 }
 
 /** 公开站点当前支持运行时替换的内容；布局、互动演示与视觉系统仍由代码控制。 */
@@ -29,6 +49,9 @@ export type SiteContent = {
     fragments: ThoughtFragment[]
   }
   tech: {
+    hero: ChannelHeroContent
+    about: TechAboutContent
+    settings: SiteSettingsContent
     projects: Project[]
   }
 }
@@ -51,6 +74,9 @@ export const STATIC_SITE_CONTENT: SiteContent = {
     fragments: THOUGHTS_FRAGMENTS,
   },
   tech: {
+    hero: TECH_HERO,
+    about: TECH_ABOUT,
+    settings: SITE_SETTINGS,
     projects: PROJECTS,
   },
 }

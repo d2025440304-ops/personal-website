@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminApp from './AdminApp'
 
 function jsonResponse(status: number, payload: unknown) {
@@ -162,7 +162,8 @@ describe('AdminApp', () => {
     await screen.findAllByText('第二条笔记')
 
     fireEvent.change(screen.getByLabelText('标题'), { target: { value: '还没保存的标题' } })
-    fireEvent.click(screen.getByRole('button', { name: /第二条笔记/ }))
+    const listNav = screen.getByRole('navigation', { name: '内容列表' })
+    fireEvent.click(within(listNav).getByRole('button', { name: /第二条笔记/ }))
 
     expect(confirmMock).toHaveBeenCalled()
     expect(screen.getByLabelText('标题')).toHaveValue('还没保存的标题')
@@ -258,10 +259,73 @@ describe('AdminApp', () => {
     const layout = container.querySelector('.admin-layout')
     expect(layout).toHaveClass('admin-layout--mobile-list')
 
-    fireEvent.click(screen.getByRole('button', { name: /第二条笔记/ }))
+    const listNav = screen.getByRole('navigation', { name: '内容列表' })
+    fireEvent.click(within(listNav).getByRole('button', { name: /第二条笔记/ }))
     expect(layout).toHaveClass('admin-layout--mobile-editor')
 
-    fireEvent.click(screen.getByRole('button', { name: /返回内容列表（2）/ }))
+    fireEvent.click(screen.getByRole('button', { name: '实时预览' }))
+    expect(layout).toHaveClass('admin-layout--mobile-preview')
+
+    fireEvent.click(screen.getByRole('button', { name: /目录（2）/ }))
     expect(layout).toHaveClass('admin-layout--mobile-list')
+  })
+
+  it('支持同屏实时预览按键同步、频道筛选与一键保存并发布', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const heroItem = {
+      ...adminItem,
+      id: 'tech-hero',
+      channel: 'tech',
+      type: 'hero',
+      slug: 'hero',
+      sortOrder: 0,
+      data: {
+        kicker: 'Dai',
+        lines: ['旧大标题'],
+        lede: '旧副标题导语',
+        primaryLabel: '看项目',
+        secondaryLabel: '联系我',
+      },
+    }
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/api/v1/admin/session')) return jsonResponse(200, { authenticated: false })
+      if (url.endsWith('/api/v1/admin/login')) {
+        return jsonResponse(200, { authenticated: true, user: { id: 'admin-1', username: 'admin' }, csrfToken: 'csrf-token' })
+      }
+      if (url.endsWith('/api/v1/admin/content')) return jsonResponse(200, { items: [heroItem, adminItem] })
+      if (url.includes('/publish')) return jsonResponse(200, { item: { ...heroItem, version: 2 } })
+      if (init?.method === 'PATCH') return jsonResponse(200, { item: { ...heroItem, draftData: JSON.parse(String(init.body)).data } })
+      if (url.includes('/revisions')) return jsonResponse(200, { items: [] })
+      if (url.includes('/api/v1/admin/media')) return jsonResponse(200, { items: [] })
+      throw new Error(`unexpected ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    await loginToAdmin()
+
+    await screen.findByLabelText('首屏导语')
+    const preview = screen.getByRole('region', { name: '同屏实时预览' })
+    expect(within(preview).getByText('旧副标题导语')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('首屏导语'), { target: { value: '实时更改后的导语' } })
+    expect(within(preview).getByText('实时更改后的导语')).toBeInTheDocument()
+
+    // 收起/展开目录与并排预览开关，以及按频道过滤与快捷入口跳转
+    fireEvent.click(screen.getByRole('button', { name: '收起目录' }))
+    fireEvent.click(screen.getByRole('button', { name: '展开目录' }))
+    const filterBar = screen.getByRole('group', { name: '按频道筛选目录' })
+    fireEvent.click(within(filterBar).getByRole('button', { name: '学习' }))
+    expect(within(screen.getByRole('navigation', { name: '内容列表' })).getByText('测试笔记')).toBeInTheDocument()
+    fireEvent.click(within(filterBar).getByRole('button', { name: '全部' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '隐藏并排预览' }))
+    expect(screen.queryByRole('region', { name: '同屏实时预览' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '开启并排预览' }))
+    expect(screen.getByRole('region', { name: '同屏实时预览' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '保存并发布' }))
+    expect(await screen.findByText(/已保存并发布为版本 2/)).toBeInTheDocument()
   })
 })

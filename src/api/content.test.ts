@@ -21,9 +21,9 @@ describe('parseSiteContent', () => {
     expect(parsed?.tech.projects).toHaveLength(STATIC_SITE_CONTENT.tech.projects.length)
   })
 
-  it('拒绝缺字段的 hero', () => {
+  it('拒绝缺核心字段的 hero', () => {
     const payload = validPayload() as any
-    delete payload.channels.life.hero.primaryLabel
+    delete payload.channels.life.hero.lede
     expect(parseSiteContent(payload)).toBeNull()
   })
 
@@ -33,10 +33,14 @@ describe('parseSiteContent', () => {
     expect(parseSiteContent(payload)).toBeNull()
   })
 
-  it('拒绝非法切片类别', () => {
+  it('允许自由自定义切片类别和留空可选字段', () => {
     const payload = validPayload() as any
-    payload.channels.life.moments[0].category = '不存在'
-    expect(parseSiteContent(payload)).toBeNull()
+    payload.channels.life.moments[0].category = '胶片随拍'
+    payload.channels.life.moments[0].frameNo = ''
+    payload.channels.life.moments[0].exif = ''
+    const parsed = parseSiteContent(payload)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.life.moments[0].category).toBe('胶片随拍')
   })
 })
 

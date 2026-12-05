@@ -20,6 +20,16 @@ describe('mediaBinding', () => {
     expect(output.shot).toEqual({ src: asset.publicUrl, alt: '已有替代文本', width: 1200, height: 800 })
   })
 
+  it('支持给频道首屏绑定背景图、头像和白鸽过渡图', () => {
+    expect(canBindMediaToType('hero')).toBe(true)
+    const bgOut = bindMediaToContent('hero', { lines: ['a'], lede: 'b' }, asset, 'bgImage')
+    expect(bgOut.bgImage).toBe(asset.publicUrl)
+    const avatarOut = bindMediaToContent('hero', bgOut, asset, 'avatarImage')
+    expect(avatarOut.avatarImage).toBe(asset.publicUrl)
+    const dovesOut = bindMediaToContent('hero', avatarOut, asset, 'dovesImage')
+    expect(dovesOut.dovesImage).toBe(asset.publicUrl)
+  })
+
   it('不支持图片字段的类型会明确报错', () => {
     expect(canBindMediaToType('study_note')).toBe(false)
     expect(() => bindMediaToContent('study_note', {}, asset)).toThrow('没有受支持的图片字段')

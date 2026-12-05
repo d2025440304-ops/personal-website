@@ -99,37 +99,44 @@ describe('contentFormState', () => {
       date: '2026-12',
     })).toThrow('slug 只能包含小写字母')
 
-    expect(() => prepareContentForSave('study_note', 'valid-slug', {
-      kind: '笔记',
-      date: '2026-12',
+    expect(() => prepareContentForSave('thought_essay', 'valid-slug', {
       title: '标题',
-      topic: '主题',
-      summary: '摘要',
-      takeaways: ['  '],
+      lead: '引子',
+      paragraphs: ['  '],
     })).toThrow('至少需要填写一条有效内容')
 
-    expect(() => prepareContentForSave('tech_project', 'qt', {
-      name: 'QT',
-      what: 'w',
-      detail: 'd',
-      link: 'https://example.com',
-      tech: ['Swift'],
-      layout: 'center',
-      hue: 'var(--hue-qt)',
-      demo: 'quicktranslate',
-    })).toThrow('需要配一张项目截图')
+    const minimalNote = prepareContentForSave('study_note', 'minimal-note', {
+      title: '无冗余分类笔记',
+      summary: '只写核心内容',
+      takeaways: ['  '],
+    })
+    expect(minimalNote.takeaways).toEqual([])
 
     expect(() => prepareContentForSave('tech_project', 'qt', {
       name: 'QT',
       what: 'w',
-      detail: 'd',
-      link: 'https://example.com',
-      tech: ['Swift'],
-      layout: 'center',
-      hue: 'var(--hue-qt)',
+      demo: 'quicktranslate',
+    })).toThrow('启用互动演示时')
+
+    expect(() => prepareContentForSave('tech_project', 'qt', {
+      name: 'QT',
+      what: 'w',
       demo: 'quicktranslate',
       shot: { src: 'https://img/a.webp', alt: '截图', width: 100, height: 100 },
     })).toThrow('演示按钮文案')
+
+    const about = prepareContentForSave('tech_about', 'about', {
+      title: '关于我',
+      milestones: [{ index: '01', label: '工具', hue: 'var(--hue-qt)', text: 'macOS 小工具' }],
+      factGroups: [{ term: '常用', hue: 'var(--hue-cc)', items: ['Go', ''] }],
+    })
+    expect((about.factGroups as Array<{ items: string[] }>)[0].items).toEqual(['Go'])
+
+    const settings = prepareContentForSave('site_settings', 'settings', {
+      brandName: 'Dai',
+      contactEmail: 'd@example.com',
+    })
+    expect(settings.brandName).toBe('Dai')
   })
 
   it('校验图片文件格式（MIME 或扩展名）', () => {

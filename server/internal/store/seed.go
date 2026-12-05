@@ -26,14 +26,12 @@ type seedItem struct {
 	Data      json.RawMessage `json:"data"`
 }
 
-// SeedIfEmpty 只在内容表为空时导入初始内容，避免开发或重启时覆盖已经编辑过的数据。
+// SeedIfEmpty 在内容表为空时导入全部初始内容；若表里已有旧内容，只补充尚未入库的单页配置项
+// （hero / tech_about / site_settings），这样既能自动升级线上旧库，又不会复活被删除的列表条目或覆盖已编辑内容。
 func SeedIfEmpty(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	var existing int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM content_items").Scan(&existing); err != nil {
 		return 0, fmt.Errorf("count content items: %w", err)
-	}
-	if existing > 0 {
-		return 0, nil
 	}
 
 	var doc seedDocument
@@ -50,7 +48,11 @@ func SeedIfEmpty(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	inserted := 0
 	for _, item := range doc.Items {
+		if existing > 0 && !isUpgradeSingletonType(item.Type) {
+			continue
+		}
 		if item.ID == "" || item.Channel == "" || item.Type == "" || item.Slug == "" {
 			return 0, fmt.Errorf("seed item missing required identity fields: %+v", item)
 		}
@@ -61,12 +63,18 @@ func SeedIfEmpty(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		if status == "" {
 			status = "published"
 		}
-		if _, err := tx.Exec(ctx, `
+		tag, err := tx.Exec(ctx, `
 			INSERT INTO content_items (id, channel, type, slug, status, sort_order, data, version, published_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 1, CASE WHEN $5 = 'published' THEN now() ELSE NULL END)
-		`, item.ID, item.Channel, item.Type, item.Slug, status, item.SortOrder, string(item.Data)); err != nil {
+			ON CONFLICT (id) DO NOTHING
+		`, item.ID, item.Channel, item.Type, item.Slug, status, item.SortOrder, string(item.Data))
+		if err != nil {
 			return 0, fmt.Errorf("insert seed item %s: %w", item.ID, err)
 		}
+		if tag.RowsAffected() == 0 {
+			continue
+		}
+		inserted++
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO content_revisions (content_item_id, version, slug, sort_order, data)
 			VALUES ($1, 1, $2, $3, $4::jsonb)
@@ -78,5 +86,9 @@ func SeedIfEmpty(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("commit content seed: %w", err)
 	}
-	return len(doc.Items), nil
+	return inserted, nil
+}
+
+func isUpgradeSingletonType(typ string) bool {
+	return typ == "hero" || typ == "tech_about" || typ == "site_settings"
 }

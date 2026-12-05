@@ -163,6 +163,9 @@ type thoughtsContent struct {
 }
 
 type techContent struct {
+	Hero     json.RawMessage   `json:"hero,omitempty"`
+	About    json.RawMessage   `json:"about,omitempty"`
+	Settings json.RawMessage   `json:"settings,omitempty"`
 	Projects []json.RawMessage `json:"projects"`
 }
 
@@ -224,6 +227,12 @@ func (s *Server) handlePublicContent(w http.ResponseWriter, r *http.Request) {
 			out.Channels.Thoughts.Essays = append(out.Channels.Thoughts.Essays, item.Data)
 		case "thoughts/thought_fragment":
 			out.Channels.Thoughts.Fragments = append(out.Channels.Thoughts.Fragments, item.Data)
+		case "tech/hero":
+			out.Channels.Tech.Hero = item.Data
+		case "tech/tech_about":
+			out.Channels.Tech.About = item.Data
+		case "tech/site_settings":
+			out.Channels.Tech.Settings = item.Data
 		case "tech/tech_project":
 			out.Channels.Tech.Projects = append(out.Channels.Tech.Projects, item.Data)
 		}

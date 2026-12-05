@@ -26,7 +26,10 @@ var contentTypes = map[string]bool{
 	"thoughts/hero":             true,
 	"thoughts/thought_essay":    true,
 	"thoughts/thought_fragment": true,
+	"tech/hero":                 true,
 	"tech/tech_project":         true,
+	"tech/tech_about":           true,
+	"tech/site_settings":        true,
 }
 
 func validChannel(channel string) bool {
@@ -60,10 +63,16 @@ func validateIdentityMatchesSlug(typ, slug string, data json.RawMessage) error {
 	if err := json.Unmarshal(data, &obj); err != nil {
 		return fmt.Errorf("content data must be a json object")
 	}
+	if typ == "tech_about" && slug != "about" {
+		return fmt.Errorf("tech_about slug must be about")
+	}
+	if typ == "site_settings" && slug != "settings" {
+		return fmt.Errorf("site_settings slug must be settings")
+	}
 	key := ""
 	if typ == "tech_project" {
 		key = "key"
-	} else if typ != "hero" && typ != "life_rhythm" {
+	} else if typ != "hero" && typ != "life_rhythm" && typ != "tech_about" && typ != "site_settings" {
 		key = "id"
 	}
 	if key == "" {

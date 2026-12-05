@@ -6,6 +6,8 @@ export type MediaBindingAsset = {
   height: number
 }
 
+export type HeroImageTarget = 'bgImage' | 'avatarImage' | 'dovesImage'
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -16,14 +18,23 @@ function cloneRecord(value: unknown): Record<string, unknown> {
 }
 
 export function canBindMediaToType(type: string) {
-  return type === 'life_moment' || type === 'tech_project'
+  return type === 'life_moment' || type === 'tech_project' || type === 'hero'
 }
 
 /** 把媒体资产写入对应内容类型的图片字段；返回新的 JSON 对象，不修改原对象。 */
-export function bindMediaToContent(type: string, data: unknown, asset: MediaBindingAsset): Record<string, unknown> {
+export function bindMediaToContent(
+  type: string,
+  data: unknown,
+  asset: MediaBindingAsset,
+  targetField: HeroImageTarget = 'bgImage',
+): Record<string, unknown> {
   const next = cloneRecord(data)
   if (type === 'life_moment') {
     next.image = asset.publicUrl
+    return next
+  }
+  if (type === 'hero') {
+    next[targetField] = asset.publicUrl
     return next
   }
   if (type === 'tech_project') {

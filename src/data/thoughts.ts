@@ -8,20 +8,26 @@
  */
 
 export const THOUGHTS_HERO = {
+  kicker: '',
   lines: ['散场之后，', '把情绪写成句子。'],
   lede: '关于秩序、工具和节奏的笔记碎片，写给自己看。',
   primaryLabel: '读札记',
   secondaryLabel: '看句摘',
+  bgImage: '',
+  sectionTitle1: '札记',
+  sectionIntro1: '写给自己看的判断与复盘，点开任意一篇可以读完。',
+  sectionTitle2: '句摘',
+  sectionIntro2: '零碎时刻记下的短句，按时间和场景留在这里。',
 }
 
 export const THOUGHTS_TOPICS = ['全部', '秩序', '创作', '慢行'] as const
-export type ThoughtsTopic = (typeof THOUGHTS_TOPICS)[number]
+export type ThoughtsTopic = string
 
 export type ThoughtEssay = {
   id: string
-  num: string
-  date: string
-  topic: Exclude<ThoughtsTopic, '全部'>
+  num?: string
+  date?: string
+  topic?: string
   title: string
   lead: string
   paragraphs: string[]
@@ -80,8 +86,8 @@ export const THOUGHTS_ESSAYS: ThoughtEssay[] = [
 export type ThoughtFragment = {
   id: string
   quote: string
-  context: string
-  date: string
+  context?: string
+  date?: string
 }
 
 export const THOUGHTS_FRAGMENTS: ThoughtFragment[] = [

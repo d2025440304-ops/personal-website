@@ -30,10 +30,10 @@ describe('data/life：生活频道数据', () => {
   it('LIFE_MOMENTS：id 与帧号唯一、字段齐全、类别合法', () => {
     expect(LIFE_MOMENTS.length).toBeGreaterThan(0)
     expect(unique(LIFE_MOMENTS.map((m) => m.id))).toBe(true)
-    expect(unique(LIFE_MOMENTS.map((m) => m.frameNo))).toBe(true)
+    expect(unique(LIFE_MOMENTS.map((m) => m.frameNo ?? ''))).toBe(true)
     for (const m of LIFE_MOMENTS) {
       expect(m.category === '光影' || m.category === '城市' || m.category === '日常').toBe(true)
-      for (const field of [m.date, m.location, m.title, m.excerpt, m.exif] as string[]) {
+      for (const field of [m.date ?? '', m.location ?? '', m.title, m.excerpt, m.exif ?? '']) {
         expect(field.length).toBeGreaterThan(0)
       }
       // 底片主色是 RGB 三元组
@@ -125,8 +125,8 @@ describe('data/thoughts：感悟频道数据', () => {
     expect(unique(THOUGHTS_FRAGMENTS.map((f) => f.id))).toBe(true)
     for (const f of THOUGHTS_FRAGMENTS) {
       expect(f.quote.length).toBeGreaterThan(0)
-      expect(f.context.length).toBeGreaterThan(0)
-      expect(f.date.length).toBeGreaterThan(0)
+      expect((f.context ?? '').length).toBeGreaterThan(0)
+      expect((f.date ?? '').length).toBeGreaterThan(0)
     }
   })
 
@@ -139,11 +139,13 @@ describe('data/thoughts：感悟频道数据', () => {
 })
 
 describe('三份 Hero 数据结构一致（ChannelHero 的 props 契约）', () => {
-  it('lines / lede / primaryLabel / secondaryLabel 四字段齐全', () => {
+  it('lines / lede / primaryLabel / secondaryLabel 等核心字段齐全', () => {
     for (const hero of [LIFE_HERO, STUDY_HERO, THOUGHTS_HERO]) {
-      expect(Object.keys(hero).sort()).toEqual(
-        ['lede', 'lines', 'primaryLabel', 'secondaryLabel'].sort(),
-      )
+      expect(hero.lines.length).toBeGreaterThan(0)
+      expect(hero.lede.length).toBeGreaterThan(0)
+      expect(hero.primaryLabel.length).toBeGreaterThan(0)
+      expect(hero.secondaryLabel.length).toBeGreaterThan(0)
+      expect(hero.sectionTitle1.length).toBeGreaterThan(0)
     }
   })
 })

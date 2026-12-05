@@ -4,46 +4,53 @@ import liveFrame from '../assets/live-frame.webp'
 import './Hero.css'
 
 type Props = {
+  kicker?: string
   lines: string[]
   lede: string
   channel: ChannelId
-  primaryLabel: string
+  bgImage?: string
+  bgAlt?: string
+  primaryLabel?: string
   primaryHref: string
-  secondaryLabel: string
+  secondaryLabel?: string
   secondaryHref: string
 }
 
 /**
  * 频道首屏
- * 不再复用技术首屏的图像机制：生活用黑场白鸽，感悟用现场颗粒，
- * 学习保持纯排版；三者通过不同视觉密度区分开。
+ * 默认生活用黑场白鸽、感悟用现场颗粒、学习纯排版；任一频道若设置 bgImage，则在后台立即替换背景图。
  */
 function ChannelHero({
+  kicker,
   lines,
   lede,
   channel,
+  bgImage,
+  bgAlt = '',
   primaryLabel,
   primaryHref,
   secondaryLabel,
   secondaryHref,
 }: Props) {
-  const art = channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null
+  const customBg = bgImage?.trim()
+  const art = customBg || (channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null)
 
   return (
     <section className={`channel-hero channel-hero--${channel}`} id="top">
       {art && (
         <img
-          className="channel-hero__art"
+          className={`channel-hero__art ${customBg ? 'channel-hero__art--custom' : ''}`}
           src={art}
-          alt=""
+          alt={bgAlt}
           width={channel === 'life' ? 506 : 330}
           height={channel === 'life' ? 508 : 332}
-          aria-hidden="true"
+          aria-hidden={bgAlt === ''}
         />
       )}
 
       <div className="container channel-hero__inner">
         <div className="channel-hero__copy">
+          {kicker && <p className="hero__kicker">{kicker}</p>}
           <h1 className="channel-hero__title">
             {lines.map((line, i) => (
               <span className="channel-hero__line" key={`${i}-${line}`}>
@@ -52,14 +59,20 @@ function ChannelHero({
             ))}
           </h1>
           <p className="channel-hero__lede">{lede}</p>
-          <div className="hero__actions">
-            <a className="btn btn--solid" href={primaryHref}>
-              {primaryLabel}
-            </a>
-            <a className="btn btn--ghost" href={secondaryHref}>
-              {secondaryLabel}
-            </a>
-          </div>
+          {(primaryLabel || secondaryLabel) && (
+            <div className="hero__actions">
+              {primaryLabel && (
+                <a className="btn btn--solid" href={primaryHref}>
+                  {primaryLabel}
+                </a>
+              )}
+              {secondaryLabel && (
+                <a className="btn btn--ghost" href={secondaryHref}>
+                  {secondaryLabel}
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

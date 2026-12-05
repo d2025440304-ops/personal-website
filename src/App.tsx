@@ -8,6 +8,7 @@ import Hero from './components/Hero'
 import About from './components/About'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
+import { useSiteContent } from './components/siteContentContext'
 import doves from './assets/void-doves.webp'
 import './App.css'
 
@@ -98,11 +99,14 @@ function loadReceipt(): GuestReceipt | null {
 }
 
 /** 首屏与项目档案之间的黑场白鸽过渡 */
-function DovesBreak() {
+export function DovesBreak() {
+  const { tech } = useSiteContent()
+  const quote = tech.hero.dovesQuote ?? '往下，是把东西做出来的记录。'
+  const imageSrc = tech.hero.dovesImage?.trim() || doves
   return (
     <section className="doves-break" id="doves" aria-label="黑场白鸽">
-      <img src={doves} alt="黑场中飞过的两只白鸽" width="506" height="508" />
-      <p>往下，是把东西做出来的记录。</p>
+      <img src={imageSrc} alt="黑场中飞过的两只白鸽" width="506" height="508" />
+      {quote && <p>{quote}</p>}
     </section>
   )
 }

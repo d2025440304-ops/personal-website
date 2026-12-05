@@ -205,10 +205,12 @@ function StageVisual({
                 </div>
               )}
             </>
-          ) : (
+          ) : project.demo === 'code-panel' ? (
             <Suspense fallback={<DemoFallback label="正在载入代码演示…" />}>
               <CodePanel />
             </Suspense>
+          ) : (
+            <DemoFallback label={project.name} />
           )}
         </div>
       </div>
@@ -301,7 +303,7 @@ function Projects() {
   const openLightbox = (p: Project, trigger: HTMLButtonElement) => {
     if (!p.shot) return
     triggerRef.current = trigger
-    setLightbox({ name: p.name, hue: p.hue, shot: p.shot })
+    setLightbox({ name: p.name, hue: p.hue || 'var(--hue-qt)', shot: p.shot })
   }
 
   const toggleDemo = (project: Project) => {
@@ -312,18 +314,20 @@ function Projects() {
   return (
     <section className="works" id="projects">
       <div className="container works__head">
-        <h2 className="works__title text-sheen">项目</h2>
-        <p className="works__lede">三个仓库，从 C 到 Swift 到 TypeScript——难点写在每条里，能点开试玩。</p>
+        <h2 className="works__title text-sheen">{tech.hero.sectionTitle1 || '项目'}</h2>
+        {(tech.hero.sectionIntro1 ?? '') !== '' && (
+          <p className="works__lede">{tech.hero.sectionIntro1}</p>
+        )}
       </div>
 
       {projects.map((p, idx) => (
         <article
-          className={`stage stage--${p.layout} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
+          className={`stage stage--${p.layout || 'split'} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
           key={p.key}
           ref={(el) => {
             stageRefs.current[idx] = el
           }}
-          style={{ '--hue': p.hue } as CSSProperties}
+          style={{ '--hue': p.hue || 'var(--hue-qt)' } as CSSProperties}
         >
           <div className="container stage__inner">
             <StageVisual
@@ -340,14 +344,16 @@ function Projects() {
                 </p>
                 {/* 下划线后可换行，长名字窄栏里不断词 */}
                 <h3 className="stage__name text-sheen">{breakableName(p.name)}</h3>
-                <p className="stage__tech">{p.tech.join('、')}</p>
+                {p.tech.length > 0 && <p className="stage__tech">{p.tech.join('、')}</p>}
               </div>
               <div className="stage__body">
                 <p className="stage__what">{p.what}</p>
-                <p className="stage__detail">{p.detail}</p>
-                <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
-                  在 GitHub 查看源码
-                </a>
+                {p.detail && <p className="stage__detail">{p.detail}</p>}
+                {p.link && (
+                  <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
+                    {tech.hero.projectLinkLabel || '在 GitHub 查看源码'}
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -360,7 +366,7 @@ function Projects() {
           role="dialog"
           aria-modal="true"
           aria-label={`${lightbox.name} 原图预览`}
-          style={{ '--hue': lightbox.hue } as CSSProperties}
+          style={{ '--hue': lightbox.hue || 'var(--hue-qt)' } as CSSProperties}
           onClick={() => setLightbox(null)}
         >
           <button

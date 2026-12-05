@@ -27,11 +27,7 @@ export function readStringArray(data: ContentRecord, key: string): string[] {
 
 export function setOptionalField(data: ContentRecord, key: string, value: string): ContentRecord {
   const next = cloneContentRecord(data)
-  if (value.trim() === '') {
-    delete next[key]
-  } else {
-    next[key] = value
-  }
+  next[key] = value
   return next
 }
 
@@ -41,7 +37,7 @@ export function syncIdentityWithSlug(type: string, slug: string, data: ContentRe
     next.key = slug
     return next
   }
-  if (type !== 'hero' && type !== 'life_rhythm') {
+  if (type !== 'hero' && type !== 'life_rhythm' && type !== 'tech_about' && type !== 'site_settings') {
     next.id = slug
   }
   return next
@@ -64,13 +60,17 @@ function requireNonEmptyText(data: ContentRecord, key: string, label: string) {
   }
 }
 
-function requireNonEmptyList(data: ContentRecord, key: string, label: string): string[] {
+function cleanOptionalList(data: ContentRecord, key: string): string[] {
   const raw = data[key]
-  if (!Array.isArray(raw)) throw new Error(`「${label}」至少需要保留一项`)
-  const cleaned = raw
+  if (!Array.isArray(raw)) return []
+  return raw
     .filter((item): item is string => typeof item === 'string')
     .map((item) => item.trim())
     .filter((item) => item.length > 0)
+}
+
+function requireNonEmptyList(data: ContentRecord, key: string, label: string): string[] {
+  const cleaned = cleanOptionalList(data, key)
   if (cleaned.length === 0) {
     throw new Error(`「${label}」至少需要填写一条有效内容`)
   }
@@ -89,24 +89,12 @@ export function prepareContentForSave(type: string, slug: string, rawData: Conte
   switch (type) {
     case 'hero': {
       data.lines = requireNonEmptyList(data, 'lines', '首屏分行文案')
-      requireNonEmptyText(data, 'lede', '首屏导语')
-      requireNonEmptyText(data, 'primaryLabel', '主按钮文案')
-      requireNonEmptyText(data, 'secondaryLabel', '次按钮文案')
+      requireNonEmptyText(data, 'lede', '首屏副标题导语')
       return data
     }
     case 'life_moment': {
-      for (const [key, label] of [
-        ['title', '标题'],
-        ['frameNo', '片号'],
-        ['date', '日期'],
-        ['location', '地点'],
-        ['category', '分类'],
-        ['excerpt', '记录文字'],
-        ['exif', '拍摄参数 / EXIF'],
-        ['accentTint', '底片色调 RGB'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
+      requireNonEmptyText(data, 'title', '标题')
+      requireNonEmptyText(data, 'excerpt', '记录文字')
       if (readString(data, 'image').trim() === '') {
         delete data.image
       }
@@ -114,71 +102,35 @@ export function prepareContentForSave(type: string, slug: string, rawData: Conte
     }
     case 'life_rhythm': {
       requireNonEmptyText(data, 'label', '分组标签')
-      requireNonEmptyText(data, 'hueVar', '色调变量')
-      data.tags = requireNonEmptyList(data, 'tags', '标签列表')
+      data.tags = cleanOptionalList(data, 'tags')
       return data
     }
     case 'study_track': {
-      for (const [key, label] of [
-        ['num', '序号'],
-        ['title', '主线标题'],
-        ['status', '当前状态'],
-        ['hueVar', '色调变量'],
-        ['summary', '主线说明'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
-      data.topics = requireNonEmptyList(data, 'topics', '核心主题')
+      requireNonEmptyText(data, 'title', '主线标题')
+      requireNonEmptyText(data, 'summary', '主线说明')
+      data.topics = cleanOptionalList(data, 'topics')
       return data
     }
     case 'study_note': {
-      for (const [key, label] of [
-        ['kind', '类型'],
-        ['date', '日期'],
-        ['title', '标题'],
-        ['topic', '主题标签'],
-        ['summary', '摘要'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
-      data.takeaways = requireNonEmptyList(data, 'takeaways', '核心要点')
+      requireNonEmptyText(data, 'title', '标题')
+      requireNonEmptyText(data, 'summary', '摘要')
+      data.takeaways = cleanOptionalList(data, 'takeaways')
       return data
     }
     case 'thought_essay': {
-      for (const [key, label] of [
-        ['num', '序号'],
-        ['date', '日期'],
-        ['topic', '主题'],
-        ['title', '标题'],
-        ['lead', '引子'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
+      requireNonEmptyText(data, 'title', '标题')
+      requireNonEmptyText(data, 'lead', '引子')
       data.paragraphs = requireNonEmptyList(data, 'paragraphs', '正文段落')
       return data
     }
     case 'thought_fragment': {
-      for (const [key, label] of [
-        ['quote', '句摘正文'],
-        ['context', '背景说明'],
-        ['date', '日期'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
+      requireNonEmptyText(data, 'quote', '句摘正文')
       return data
     }
     case 'tech_project': {
-      for (const [key, label] of [
-        ['name', '项目名称'],
-        ['what', '一句话说明'],
-        ['detail', '技术难点与细节'],
-        ['link', '仓库或项目链接'],
-        ['layout', '展示版式'],
-        ['hue', '主题色变量'],
-      ] as const) {
-        requireNonEmptyText(data, key, label)
-      }
-      data.tech = requireNonEmptyList(data, 'tech', '技术栈')
+      requireNonEmptyText(data, 'name', '项目名称')
+      requireNonEmptyText(data, 'what', '一句话说明')
+      data.tech = cleanOptionalList(data, 'tech')
 
       const demo = readString(data, 'demo').trim()
       if (!demo) {
@@ -193,13 +145,48 @@ export function prepareContentForSave(type: string, slug: string, rawData: Conte
       const shot = isContentRecord(data.shot) ? data.shot : null
       if (shot) {
         requireNonEmptyText(shot, 'src', '项目截图地址')
-        requireNonEmptyText(shot, 'alt', '项目截图替代文本')
-      } else if (demo !== 'code-panel') {
-        throw new Error('非代码演示类的项目需要配一张项目截图')
       }
       if ((demo === 'quicktranslate' || demo === 'claude-gui') && (!shot || !readString(data, 'demoLabel').trim())) {
         throw new Error('启用互动演示时，需要同时填写「演示按钮文案」并配置项目截图')
       }
+      return data
+    }
+    case 'tech_about': {
+      requireNonEmptyText(data, 'title', '板块标题')
+      const milestones = Array.isArray(data.milestones) ? data.milestones : []
+      data.milestones = milestones
+        .filter(isContentRecord)
+        .map((item) => ({
+          index: readString(item, 'index').trim(),
+          label: readString(item, 'label').trim(),
+          hue: readString(item, 'hue').trim(),
+          text: readString(item, 'text').trim(),
+        }))
+        .map((item) => {
+          if (!item.label || !item.text) {
+            throw new Error('每个里程碑都需要填写「小标题」和「内容文字」')
+          }
+          return item
+        })
+
+      const factGroups = Array.isArray(data.factGroups) ? data.factGroups : []
+      data.factGroups = factGroups
+        .filter(isContentRecord)
+        .map((item) => ({
+          term: readString(item, 'term').trim(),
+          hue: readString(item, 'hue').trim(),
+          items: cleanOptionalList(item, 'items'),
+        }))
+        .map((item) => {
+          if (!item.term) {
+            throw new Error('每个技能标签组都需要填写「分组名」')
+          }
+          return item
+        })
+      return data
+    }
+    case 'site_settings': {
+      requireNonEmptyText(data, 'brandName', '站点左上角署名')
       return data
     }
     default:

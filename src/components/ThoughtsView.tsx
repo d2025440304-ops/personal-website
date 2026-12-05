@@ -1,21 +1,33 @@
-import { useState, type CSSProperties } from 'react'
-import { THOUGHTS_TOPICS, type ThoughtsTopic } from '../data/thoughts'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { type ThoughtsTopic } from '../data/thoughts'
 import { useSiteContent } from './siteContentContext'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
 
 /**
  * 「感悟」频道视图
- * 包含可展开长文的随笔札记，以及暗场宋体句摘卡片。
+ * 包含可展开长文的随笔札记，以及暗场宋体句摘卡片；主题筛选按实际文章动态生成。
  */
 function ThoughtsView() {
   const { thoughts } = useSiteContent()
   const [topic, setTopic] = useState<ThoughtsTopic>('全部')
-  // default：尚未交互时展开第一篇；closed：用户显式收起；open：用户选中了某篇。
-  // 远端内容更新后若 open 指向的 id 已不存在，渲染期自然回落到第一篇，不需要 effect setState。
   const [openState, setOpenState] = useState<
     { type: 'default' } | { type: 'closed' } | { type: 'open'; id: string }
   >({ type: 'default' })
+
+  const topics = useMemo(() => {
+    const unique = Array.from(
+      new Set(thoughts.essays.map((e) => e.topic?.trim()).filter((t): t is string => Boolean(t))),
+    )
+    return ['全部', ...unique]
+  }, [thoughts.essays])
+
+  const activeTopic = topics.includes(topic) ? topic : '全部'
+  const essays =
+    activeTopic === '全部'
+      ? thoughts.essays
+      : thoughts.essays.filter((e) => e.topic?.trim() === activeTopic)
+
   const openId =
     openState.type === 'closed'
       ? null
@@ -23,17 +35,15 @@ function ThoughtsView() {
         ? openState.id
         : (thoughts.essays[0]?.id ?? null)
 
-  const essays =
-    topic === '全部'
-      ? thoughts.essays
-      : thoughts.essays.filter((e) => e.topic === topic)
-
   return (
     <div style={{ '--space-hue': 'var(--hue-thoughts)' } as CSSProperties}>
       <ChannelHero
+        kicker={thoughts.hero.kicker}
         lines={thoughts.hero.lines}
         lede={thoughts.hero.lede}
         channel="thoughts"
+        bgImage={thoughts.hero.bgImage}
+        bgAlt={thoughts.hero.bgAlt}
         primaryLabel={thoughts.hero.primaryLabel}
         primaryHref="#essays"
         secondaryLabel={thoughts.hero.secondaryLabel}
@@ -44,38 +54,41 @@ function ThoughtsView() {
         <div className="container">
           <div className="space__head">
             <div>
-              <h2 className="chapter__title text-sheen">札记</h2>
-              <p className="space__intro">
-                写给自己看的判断与复盘，点开任意一篇可以读完。
-              </p>
+              <h2 className="chapter__title text-sheen">{thoughts.hero.sectionTitle1 || '札记'}</h2>
+              {(thoughts.hero.sectionIntro1 ?? '') !== '' && (
+                <p className="space__intro">{thoughts.hero.sectionIntro1}</p>
+              )}
             </div>
 
-            <div className="space__filters" role="group" aria-label="按主题筛选札记">
-              {THOUGHTS_TOPICS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={`space__filter ${topic === t ? 'space__filter--active' : ''}`}
-                  aria-pressed={topic === t}
-                  onClick={() => setTopic(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            {topics.length > 1 && (
+              <div className="space__filters" role="group" aria-label="按主题筛选札记">
+                {topics.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`space__filter ${activeTopic === t ? 'space__filter--active' : ''}`}
+                    aria-pressed={activeTopic === t}
+                    onClick={() => setTopic(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="essays">
-            {essays.map((essay) => {
+            {essays.map((essay, idx) => {
               const isOpen = openId === essay.id
               const triggerId = `essay-trigger-${essay.id}`
               const panelId = `essay-panel-${essay.id}`
+              const numLabel = essay.num || String(idx + 1).padStart(2, '0')
+              const metaLeft = [numLabel, essay.topic].filter(Boolean).join(' · ')
               return (
                 <article
                   key={essay.id}
                   className={`essay ${isOpen ? 'essay--open' : ''}`}
                 >
-                  {/* APG 手风琴：标题层级挂在 h3 上，触发器内只放 phrasing content */}
                   <h3 className="essay__heading">
                     <button
                       type="button"
@@ -86,11 +99,10 @@ function ThoughtsView() {
                       onClick={() => setOpenState(isOpen ? { type: 'closed' } : { type: 'open', id: essay.id })}
                     >
                       <span className="essay__top">
+                        <span>{metaLeft}</span>
                         <span>
-                          {essay.num} · {essay.topic}
-                        </span>
-                        <span>
-                          {essay.date} · {isOpen ? '收起' : '展开全文'}
+                          {essay.date ? `${essay.date} · ` : ''}
+                          {isOpen ? '收起' : '展开全文'}
                         </span>
                       </span>
                       <span className="essay__title">{essay.title}</span>
@@ -98,8 +110,6 @@ function ThoughtsView() {
                     </button>
                   </h3>
 
-                  {/* 收起时只挂 hidden="until-found"：正文留在 DOM 里，支持它的浏览器
-                      仍能页内查找到折叠全文。React 的 hidden prop 只接受布尔值，属性只能自己写 */}
                   <div
                     id={panelId}
                     className="essay__full"
@@ -124,22 +134,23 @@ function ThoughtsView() {
         <div className="container">
           <div className="space__head">
             <div>
-              <h2 className="chapter__title text-sheen">句摘</h2>
-              <p className="space__intro">
-                零碎时刻记下的短句，按时间和场景留在这里。
-              </p>
+              <h2 className="chapter__title text-sheen">{thoughts.hero.sectionTitle2 || '句摘'}</h2>
+              {(thoughts.hero.sectionIntro2 ?? '') !== '' && (
+                <p className="space__intro">{thoughts.hero.sectionIntro2}</p>
+              )}
             </div>
           </div>
 
           <div className="fragments">
-            {thoughts.fragments.map((frag) => (
-              <figure key={frag.id} className="fragment">
-                <blockquote className="fragment__quote">「{frag.quote}」</blockquote>
-                <figcaption className="fragment__foot">
-                  {frag.date} · {frag.context}
-                </figcaption>
-              </figure>
-            ))}
+            {thoughts.fragments.map((frag) => {
+              const foot = [frag.date, frag.context].filter(Boolean).join(' · ')
+              return (
+                <figure key={frag.id} className="fragment">
+                  <blockquote className="fragment__quote">「{frag.quote}」</blockquote>
+                  {foot && <figcaption className="fragment__foot">{foot}</figcaption>}
+                </figure>
+              )
+            })}
           </div>
         </div>
       </section>

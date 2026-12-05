@@ -21,6 +21,7 @@ import {
   type AdminSession,
 } from '../api/admin'
 import ContentForm from './ContentForm'
+import LivePreview from './LivePreview'
 import {
   cloneContentRecord,
   isContentRecord,
@@ -30,7 +31,7 @@ import {
   type ContentRecord,
 } from './contentFormState'
 import { CHANNEL_LABELS, CONTENT_TYPE_OPTIONS, TYPE_LABELS, typeLabel } from './contentTypes'
-import { bindMediaToContent, canBindMediaToType } from './mediaBinding'
+import { bindMediaToContent, canBindMediaToType, type HeroImageTarget } from './mediaBinding'
 import './admin.css'
 
 type SessionState =
@@ -42,6 +43,16 @@ type Feedback = {
   kind: 'ok' | 'error'
   text: string
 } | null
+
+type ChannelFilter = 'all' | 'tech' | 'life' | 'study' | 'thoughts'
+
+const CHANNEL_FILTER_OPTIONS: Array<{ id: ChannelFilter; label: string }> = [
+  { id: 'all', label: '全部' },
+  { id: 'tech', label: '技术' },
+  { id: 'life', label: '生活' },
+  { id: 'study', label: '学习' },
+  { id: 'thoughts', label: '感悟' },
+]
 
 function editableData(item: AdminContentItem): ContentRecord {
   return cloneContentRecord(item.draftData ?? item.data)
@@ -59,9 +70,12 @@ function editableMetadata(item: AdminContentItem) {
 }
 
 function itemTitle(item: AdminContentItem) {
+  if (item.type === 'hero') return `${CHANNEL_LABELS[item.channel] ?? item.channel}频道首屏与背景图`
+  if (item.type === 'tech_about') return '关于板块与技术栈'
+  if (item.type === 'site_settings') return '全站导航、门扉与联系文案'
   const data = item.draftData ?? item.data
   if (!isContentRecord(data)) return item.slug
-  for (const key of ['title', 'name', 'quote', 'label', 'lede']) {
+  for (const key of ['title', 'name', 'quote', 'label', 'brandName', 'lede']) {
     const value = data[key]
     if (typeof value === 'string' && value.length > 0) return value
   }
@@ -114,8 +128,8 @@ function LoginPanel({ onLoggedIn }: { onLoggedIn: (session: AdminSession) => voi
     <main className="admin-login">
       <form className="admin-login__card" onSubmit={submit}>
         <p className="admin-kicker">Content Admin</p>
-        <h1>内容后台</h1>
-        <p className="admin-muted">登录后可以编辑草稿；只有点击「发布」才会立即改变公开页面。</p>
+        <h1>作者工作台</h1>
+        <p className="admin-muted">登录后可实时预览并修改全站文案、首屏背景图与频道内容；只有发布后才对访客可见。</p>
         <label>
           用户名
           <input value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} required />
@@ -143,6 +157,7 @@ export default function AdminApp() {
   const [slug, setSlug] = useState('')
   const [sortOrder, setSortOrder] = useState('100')
   const [query, setQuery] = useState('')
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all')
   const [revisions, setRevisions] = useState<AdminRevision[]>([])
   const [mediaAssets, setMediaAssets] = useState<AdminMediaAsset[]>([])
   const [mediaError, setMediaError] = useState('')
@@ -153,7 +168,9 @@ export default function AdminApp() {
   const [createType, setCreateType] = useState(0)
   const [createSlug, setCreateSlug] = useState('')
   const [createSortOrder, setCreateSortOrder] = useState('100')
-  const [mobilePane, setMobilePane] = useState<'list' | 'editor'>('list')
+  const [mobilePane, setMobilePane] = useState<'list' | 'editor' | 'preview'>('list')
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [previewOpen, setPreviewOpen] = useState(true)
   const revisionSeq = useRef(0)
 
   const applyItem = useCallback((item: AdminContentItem) => {
@@ -196,7 +213,6 @@ export default function AdminApp() {
       setMediaAssets(await listAdminMedia())
       setMediaError('')
     } catch (error) {
-      // 媒体库是编辑器辅助能力；接口故障不能伪装成“空媒体库”，也不应阻断文本内容编辑。
       setMediaError(errorMessage(error))
     }
   }, [])
@@ -238,9 +254,12 @@ export default function AdminApp() {
 
   const filteredItems = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return items
-    return items.filter((item) => `${typeLabel(item.channel, item.type)} ${item.slug} ${itemTitle(item)}`.toLowerCase().includes(needle))
-  }, [items, query])
+    return items.filter((item) => {
+      if (channelFilter !== 'all' && item.channel !== channelFilter) return false
+      if (!needle) return true
+      return `${typeLabel(item.channel, item.type)} ${item.slug} ${itemTitle(item)}`.toLowerCase().includes(needle)
+    })
+  }, [items, query, channelFilter])
 
   const groupedItems = useMemo(() => {
     const groups = new Map<string, AdminContentItem[]>()
@@ -250,6 +269,11 @@ export default function AdminApp() {
     }
     return [...groups.entries()]
   }, [filteredItems])
+
+  const quickShortcuts = useMemo(
+    () => items.filter((item) => item.type === 'hero' || item.type === 'tech_about' || item.type === 'site_settings'),
+    [items],
+  )
 
   const upsertItem = useCallback((updated: AdminContentItem) => {
     setItems((current) => current.map((item) => item.id === updated.id ? updated : item))
@@ -273,6 +297,15 @@ export default function AdminApp() {
     }
   }
 
+  const validateAndPrepare = (target: AdminContentItem) => {
+    const parsedSortOrder = Number(sortOrder)
+    if (!Number.isInteger(parsedSortOrder) || parsedSortOrder < -9999 || parsedSortOrder > 9999) {
+      throw new Error('排序值必须是 -9999 到 9999 之间的整数')
+    }
+    const prepared = prepareContentForSave(target.type, slug, editorData)
+    return { parsedSortOrder, prepared }
+  }
+
   const handleLoggedIn = (remoteSession: AdminSession) => {
     if (!remoteSession.user || !remoteSession.csrfToken) return
     setBootError('')
@@ -290,11 +323,7 @@ export default function AdminApp() {
   const handleSaveDraft = () => {
     if (!selected) return
     void runAction('save', async () => {
-      const parsedSortOrder = Number(sortOrder)
-      if (!Number.isInteger(parsedSortOrder) || parsedSortOrder < -9999 || parsedSortOrder > 9999) {
-        throw new Error('排序值必须是 -9999 到 9999 之间的整数')
-      }
-      const prepared = prepareContentForSave(selected.type, slug, editorData)
+      const { parsedSortOrder, prepared } = validateAndPrepare(selected)
       const updated = await saveAdminDraft(selected.id, {
         slug: slug.trim(),
         sortOrder: parsedSortOrder,
@@ -302,6 +331,23 @@ export default function AdminApp() {
       }, requireCsrf())
       upsertItem(updated)
       setFeedback({ kind: 'ok', text: '草稿已保存；公开页面还没有变化。' })
+    })
+  }
+
+  const handleSaveAndPublish = () => {
+    if (!selected) return
+    void runAction('save-publish', async () => {
+      const csrf = requireCsrf()
+      const { parsedSortOrder, prepared } = validateAndPrepare(selected)
+      await saveAdminDraft(selected.id, {
+        slug: slug.trim(),
+        sortOrder: parsedSortOrder,
+        data: prepared,
+      }, csrf)
+      const published = await publishAdminContent(selected.id, csrf)
+      upsertItem(published)
+      await loadRevisions(published.id)
+      setFeedback({ kind: 'ok', text: `已保存并发布为版本 ${published.version}，公开页面立即生效。` })
     })
   }
 
@@ -353,7 +399,7 @@ export default function AdminApp() {
     })
   }
 
-  const uploadFilesToLibrary = async (files: File[], bindLatestToSelected: boolean) => {
+  const uploadFilesToLibrary = async (files: File[], bindLatestToSelected: boolean, targetField: HeroImageTarget = 'bgImage') => {
     const valid = files.filter(isSupportedImageFile)
     if (valid.length === 0) {
       setFeedback({ kind: 'error', text: '仅支持 JPG、PNG 或静态 WebP 图片' })
@@ -370,7 +416,7 @@ export default function AdminApp() {
       setMediaError('')
       if (!lastAsset) return
       if (bindLatestToSelected && selected && canBindMediaToType(selected.type)) {
-        setEditorData((current) => bindMediaToContent(selected.type, current, lastAsset))
+        setEditorData((current) => bindMediaToContent(selected.type, current, lastAsset, targetField))
         setFeedback({
           kind: 'ok',
           text: `图片已处理为 WebP（${lastAsset.width}×${lastAsset.height}）并填入当前条目；仍需保存草稿，发布后才会公开。`,
@@ -413,10 +459,10 @@ export default function AdminApp() {
     }
   }
 
-  const handleBindMedia = (asset: AdminMediaAsset) => {
+  const handleBindMedia = (asset: AdminMediaAsset, targetField: HeroImageTarget = 'bgImage') => {
     if (!selected) return
     void runAction('bind-media', async () => {
-      setEditorData((current) => bindMediaToContent(selected.type, current, asset))
+      setEditorData((current) => bindMediaToContent(selected.type, current, asset, targetField))
       setFeedback({ kind: 'ok', text: '图片已应用到当前表单；仍需保存草稿，发布后才会公开。' })
     })
   }
@@ -459,8 +505,16 @@ export default function AdminApp() {
       setCreateSlug('')
       await loadItems(created.id)
       setMobilePane('editor')
-      setFeedback({ kind: 'ok', text: '已创建草稿；编辑后需要发布才会公开。' })
+      setFeedback({ kind: 'ok', text: '已创建草稿；可在右侧实时预览，发布后公开。' })
     })
+  }
+
+  const trySelectItem = (item: AdminContentItem) => {
+    if (item.id !== selectedId && editorDirty && !window.confirm('当前编辑还没有保存，切换后会丢弃这些输入。确认切换吗？')) {
+      return
+    }
+    selectItem(item)
+    setMobilePane('editor')
   }
 
   if (!apiConfigured) {
@@ -488,21 +542,69 @@ export default function AdminApp() {
     )
   }
 
+  const layoutClasses = [
+    'admin-layout',
+    `admin-layout--mobile-${mobilePane}`,
+    !sidebarOpen ? 'admin-layout--no-sidebar' : '',
+    !previewOpen ? 'admin-layout--no-preview' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <div className="admin-shell">
       <header className="admin-topbar">
-        <div>
-          <p className="admin-kicker">Content Admin</p>
-          <h1>内容后台</h1>
+        <div className="admin-topbar__brand">
+          <p className="admin-kicker">Content Workbench</p>
+          <h1>作者实时工作台</h1>
         </div>
+
         <div className="admin-topbar__actions">
+          <button
+            className="admin-button admin-button--ghost admin-desktop-only"
+            type="button"
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            {sidebarOpen ? '收起目录' : '展开目录'}
+          </button>
+          <button
+            className="admin-button admin-button--ghost admin-desktop-only"
+            type="button"
+            onClick={() => setPreviewOpen((open) => !open)}
+          >
+            {previewOpen ? '隐藏并排预览' : '开启并排预览'}
+          </button>
           <a className="admin-button admin-button--ghost" href="/">返回网站</a>
           <span className="admin-muted admin-topbar__user" title={session.username}>{session.username}</span>
           <button className="admin-button" type="button" onClick={handleLogout} disabled={busyAction !== null}>退出</button>
         </div>
       </header>
 
-      <div className={`admin-layout admin-layout--mobile-${mobilePane}`}>
+      <div className="admin-mobile-tabs" role="tablist" aria-label="移动端视图切换">
+        <button
+          type="button"
+          className={`admin-chip ${mobilePane === 'list' ? 'admin-chip--active' : ''}`}
+          onClick={() => setMobilePane('list')}
+        >
+          目录（{items.length}）
+        </button>
+        <button
+          type="button"
+          className={`admin-chip ${mobilePane === 'editor' ? 'admin-chip--active' : ''}`}
+          onClick={() => setMobilePane('editor')}
+        >
+          编辑表单
+        </button>
+        <button
+          type="button"
+          className={`admin-chip ${mobilePane === 'preview' ? 'admin-chip--active' : ''}`}
+          onClick={() => setMobilePane('preview')}
+        >
+          实时预览
+        </button>
+      </div>
+
+      <div className={layoutClasses}>
         <aside className="admin-sidebar">
           <div className="admin-sidebar__tools">
             <input aria-label="搜索内容" placeholder="搜索标题 / slug / 类型" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -510,6 +612,41 @@ export default function AdminApp() {
               {createOpen ? '收起' : '新建'}
             </button>
           </div>
+
+          <div className="admin-channel-tabs" role="group" aria-label="按频道筛选目录">
+            {CHANNEL_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`admin-chip ${channelFilter === opt.id ? 'admin-chip--active' : ''}`}
+                onClick={() => setChannelFilter(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {quickShortcuts.length > 0 && (
+            <div className="admin-shortcuts">
+              <p className="admin-shortcuts__label">首屏与全站设置直达</p>
+              <div className="admin-shortcuts__grid">
+                {quickShortcuts.map((shortcut) => (
+                  <button
+                    key={shortcut.id}
+                    type="button"
+                    className={`admin-chip ${shortcut.id === selectedId ? 'admin-chip--active' : ''}`}
+                    onClick={() => trySelectItem(shortcut)}
+                  >
+                    {shortcut.type === 'site_settings'
+                      ? '全站/联系'
+                      : shortcut.type === 'tech_about'
+                        ? '关于我'
+                        : `${CHANNEL_LABELS[shortcut.channel] ?? shortcut.channel}首屏`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {createOpen && (
             <form className="admin-create" onSubmit={handleCreate}>
@@ -540,11 +677,7 @@ export default function AdminApp() {
                     key={item.id}
                     type="button"
                     className={`admin-list__item ${item.id === selectedId ? 'admin-list__item--active' : ''}`}
-                    onClick={() => {
-                      if (item.id !== selectedId && editorDirty && !window.confirm('当前编辑还没有保存，切换后会丢弃这些输入。确认切换吗？')) return
-                      selectItem(item)
-                      setMobilePane('editor')
-                    }}
+                    onClick={() => trySelectItem(item)}
                   >
                     <span>{itemTitle(item)}</span>
                     <small>{TYPE_LABELS[item.type] ?? item.type} · {statusLabel(item.status)}{item.draftData ? ' · 有草稿' : ''}</small>
@@ -572,13 +705,16 @@ export default function AdminApp() {
                   <h2>{itemTitle(selected)}</h2>
                   <p className="admin-muted">
                     {statusLabel(selected.status)} · 版本 {selected.version}
-                    {selected.draftData ? ' · 有未发布草稿' : ''}
+                    {editorDirty ? ' · 未保存修改' : selected.draftData ? ' · 有未发布草稿' : ''}
                     {selected.publishedAt ? ` · 发布于 ${formatTime(selected.publishedAt)}` : ''}
                   </p>
                 </div>
                 <div className="admin-actions">
                   <button className="admin-button" type="button" onClick={handleSaveDraft} disabled={busyAction !== null}>{busyAction === 'save' ? '保存中…' : '保存草稿'}</button>
-                  <button className="admin-button admin-button--primary" type="button" onClick={handlePublish} disabled={busyAction !== null || (selected.status === 'published' && !selected.draftData)}>发布</button>
+                  <button className="admin-button admin-button--primary" type="button" onClick={handleSaveAndPublish} disabled={busyAction !== null}>{busyAction === 'save-publish' ? '发布中…' : '保存并发布'}</button>
+                  {Boolean(selected.draftData) && selected.status === 'published' && (
+                    <button className="admin-button" type="button" onClick={handlePublish} disabled={busyAction !== null}>发布旧草稿</button>
+                  )}
                   <button className="admin-button" type="button" onClick={handleUnpublish} disabled={busyAction !== null || selected.status !== 'published'}>下架</button>
                   <button className="admin-button admin-button--danger" type="button" onClick={handleDelete} disabled={busyAction !== null || selected.status === 'published'}>删除</button>
                 </div>
@@ -586,16 +722,19 @@ export default function AdminApp() {
 
               {feedback && <p className={`admin-alert ${feedback.kind === 'error' ? 'admin-alert--error' : 'admin-alert--ok'}`}>{feedback.text}</p>}
 
-              <div className="admin-fields">
-                <label>
-                  页面标识（slug）
-                  <input value={slug} onChange={(event) => setSlug(event.target.value)} disabled={busyAction !== null} />
-                </label>
-                <label>
-                  排序
-                  <input value={sortOrder} inputMode="numeric" onChange={(event) => setSortOrder(event.target.value)} disabled={busyAction !== null} />
-                </label>
-              </div>
+              <details className="admin-meta-details" open={!['hero', 'tech_about', 'site_settings'].includes(selected.type)}>
+                <summary>标识与排序（slug: {slug || selected.slug} · 排序 {sortOrder}）</summary>
+                <div className="admin-fields">
+                  <label>
+                    页面标识（slug）
+                    <input value={slug} onChange={(event) => setSlug(event.target.value)} disabled={busyAction !== null} />
+                  </label>
+                  <label>
+                    排序
+                    <input value={sortOrder} inputMode="numeric" onChange={(event) => setSortOrder(event.target.value)} disabled={busyAction !== null} />
+                  </label>
+                </div>
+              </details>
 
               <ContentForm
                 channel={selected.channel}
@@ -604,7 +743,7 @@ export default function AdminApp() {
                 disabled={busyAction !== null}
                 uploading={busyAction === 'upload-media'}
                 onChange={setEditorData}
-                onUploadAndBind={(file) => uploadFilesToLibrary([file], true)}
+                onUploadAndBind={(file, targetField) => uploadFilesToLibrary([file], true, targetField)}
                 onInvalidFile={(text) => setFeedback({ kind: 'error', text })}
               />
 
@@ -619,7 +758,7 @@ export default function AdminApp() {
                 <div className="admin-media__head">
                   <div>
                     <h3>图片媒体库</h3>
-                    <p className="admin-muted">拖拽图片到此区域，或点击选择本地文件上传（支持多选，自动转 WebP）；点「设为当前图片」不会自动提交，记得保存草稿并发布。</p>
+                    <p className="admin-muted">拖拽图片到这里或上传到本地媒体库；点击按钮即可一键应用到当前编辑条目或首屏背景。</p>
                   </div>
                   <label className={`admin-button admin-button--primary admin-upload ${busyAction !== null ? 'admin-upload--disabled' : ''}`}>
                     {busyAction === 'upload-media' ? '上传中…' : '上传图片'}
@@ -635,7 +774,19 @@ export default function AdminApp() {
                         <figcaption>
                           <span>{asset.width}×{asset.height} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB</span>
                           <span className="admin-media-card__actions">
-                            <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset)} disabled={busyAction !== null || !canBindMediaToType(selected.type)}>设为当前图片</button>
+                            {selected.type === 'hero' ? (
+                              <>
+                                <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset, 'bgImage')} disabled={busyAction !== null}>设为背景图</button>
+                                {selected.channel === 'tech' && (
+                                  <>
+                                    <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset, 'avatarImage')} disabled={busyAction !== null}>设为头像</button>
+                                    <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset, 'dovesImage')} disabled={busyAction !== null}>设为白鸽图</button>
+                                  </>
+                                )}
+                              </>
+                            ) : (
+                              <button className="admin-button admin-button--ghost" type="button" onClick={() => handleBindMedia(asset, 'bgImage')} disabled={busyAction !== null || !canBindMediaToType(selected.type)}>设为当前图片</button>
+                            )}
                             <button className="admin-button admin-button--ghost" type="button" onClick={() => handleCopyMediaURL(asset)} disabled={busyAction !== null}>复制 URL</button>
                             <button className="admin-button admin-button--ghost" type="button" onClick={() => handleDeleteMedia(asset)} disabled={busyAction !== null}>删除</button>
                           </span>
@@ -644,7 +795,7 @@ export default function AdminApp() {
                     ))}
                   </div>
                 ) : !mediaError && <p className="admin-muted">还没有上传图片，可将图片直接拖到这里或点击右上角上传。</p>}
-                {selected && !canBindMediaToType(selected.type) && <p className="admin-muted">当前类型没有图片字段；生活切片和项目档案可以直接设为当前图片。</p>}
+                {selected && !canBindMediaToType(selected.type) && <p className="admin-muted">当前类型没有图片字段；频道首屏、生活切片和项目档案都可以直接绑定图片。</p>}
               </section>
 
               <section className="admin-revisions">
@@ -671,6 +822,17 @@ export default function AdminApp() {
             </section>
           )}
         </main>
+
+        {previewOpen && (
+          <aside className="admin-preview-pane">
+            <LivePreview
+              items={items}
+              selected={selected}
+              draftData={editorData}
+              draftSortOrder={sortOrder}
+            />
+          </aside>
+        )}
       </div>
     </div>
   )

@@ -8,18 +8,24 @@
  */
 
 export const STUDY_HERO = {
+  kicker: '',
   lines: ['把名词连成网，', '再亲手推一遍。'],
   lede: '不背名词，找概念之间的因果线，直到自己能独立推演一遍。',
   primaryLabel: '看主线',
   secondaryLabel: '笔记与书单',
+  bgImage: '',
+  sectionTitle1: '主线',
+  sectionIntro1: '长期推进的三条技术学习脉络，边读源码边写最小验证程序。',
+  sectionTitle2: '笔记与书单',
+  sectionIntro2: '点击任意一条展开核心结论。',
 }
 
 export type StudyTrack = {
   id: string
-  num: string
+  num?: string
   title: string
-  status: '深入中' | '已成体系' | '持续补充'
-  hueVar: string
+  status?: string
+  hueVar?: string
   summary: string
   topics: string[]
 }
@@ -56,10 +62,10 @@ export const STUDY_TRACKS: StudyTrack[] = [
 
 export type StudyNote = {
   id: string
-  kind: '笔记' | '书单'
-  date: string
+  kind?: string
+  date?: string
   title: string
-  topic: string
+  topic?: string
   summary: string
   takeaways: string[]
 }

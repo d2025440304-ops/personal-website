@@ -154,6 +154,9 @@ func TestPublicContentGroupsKnownTypes(t *testing.T) {
 		item("study", "study_note", "n1", `{"id":"n1","title":"note"}`),
 		item("thoughts", "thought_essay", "e1", `{"id":"e1","title":"essay"}`),
 		item("thoughts", "thought_fragment", "f1", `{"id":"f1","quote":"quote"}`),
+		item("tech", "hero", "hero", `{"lines":["tech"],"lede":"tech-lede"}`),
+		item("tech", "tech_about", "about", `{"title":"关于"}`),
+		item("tech", "site_settings", "settings", `{"brandName":"Dai"}`),
 		item("tech", "tech_project", "p1", `{"key":"p1","name":"project"}`),
 	}}
 	server := newTestServer(fake)
@@ -185,6 +188,9 @@ func TestPublicContentGroupsKnownTypes(t *testing.T) {
 				Fragments []map[string]any `json:"fragments"`
 			} `json:"thoughts"`
 			Tech struct {
+				Hero     map[string]any   `json:"hero"`
+				About    map[string]any   `json:"about"`
+				Settings map[string]any   `json:"settings"`
 				Projects []map[string]any `json:"projects"`
 			} `json:"tech"`
 		} `json:"channels"`
@@ -194,6 +200,9 @@ func TestPublicContentGroupsKnownTypes(t *testing.T) {
 	}
 	if body.Channels.Life.Hero["lede"] != "b" {
 		t.Fatalf("unexpected hero: %#v", body.Channels.Life.Hero)
+	}
+	if body.Channels.Tech.Hero["lede"] != "tech-lede" || body.Channels.Tech.About["title"] != "关于" || body.Channels.Tech.Settings["brandName"] != "Dai" {
+		t.Fatalf("unexpected tech singletons: %+v", body.Channels.Tech)
 	}
 	checks := map[string]int{
 		"moments":   len(body.Channels.Life.Moments),

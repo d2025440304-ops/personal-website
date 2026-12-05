@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
+import { useSiteContent } from './siteContentContext'
 import './Portal.css'
 
 type Props = {
@@ -18,10 +19,14 @@ type Props = {
  * 数字键 1–4 仍然可以快速切换。
  */
 function Portal({ initialChannel, onSelect, onClose }: Props) {
+  const { tech } = useSiteContent()
+  const settings = tech.settings
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
   const rootRef = useRef<HTMLElement>(null)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
   const close = useCallback(() => onClose?.(), [onClose])
+  const dovesSrc = tech.hero.dovesImage?.trim() || doves
+  const getMeta = (id: ChannelId) => settings.channelMetas.find((item) => item.id === id) ?? CHANNELS[id]
 
   // 对话框打开时把焦点交进来：主站此刻已 inert，键盘与读屏用户不必从 body 开始摸索
   useEffect(() => {
@@ -66,24 +71,24 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
 
   return (
     <section ref={rootRef} className="portal" aria-label="频道索引" aria-modal="true" role="dialog">
-      <img className="portal__doves" src={doves} alt="" width="506" height="508" aria-hidden="true" />
+      <img className="portal__doves" src={dovesSrc} alt="" width="506" height="508" aria-hidden="true" />
 
       <div className="container portal__inner">
         <header className="portal__top">
-          <p className="portal__brand">DBEXY.ME · INDEX</p>
+          <p className="portal__brand">{settings.portalBrand || 'DBEXY.ME · INDEX'}</p>
           <button type="button" className="portal__close" onClick={close}>
             关闭
           </button>
         </header>
 
         <div className="portal__head">
-          <h1 className="portal__title">选一扇门，走进不同的角落</h1>
-          <p className="portal__sub">四个频道，各有各的开场。先走哪扇，你说了算。</p>
+          <h1 className="portal__title">{settings.portalTitle || '选一扇门，走进不同的角落'}</h1>
+          <p className="portal__sub">{settings.portalSub || '四个频道，各有各的开场。先走哪扇，你说了算。'}</p>
         </div>
 
         <div className="portal__list">
           {CHANNEL_ORDER.map((id) => {
-            const meta = CHANNELS[id]
+            const meta = getMeta(id)
             const isCurrent = focused === id
             return (
               <button
@@ -112,9 +117,9 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
         </div>
 
         <div className="portal__foot">
-          <p className="portal__hint">点一行进入，或按数字键 1–4 快速切换</p>
+          <p className="portal__hint">{settings.portalHint || '点一行进入，或按数字键 1–4 快速切换'}</p>
           <button type="button" className="portal__skip" onClick={() => onSelect(focused)}>
-            直接进入{CHANNELS[focused].label}
+            直接进入{getMeta(focused).label}
           </button>
         </div>
       </div>

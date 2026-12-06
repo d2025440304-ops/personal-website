@@ -16,6 +16,7 @@
     "seed:export": "node scripts/export-content-seed.mjs",
     "server:dev": "cd server && go run ./cmd/api serve",
     "server:test": "cd server && go test -race ./...",
+    "server:coverage": "bash scripts/check-go-coverage.sh",
     "server:create-admin": "cd server && go run ./cmd/api create-admin"
   },
   "dependencies": {

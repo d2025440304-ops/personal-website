@@ -190,8 +190,10 @@ describe('Gate：Web Worker 不可用时的降级路径', () => {
       }
 
       // 3) 挖到出块：胜者区块定格（10 bits，1024 次期望尝试内必然发生）
+      // 帧数上限给得很宽：降级挖矿按时间片分配哈希，整套用例并行跑时单帧能算的次数
+      // 会掉一个数量级，卡死 500 帧会在机器繁忙时假失败（真出不了块一样会超时失败）。
       guard = 0
-      while (document.querySelector('.block--won') === null && guard++ < 500) {
+      while (document.querySelector('.block--won') === null && guard++ < 4000) {
         act(() => {
           fireFrame()
         })

@@ -3,11 +3,18 @@
 ## 验证
 - `npm run lint`（oxlint）
 - `npm test`（vitest，单测 + 组件测试都在 `src/*.test.*`，纯逻辑用 Node crypto 当参照，组件走 jsdom）
+- `npm run test:coverage`（覆盖率门禁；门禁值见 `vite.config.ts` 的 `coverage.thresholds`，`src/api/**` 与纯逻辑模块另有 glob 硬下限）
 - `npm run build`（tsc -b + vite build）
 - `npm run test:e2e`（Playwright 真实浏览器用例在 `e2e/*.spec.ts`，含 `@axe-core/playwright` 可访问性检查）
 - `npm run server:test`（Go API；本地 PostgreSQL 集成测试需先建 `personal_website_test` 并设置 `TEST_DATABASE_URL`）
+- `npm run server:coverage`（Go 门禁：`-race -shuffle=on` + 包级覆盖率下限；未配 `TEST_DATABASE_URL` 时会因为覆盖率掉到下限以下而失败，所以集成测试不可能靠 skip 蒙混过关）
 - 修改 `src/data` 静态兜底内容后运行 `npm run seed:export`，并用 `src/content-seed.test.ts` 确认 seed 未漂移
 - 本地创建/重置管理员用 `npm run server:create-admin`；不要把管理员密码写入仓库或前端环境变量
+
+### 测试约定
+- 测试只描述现有行为。发现产品缺陷先记下来单独修，不要为了让测试变绿去改产品代码，也不要把功能改动混进"补测试"的提交。
+- Go 集成测试共用 `personal_website_test`：`httpapi` 与 `store` 两个包会并行初始化（DROP + migrate + seed），必须用 `pg_advisory_lock(72727272)` 串起来，新用例沿用 `integrationPool` / `integrationStore`。
+- 稳定优先：组件测试不依赖固定帧数或真实等待上限，重 CPU 用例的超时在 `vite.config.ts` 统一放宽，不要在单个用例里用 `sleep` 换绿。
 
 ## 部署
 - push 到 `main` 即由 GitHub Actions 部署到 GitHub Pages（自定义域名 dbexy.me）。

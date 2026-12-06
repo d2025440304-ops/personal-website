@@ -12,9 +12,11 @@
   margin-bottom: clamp(24px, 6vh, 64px);
 }
 
+/* 与 .chapter__title 同一尺度：同级章节标题只用一套字号 */
 .works__title {
-  font-size: clamp(2.4rem, 5.6vw, 4.6rem);
-  line-height: 1.1;
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+  line-height: 1.08;
+  letter-spacing: 0.02em;
 }
 
 .works__lede {
@@ -30,6 +32,11 @@
 
 .stage + .stage {
   border-top: 1px solid var(--line);
+}
+
+/* 第一个项目紧跟章节标题，只留 .works__head 的下边距，与其他频道「标题 → 内容」的间距一致 */
+.works__head + .stage {
+  padding-top: 0;
 }
 
 .stage--center {
@@ -1336,10 +1343,6 @@
     padding-block: clamp(40px, 6.5vh, 56px);
   }
 
-  .works__title {
-    font-size: clamp(2rem, 8.5vw, 2.8rem);
-  }
-
   .works__lede {
     margin-top: 12px;
     font-size: 0.94rem;
@@ -1386,8 +1389,10 @@
   display: none !important;
 }
 
+/* 项目文字同样不做滚动渐显：进入视口时已经半透明发灰，读起来像没加载完 */
 .stage__motion,
-.stage__tilt {
+.stage__tilt,
+.stage__text {
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
@@ -1400,6 +1405,11 @@
   border-color: var(--line-strong);
   background: var(--bg-deep);
   box-shadow: none;
+}
+
+/* 截图是带圆角的 App 窗口：在硬边细线框里留一圈黑边当衬纸，圆角不再顶着方框 */
+.frame-btn {
+  padding: clamp(10px, 1.4vw, 18px);
 }
 
 .frame-btn:hover,

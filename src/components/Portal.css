@@ -94,21 +94,23 @@
   grid-template-columns: 54px minmax(92px, 0.8fr) minmax(0, 2.2fr) 42px;
   align-items: center;
   gap: 16px;
-  padding: 18px 0;
+  /* 所有行统一留 12px 内缩，给当前行左侧细线让位，切换时内容不跳 */
+  padding: 18px 0 18px 12px;
   border-bottom: 1px solid var(--line);
   color: var(--text);
   text-align: left;
   cursor: pointer;
   transition:
     background-color 180ms ease,
-    color 180ms ease,
-    padding-inline 220ms var(--ease);
+    box-shadow 180ms ease,
+    color 180ms ease;
 }
 
+/* 当前行用左侧信号色细线 + 底色标记，不再整体右移，编号 / 标题 / 描述三列始终对齐 */
 .portal__row:hover,
 .portal__row--active {
   background: linear-gradient(90deg, rgb(143 182 213 / 10%), transparent 68%);
-  padding-inline: 12px 0;
+  box-shadow: inset 2px 0 0 var(--signal);
 }
 
 .portal__num {
@@ -186,12 +188,7 @@
     grid-template-columns: 32px minmax(0, 1fr) 24px;
     grid-template-rows: auto auto;
     gap: 8px 10px;
-    padding: 16px 0;
-  }
-
-  .portal__row:hover,
-  .portal__row--active {
-    padding-inline: 8px 4px;
+    padding: 16px 4px 16px 10px;
   }
 
   .portal__num {

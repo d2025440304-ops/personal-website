@@ -94,8 +94,16 @@
 }
 
 .nav__links a {
+  position: relative;
   padding-block: 4px;
   border-bottom: 1px solid transparent;
+}
+
+/* 文字只有 25px 高，伪元素把命中区扩到 45px；左右各 7px，不与 15px 间距里的相邻项重叠 */
+.nav__links a::before {
+  content: '';
+  position: absolute;
+  inset: -10px -7px;
 }
 
 .nav__links a:hover,

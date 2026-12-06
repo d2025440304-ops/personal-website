@@ -803,8 +803,8 @@
         "shot": {
           "src": "/images/projects/quicktranslate.webp",
           "alt": "QuickTranslate 升级后的 macOS Liquid Glass 翻译面板：左上角是自动检测·中英互译切换，中间是原文与译文两块半透明毛玻璃输入输出区，底部标注 ↩翻译、⌘C复制 与 Esc 关闭快捷键",
-          "width": 1024,
-          "height": 769
+          "width": 1018,
+          "height": 765
         }
       }
     },
@@ -835,7 +835,7 @@
         "shot": {
           "src": "/images/projects/claude-code-gui.webp",
           "alt": "升级后的 Claude Code Desktop 浅色主窗口：左侧是新建对话与按项目目录分组的会话树，上方提供 Agent/Chat 模式与工作目录切换，中间是快捷指令入口，底部包含文件附件及 Ask/Auto/Plan/Skip 权限控制栏",
-          "width": 1024,
+          "width": 1023,
           "height": 715
         }
       }

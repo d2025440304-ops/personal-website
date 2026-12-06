@@ -12,7 +12,6 @@ import { useSiteContent } from './components/siteContentContext'
 import { useInlineEdit, type InlineTarget } from './components/inlineEditContext'
 import { EditableImageTrigger, EditableText } from './components/InlineEditable'
 import doves from './assets/void-doves.webp'
-import { safeImageSrc } from './security/url'
 import './App.css'
 
 // 非技术频道首屏用不到，拆成独立 chunk；技术频道与 Gate 保持同步加载
@@ -108,7 +107,7 @@ export function DovesBreak() {
   const { tech } = useSiteContent()
   const inline = useInlineEdit()
   const quote = tech.hero.dovesQuote ?? '往下，是把东西做出来的记录。'
-  const imageSrc = safeImageSrc(tech.hero.dovesImage) || doves
+  const imageSrc = tech.hero.dovesImage?.trim() || doves
   return (
     <section className="doves-break" id="doves" aria-label="黑场白鸽" style={inline ? { position: 'relative' } : undefined}>
       <img src={imageSrc} alt="黑场中飞过的两只白鸽" width="506" height="508" />

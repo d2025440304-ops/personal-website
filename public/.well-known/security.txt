@@ -1,4 +1,0 @@
-Contact: mailto:d2025440304@gmail.com
-Expires: 2027-12-31T00:00:00.000Z
-Preferred-Languages: zh, en
-Canonical: https://dbexy.me/.well-known/security.txt

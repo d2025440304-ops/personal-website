@@ -41,7 +41,6 @@ type Server struct {
 	secureCookies  bool
 	trustProxy     bool
 	loginLimiter   *loginLimiter
-	ipLoginLimiter *loginLimiter
 	mediaService   *media.Service
 	localMediaRoot string
 }
@@ -72,9 +71,6 @@ func NewServer(store Store, logger *slog.Logger, allowedOrigins []string, secure
 		allowedOrigins: make(map[string]struct{}, len(allowedOrigins)),
 		secureCookies:  secureCookies,
 		loginLimiter:   newLoginLimiter(5, 5*time.Minute),
-		// 每个 IP 单独的桶：用户名可以随便换，换一次就多一次 Argon2id 计算（64 MiB / 次）。
-		// 只按 IP+用户名限流等于把内存压测接口暴露给任何人不带凭证地刷。
-		ipLoginLimiter: newLoginLimiter(20, 5*time.Minute),
 	}
 	for _, origin := range allowedOrigins {
 		s.allowedOrigins[origin] = struct{}{}
@@ -124,13 +120,10 @@ func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
-		// Secure Cookie 只在 HTTPS 部署下为真，HSTS 用同一个开关：本地 http 开发不能把 localhost 锁进 HSTS。
-		if s.secureCookies {
-			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/v1/admin/") {
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		next.ServeHTTP(w, r)

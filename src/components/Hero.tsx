@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import rooftopSky from '../assets/rooftop-sky.webp'
 import avatar from '../assets/avatar.webp'
-import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
@@ -22,8 +21,8 @@ function Hero() {
   const [loginOpen, setLoginOpen] = useState(false)
   const portraitRef = useRef<HTMLElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const bgSrc = safeImageSrc(hero.bgImage) || rooftopSky
-  const avatarSrc = safeImageSrc(hero.avatarImage) || avatar
+  const bgSrc = hero.bgImage?.trim() || rooftopSky
+  const avatarSrc = hero.avatarImage?.trim() || avatar
 
   // 入口弹层只负责导航到后台，不把登录表单复制进公开首屏。
   useEffect(() => {

@@ -1,6 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { type Project, type Shot } from '../data/projects'
-import { safeHref, safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineAddButton, InlineInspectButton } from './InlineEditable'
@@ -189,7 +188,7 @@ function StageVisual({
                 >
                   <img
                     className="frame-btn__img"
-                    src={safeImageSrc(project.shot.src)}
+                    src={project.shot.src}
                     alt={project.shot.alt}
                     width={project.shot.width}
                     height={project.shot.height}
@@ -351,7 +350,6 @@ function Projects() {
 
       {projects.map((p, idx) => {
         const projectTarget: InlineTarget = { kind: 'slug', channel: 'tech', type: 'tech_project', slug: p.key }
-        const link = safeHref(p.link)
         return (
           <article
             className={`stage stage--${p.layout || 'split'} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
@@ -398,8 +396,8 @@ function Projects() {
                       />
                     </p>
                   )}
-                  {link && (
-                    <a className="link stage__link" href={link} target="_blank" rel="noopener noreferrer">
+                  {p.link && (
+                    <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
                       <EditableText
                         target={TECH_HERO_TARGET}
                         label="源码链接文案"
@@ -435,7 +433,7 @@ function Projects() {
           <figure className="lightbox__figure" onClick={(e) => e.stopPropagation()}>
             <img
               className="lightbox__img"
-              src={safeImageSrc(lightbox.shot.src)}
+              src={lightbox.shot.src}
               alt={lightbox.shot.alt}
               width={lightbox.shot.width}
               height={lightbox.shot.height}

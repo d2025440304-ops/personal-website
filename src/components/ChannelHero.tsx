@@ -1,7 +1,6 @@
 import type { ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
 import liveFrame from '../assets/live-frame.webp'
-import { safeImageSrc } from '../security/url'
 import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
 import './Hero.css'
@@ -38,7 +37,7 @@ function ChannelHero({
 }: Props) {
   const inline = useInlineEdit()
   const target: InlineTarget = { kind: 'singleton', channel, type: 'hero' }
-  const customBg = safeImageSrc(bgImage)
+  const customBg = bgImage?.trim()
   const art = customBg || (channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null)
 
   return (

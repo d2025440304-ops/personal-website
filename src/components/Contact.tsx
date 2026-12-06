@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { CHANNELS, type ChannelId } from '../data/channels'
 import type { GuestReceipt } from './chain'
-import { safeHref, safeMailtoHref } from '../security/url'
 import { copyText } from './clipboard'
 import { useSiteContent } from './siteContentContext'
 import { patchNestedField, type InlineTarget } from './inlineEditContext'
@@ -34,9 +33,6 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
   const timerRef = useRef<number | null>(null)
   const meta = CHANNELS[channel]
   const email = settings.contactEmail || 'd2025440304@gmail.com'
-  const mailtoHref = safeMailtoHref(email)
-  const githubHref = safeHref(settings.githubUrl)
-  const repoHref = safeHref(settings.siteRepoUrl)
   const lede = settings.contactLedes[channel] || '写邮件最快。'
 
   useEffect(() => {
@@ -80,7 +76,7 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
             />
           </p>
 
-          <a className="contact__email" href={mailtoHref}>
+          <a className="contact__email" href={`mailto:${email}`}>
             <span className="text-sheen">
               <EditableText target={CONTACT_TARGET} label="联系邮箱" field="contactEmail" value={email} />
             </span>
@@ -98,14 +94,14 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
               {copyState === 'copied' ? '已复制邮箱' : copyState === 'failed' ? '复制失败，请手动选择' : ''}
             </span>
 
-            <a className="contact__pill" href={mailtoHref}>
+            <a className="contact__pill" href={`mailto:${email}`}>
               <EditableText target={CONTACT_TARGET} label="写邮件按钮文案" field="contactMailLabel" value={settings.contactMailLabel || '写邮件'} />
             </a>
 
-            {githubHref && (
+            {settings.githubUrl && (
               <a
                 className="contact__pill"
-                href={githubHref}
+                href={settings.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -121,8 +117,8 @@ function Contact({ channel = 'tech', receipt, onReplay, onOpenPortal }: Props) {
           <p className="contact__copy">
             © {CURRENT_YEAR} {settings.brandName || 'Dai'}。
             <EditableText target={CONTACT_TARGET} label="页脚说明" field="footerPrefix" value={settings.footerPrefix || '用 React 和 Vite 构建，'} />
-            {repoHref && (
-              <a className="link" href={repoHref} target="_blank" rel="noopener noreferrer">
+            {settings.siteRepoUrl && (
+              <a className="link" href={settings.siteRepoUrl} target="_blank" rel="noopener noreferrer">
                 <EditableText target={CONTACT_TARGET} label="源码链接文案" field="siteRepoLabel" value={settings.siteRepoLabel || '本站源码在 GitHub'} />
               </a>
             )}

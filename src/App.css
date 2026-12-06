@@ -59,6 +59,8 @@
   width: min(36vw, 260px);
   opacity: 0.78;
   mix-blend-mode: screen;
+  /* 素材四周带一圈极淡的灰边，screen 混合后会显出一条竖线，裁掉边缘 */
+  clip-path: inset(1.5%);
   transform: translateY(10px);
   animation:
     doves-enter 900ms var(--ease) both,

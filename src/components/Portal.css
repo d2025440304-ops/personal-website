@@ -19,6 +19,8 @@
   width: min(42vw, 360px);
   opacity: 0.16;
   mix-blend-mode: screen;
+  /* 素材四周带一圈极淡的灰边，screen 混合后会显出一条竖线，裁掉边缘 */
+  clip-path: inset(1.5%);
   pointer-events: none;
 }
 

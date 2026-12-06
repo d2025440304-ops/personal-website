@@ -5,6 +5,7 @@ import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
+import { PhraseBreaks } from './PhraseBreaks'
 import './Hero.css'
 
 /**
@@ -100,7 +101,9 @@ function Hero() {
             >
               {hero.lines.map((line, i) => (
                 <span className="hero__line" key={`${i}-${line}`}>
-                  <span style={{ animationDelay: `${150 + i * 70}ms` }}>{line}</span>
+                  <span className="phrase-break" style={{ animationDelay: `${150 + i * 70}ms` }}>
+                    <PhraseBreaks text={line} />
+                  </span>
                 </span>
               ))}
             </EditableText>

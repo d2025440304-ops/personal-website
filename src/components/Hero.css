@@ -80,7 +80,8 @@
 
 .hero__title {
   max-width: 9em;
-  font-size: clamp(3.2rem, 7.2vw, 6.4rem);
+  /* 上限按 .hero__copy 的 790px 反推：一行 8 个字 + 标点要留余量，否则会被 balance 拆成 4+4 */
+  font-size: clamp(3.2rem, 7.2vw, 6.1rem);
   line-height: 1.02;
   letter-spacing: -0.035em;
   color: var(--text);
@@ -409,6 +410,8 @@
   opacity: 0.5;
   mix-blend-mode: screen;
   filter: grayscale(0.2);
+  /* 素材四周带一圈极淡的灰边，screen 混合后会显出一条竖线，裁掉边缘 */
+  clip-path: inset(1.5%);
   pointer-events: none;
 }
 
@@ -425,6 +428,7 @@
   object-fit: cover;
   opacity: 0.46;
   filter: none;
+  clip-path: none;
   mask-image: linear-gradient(90deg, transparent 0%, black 42%);
 }
 
@@ -465,7 +469,8 @@
 
 .channel-hero__title {
   max-width: 9em;
-  font-size: clamp(2.9rem, 7.4vw, 7rem);
+  /* 与技术频道 .hero__title 共用 6.1rem 上限：760px 宽的容器里一行 8 个字 + 标点不折行 */
+  font-size: clamp(2.9rem, 7.4vw, 6.1rem);
   line-height: 1.02;
   letter-spacing: -0.03em;
 }

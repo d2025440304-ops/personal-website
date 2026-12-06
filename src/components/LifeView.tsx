@@ -116,7 +116,10 @@ function LifeView() {
               const image = safeImageSrc(item.image)
               const momentTarget: InlineTarget = { kind: 'slug', channel: 'life', type: 'life_moment', slug: item.id }
               const frameContent = (
-                <div className="moment__frame" style={inline ? { position: 'relative' } : undefined}>
+                <div
+                  className={image || inline ? 'moment__frame' : 'moment__frame moment__frame--film'}
+                  style={inline ? { position: 'relative' } : undefined}
+                >
                   {image ? (
                     <img className="moment__img" src={image} alt="" loading="lazy" />
                   ) : (
@@ -263,20 +266,11 @@ function LifeView() {
             style={{ '--tint': opened.accentTint?.trim() || '143 182 213' } as CSSProperties}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="moment__frame">
-              {openedImage ? (
+            {openedImage && (
+              <div className="moment__frame">
                 <img className="moment__img" src={openedImage} alt="" />
-              ) : (
-                <div className="moment__film-overlay" aria-hidden="true">
-                  <div className="moment__film-top">
-                    <span>{opened.frameNo ? `FRAME ${opened.frameNo}` : opened.category || 'FRAME'}</span>
-                    <span>{opened.date || ''}</span>
-                  </div>
-                  <span className="moment__horizon" />
-                  <span className="moment__film-exif">{opened.exif || ''}</span>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="moment-modal__body">
               {(opened.location || opened.date || opened.exif) && (

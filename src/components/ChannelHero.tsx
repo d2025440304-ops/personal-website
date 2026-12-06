@@ -4,6 +4,7 @@ import liveFrame from '../assets/live-frame.webp'
 import { safeImageSrc } from '../security/url'
 import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
+import { PhraseBreaks } from './PhraseBreaks'
 import './Hero.css'
 
 type Props = {
@@ -85,7 +86,9 @@ function ChannelHero({
             >
               {lines.map((line, i) => (
                 <span className="channel-hero__line" key={`${i}-${line}`}>
-                  <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
+                  <span className="phrase-break" style={{ animationDelay: `${100 + i * 70}ms` }}>
+                    <PhraseBreaks text={line} />
+                  </span>
                 </span>
               ))}
             </EditableText>

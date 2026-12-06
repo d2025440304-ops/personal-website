@@ -283,7 +283,7 @@ describe('AdminApp（直接画布工作台）', () => {
     fireEvent.click(within(chGroup).getByRole('button', { name: '感悟' }))
     expect(await screen.findByText(/散场之后/)).toBeInTheDocument()
     fireEvent.click(within(chGroup).getByRole('button', { name: '门扉' }))
-    expect(await screen.findByText('选一扇门，走进不同的角落')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '选一扇门，走进不同的角落' })).toBeInTheDocument()
   })
 
   it('支持滑出右侧详细抽屉管理目录、表单校验、媒体库与列表失败报错', async () => {

@@ -75,9 +75,9 @@
   color: var(--text);
 }
 
-.about__tag + .about__tag::before {
+.about__tag:not(:last-child)::after {
   content: '/';
-  margin-right: 12px;
+  margin-left: 12px;
   color: var(--text-faint);
 }
 

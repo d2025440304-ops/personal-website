@@ -5,6 +5,7 @@ import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { patchChannelMetaField, type InlineTarget } from './inlineEditContext'
 import { EditableText, InlineInspectButton } from './InlineEditable'
+import { PhraseBreaks } from './PhraseBreaks'
 import './Portal.css'
 
 const PORTAL_SETTINGS_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'site_settings' }
@@ -26,6 +27,7 @@ type Props = {
 function Portal({ initialChannel, onSelect, onClose }: Props) {
   const { tech } = useSiteContent()
   const settings = tech.settings
+  const portalTitle = settings.portalTitle || '选一扇门，走进不同的角落'
   const [focused, setFocused] = useState<ChannelId>(initialChannel)
   const rootRef = useRef<HTMLElement>(null)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
@@ -92,8 +94,10 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
         </header>
 
         <div className="portal__head">
-          <h1 className="portal__title">
-            <EditableText target={PORTAL_SETTINGS_TARGET} label="门扉主标题" field="portalTitle" value={settings.portalTitle || '选一扇门，走进不同的角落'} />
+          <h1 className="portal__title phrase-break">
+            <EditableText target={PORTAL_SETTINGS_TARGET} label="门扉主标题" field="portalTitle" value={portalTitle}>
+              <PhraseBreaks text={portalTitle} />
+            </EditableText>
           </h1>
           <p className="portal__sub">
             <EditableText

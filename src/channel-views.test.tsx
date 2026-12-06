@@ -64,6 +64,12 @@ describe('LifeView：胶片切片', () => {
     expect(document.querySelectorAll('.moment')).toHaveLength(LIFE_MOMENTS.length)
   })
 
+  it('没配照片的切片收成底片片头，不留空的 16:9 相框', () => {
+    render(<LifeView />)
+    const withoutImage = LIFE_MOMENTS.filter((m) => !m.image).length
+    expect(document.querySelectorAll('.moment__frame--film')).toHaveLength(withoutImage)
+  })
+
   it('点切片放大：完整随记与拍摄参数，Esc 关闭', () => {
     render(<LifeView />)
     const first = LIFE_MOMENTS[0]
@@ -71,10 +77,10 @@ describe('LifeView：胶片切片', () => {
 
     const modal = screen.getByRole('dialog', { name: first.title })
     expect(modal).toBeInTheDocument()
-    // exif 同时在弹窗的底片构图与元信息里出现两次，excerpt 在卡片与弹窗各一份——都在弹窗内断言
+    // 没配照片时弹窗不再画空底片，exif 只在元信息里出现一次；excerpt 在卡片与弹窗各一份——都在弹窗内断言
     const inModal = within(modal)
     expect(inModal.getByText(`${first.location} · ${first.date}`)).toBeInTheDocument()
-    expect(inModal.getAllByText(first.exif ?? '').length).toBeGreaterThanOrEqual(2)
+    expect(inModal.getByText(first.exif ?? '')).toBeInTheDocument()
     expect(inModal.getByText(first.excerpt)).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })

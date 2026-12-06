@@ -232,8 +232,11 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limitKey := s.clientIP(r) + "|" + strings.ToLower(req.Username)
-	if !s.loginLimiter.allow(limitKey, time.Now()) {
+	now := time.Now()
+	ip := s.clientIP(r)
+	limitKey := ip + "|" + strings.ToLower(req.Username)
+	// 两层桶：IP 桶按来源封顶（换用户名也绕不过），IP+用户名桶挡住针对单个账号的密码喷洒。
+	if !s.ipLoginLimiter.allow(ip, now) || !s.loginLimiter.allow(limitKey, now) {
 		writeError(w, http.StatusTooManyRequests, "login_rate_limited", "too many login attempts, try again later")
 		return
 	}
@@ -250,6 +253,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.loginLimiter.reset(limitKey)
+	s.ipLoginLimiter.reset(ip)
 
 	sessionToken, err := auth.RandomToken(32)
 	if err != nil {

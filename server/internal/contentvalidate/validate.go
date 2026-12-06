@@ -159,6 +159,11 @@ func validateHero(obj object) error {
 			return err
 		}
 	}
+	for _, key := range []string{"bgImage", "avatarImage", "dovesImage"} {
+		if err := optionalURLField(obj, key); err != nil {
+			return err
+		}
+	}
 	return requiredStringArray(obj, "lines")
 }
 
@@ -176,7 +181,7 @@ func validateLifeMoment(obj object) error {
 			return err
 		}
 	}
-	return nil
+	return optionalURLField(obj, "image")
 }
 
 func validateLifeRhythm(obj object) error {
@@ -283,6 +288,9 @@ func validateProject(obj object) error {
 			return err
 		}
 	}
+	if err := optionalURLField(obj, "link"); err != nil {
+		return err
+	}
 	if err := stringArrayField(obj, "tech"); err != nil {
 		return err
 	}
@@ -310,7 +318,7 @@ func validateProject(obj object) error {
 		if err := rejectUnknown(shotObj, "src", "alt", "width", "height"); err != nil {
 			return err
 		}
-		if err := requiredString(shotObj, "src"); err != nil {
+		if err := requiredURLField(shotObj, "src"); err != nil {
 			return err
 		}
 		if err := stringField(shotObj, "alt"); err != nil {
@@ -409,6 +417,14 @@ func validateSiteSettings(obj object) error {
 		if err := stringField(obj, key); err != nil {
 			return err
 		}
+	}
+	for _, key := range []string{"githubUrl", "siteRepoUrl"} {
+		if err := optionalURLField(obj, key); err != nil {
+			return err
+		}
+	}
+	if err := optionalEmailField(obj, "contactEmail"); err != nil {
+		return err
 	}
 	if rawMetas, exists := obj["channelMetas"]; exists && rawMetas != nil {
 		items, ok := rawMetas.([]any)

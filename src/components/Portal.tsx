@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
-import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { patchChannelMetaField, type InlineTarget } from './inlineEditContext'
 import { EditableText, InlineInspectButton } from './InlineEditable'
@@ -30,7 +29,7 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
   const rootRef = useRef<HTMLElement>(null)
   const rowRefs = useRef(new Map<ChannelId, HTMLButtonElement>())
   const close = useCallback(() => onClose?.(), [onClose])
-  const dovesSrc = safeImageSrc(tech.hero.dovesImage) || doves
+  const dovesSrc = tech.hero.dovesImage?.trim() || doves
   const getMeta = (id: ChannelId) => settings.channelMetas.find((item) => item.id === id) ?? CHANNELS[id]
 
   // 对话框打开时把焦点交进来：主站此刻已 inert，键盘与读屏用户不必从 body 开始摸索

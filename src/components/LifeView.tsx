@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { type LifeCategory, type LifeMoment } from '../data/life'
-import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { useInlineEdit, type InlineTarget } from './inlineEditContext'
 import { EditableImageTrigger, EditableText, InlineAddButton, InlineInspectButton } from './InlineEditable'
@@ -20,7 +19,6 @@ function LifeView() {
   const inline = useInlineEdit()
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
-  const openedImage = safeImageSrc(opened?.image)
   const closeRef = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLButtonElement | null>(null)
 
@@ -113,12 +111,11 @@ function LifeView() {
           <div className="moments">
             {items.map((item) => {
               const tint = item.accentTint?.trim() || '143 182 213'
-              const image = safeImageSrc(item.image)
               const momentTarget: InlineTarget = { kind: 'slug', channel: 'life', type: 'life_moment', slug: item.id }
               const frameContent = (
                 <div className="moment__frame" style={inline ? { position: 'relative' } : undefined}>
-                  {image ? (
-                    <img className="moment__img" src={image} alt="" loading="lazy" />
+                  {item.image ? (
+                    <img className="moment__img" src={item.image} alt="" loading="lazy" />
                   ) : (
                     <div className="moment__film-overlay" aria-hidden="true">
                       <div className="moment__film-top">
@@ -133,7 +130,7 @@ function LifeView() {
                     target={momentTarget}
                     imageField="image"
                     label="切片照片"
-                    hasCustomImage={Boolean(image)}
+                    hasCustomImage={Boolean(item.image)}
                     mode="overlay"
                   />
                 </div>
@@ -264,8 +261,8 @@ function LifeView() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="moment__frame">
-              {openedImage ? (
-                <img className="moment__img" src={openedImage} alt="" />
+              {opened.image ? (
+                <img className="moment__img" src={opened.image} alt="" />
               ) : (
                 <div className="moment__film-overlay" aria-hidden="true">
                   <div className="moment__film-top">

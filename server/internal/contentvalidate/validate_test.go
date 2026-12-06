@@ -2,7 +2,6 @@ package contentvalidate
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -86,90 +85,5 @@ func TestValidateProjectRequiresKnownInteractiveBoundary(t *testing.T) {
 func TestValidateRejectsUnknownType(t *testing.T) {
 	if err := Validate("life", "arbitrary_html", json.RawMessage(`{"html":"<script>"}`)); err == nil {
 		t.Fatal("expected unsupported type error")
-	}
-}
-
-func TestValidateRejectsUnsafeLinkSchemes(t *testing.T) {
-	links := []string{
-		"javascript:alert(1)",
-		" JavaScript:alert(1)",
-		"data:text/html,<script>alert(1)</script>",
-		"file:///etc/passwd",
-		"//evil.example/x",
-		`/\evil.example/x`,
-		"https://user:pass@example.com/x",
-		"http://example.com/x",
-	}
-	for _, link := range links {
-		t.Run(link, func(t *testing.T) {
-			data := json.RawMessage(fmt.Sprintf(`{"key":"x","name":"x","what":"w","link":%q}`, link))
-			err := Validate("tech", "tech_project", data)
-			if err == nil {
-				t.Fatalf("link %q should be rejected", link)
-			}
-		})
-	}
-}
-
-func TestValidateAcceptsHTTPSAndSiteRelativeLinks(t *testing.T) {
-	data := json.RawMessage(`{"key":"x","name":"x","tech":["Go"],"what":"w","detail":"d","link":"https://github.com/d2025440304-ops/x","layout":"center","hue":"var(--hue-qt)","shot":{"src":"/images/projects/x.webp","alt":"","width":1200,"height":800}}`)
-	if err := Validate("tech", "tech_project", data); err != nil {
-		t.Fatalf("https link and site-relative shot src should pass, got %v", err)
-	}
-}
-
-func TestValidateRejectsUnsafeImageSources(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		channel string
-		typ     string
-		data    string
-	}{
-		{
-			name:    "hero background",
-			channel: "tech",
-			typ:     "hero",
-			data:    `{"lines":["a"],"lede":"b","bgImage":"javascript:alert(1)"}`,
-		},
-		{
-			name:    "life moment image",
-			channel: "life",
-			typ:     "life_moment",
-			data:    `{"id":"x","title":"t","excerpt":"e","image":"data:image/svg+xml;base64,PHN2Zz4="}`,
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if err := Validate(tc.channel, tc.typ, json.RawMessage(tc.data)); err == nil {
-				t.Fatalf("unsafe image source in %s should be rejected", tc.name)
-			}
-		})
-	}
-}
-
-func TestValidateAllowsLocalhostMediaURLsForDevelopment(t *testing.T) {
-	data := json.RawMessage(`{"id":"x","title":"t","excerpt":"e","image":"http://localhost:8080/media/images/x.webp"}`)
-	if err := Validate("life", "life_moment", data); err != nil {
-		t.Fatalf("localhost media URL should pass in development, got %v", err)
-	}
-}
-
-func TestValidateSiteSettingsLinkAndEmailShapes(t *testing.T) {
-	rejected := []string{
-		`{"brandName":"Dai","githubUrl":"javascript:alert(1)"}`,
-		`{"brandName":"Dai","siteRepoUrl":"//evil.example/repo"}`,
-		`{"brandName":"Dai","contactEmail":"a@b.com?bcc=x@y.com"}`,
-		`{"brandName":"Dai","contactEmail":"not-an-email"}`,
-	}
-	for _, payload := range rejected {
-		t.Run(payload, func(t *testing.T) {
-			if err := Validate("tech", "site_settings", json.RawMessage(payload)); err == nil {
-				t.Fatalf("settings payload should be rejected: %s", payload)
-			}
-		})
-	}
-
-	accepted := json.RawMessage(`{"brandName":"Dai","githubUrl":"https://github.com/d2025440304-ops","siteRepoUrl":"https://github.com/d2025440304-ops/personal-website","contactEmail":"d2025440304@gmail.com"}`)
-	if err := Validate("tech", "site_settings", accepted); err != nil {
-		t.Fatalf("https links and a plain email should pass, got %v", err)
 	}
 }

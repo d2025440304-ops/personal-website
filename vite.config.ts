@@ -1,39 +1,9 @@
 import react from '@vitejs/plugin-react'
-import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
-import { injectContentSecurityPolicy } from './config/csp.ts'
-
-/**
- * GitHub Pages 不能下发响应头，CSP 只能写进产物里的 meta。
- * 只作用于 build：开发服务器需要 Vite 的内联 HMR 脚本，加了策略反而起不来。
- * 放在 closeBundle 里改 dist/index.html，避免和 Vite 自己的 HTML 处理顺序打架。
- */
-function contentSecurityPolicyMeta(): Plugin {
-  let root = process.cwd()
-  let outDir = 'dist'
-  let apiBaseUrl: string | undefined
-  return {
-    name: 'csp-meta',
-    apply: 'build',
-    configResolved(config) {
-      root = config.root
-      outDir = config.build.outDir
-      apiBaseUrl = config.env.VITE_API_BASE_URL ?? process.env.VITE_API_BASE_URL
-    },
-    async closeBundle() {
-      const indexPath = resolve(root, outDir, 'index.html')
-      const html = await readFile(indexPath, 'utf8')
-      const patched = injectContentSecurityPolicy(html, apiBaseUrl)
-      if (patched !== html) await writeFile(indexPath, patched)
-    },
-  }
-}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicyMeta()],
+  plugins: [react()],
   // 关键配置：已绑定自定义域名 dbexy.me，站点 serve 在域名根路径。
   // 注意：若未来退回 github.io 子路径部署，需改回 '/personal-website/'
   base: '/',

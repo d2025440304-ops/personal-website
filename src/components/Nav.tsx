@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import avatarImg from '../assets/avatar.webp'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
-import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { type InlineTarget } from './inlineEditContext'
 import { EditableText } from './InlineEditable'
@@ -39,7 +38,7 @@ function detectActive(sectionIds: string[]): string | null {
 function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   const { tech } = useSiteContent()
   const settings = tech.settings
-  const avatarSrc = safeImageSrc(tech.hero.avatarImage) || avatarImg
+  const avatarSrc = tech.hero.avatarImage?.trim() || avatarImg
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const metaOverride = settings.channelMetas.find((m) => m.id === channel)

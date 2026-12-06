@@ -1,6 +1,8 @@
 import type { ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
 import liveFrame from '../assets/live-frame.webp'
+import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
+import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
 import './Hero.css'
 
 type Props = {
@@ -18,7 +20,8 @@ type Props = {
 
 /**
  * 频道首屏
- * 默认生活用黑场白鸽、感悟用现场颗粒、学习纯排版；任一频道若设置 bgImage，则在后台立即替换背景图。
+ * 默认生活用黑场白鸽、感悟用现场颗粒、学习纯排版；
+ * 后台画布模式下直接点击标题/导语就地编辑，点击/拖拽空白背景区可直接替换频道背景图。
  */
 function ChannelHero({
   kicker,
@@ -32,11 +35,13 @@ function ChannelHero({
   secondaryLabel,
   secondaryHref,
 }: Props) {
+  const inline = useInlineEdit()
+  const target: InlineTarget = { kind: 'singleton', channel, type: 'hero' }
   const customBg = bgImage?.trim()
   const art = customBg || (channel === 'life' ? doves : channel === 'thoughts' ? liveFrame : null)
 
   return (
-    <section className={`channel-hero channel-hero--${channel}`} id="top">
+    <section className={`channel-hero channel-hero--${channel} ${inline ? 'hero--inline-edit' : ''}`} id="top">
       {art && (
         <img
           className={`channel-hero__art ${customBg ? 'channel-hero__art--custom' : ''}`}
@@ -48,29 +53,58 @@ function ChannelHero({
         />
       )}
 
+      <EditableImageTrigger
+        target={target}
+        imageField="bgImage"
+        label="频道背景图"
+        hasCustomImage={Boolean(customBg)}
+        className="hero__bg-trigger"
+      />
+
       <div className="container channel-hero__inner">
         <div className="channel-hero__copy">
-          {kicker && <p className="hero__kicker">{kicker}</p>}
+          {(kicker || inline) && (
+            <p className="hero__kicker">
+              <EditableText
+                target={target}
+                label="频道眉标"
+                field="kicker"
+                value={kicker ?? ''}
+                placeholder="点击补充顶部眉标（可选）"
+              />
+            </p>
+          )}
           <h1 className="channel-hero__title">
-            {lines.map((line, i) => (
-              <span className="channel-hero__line" key={`${i}-${line}`}>
-                <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
-              </span>
-            ))}
+            <EditableText
+              target={target}
+              label="频道首屏大标题"
+              multiline
+              value={lines.join('\n')}
+              applyValue={patchHeroLines}
+            >
+              {lines.map((line, i) => (
+                <span className="channel-hero__line" key={`${i}-${line}`}>
+                  <span style={{ animationDelay: `${100 + i * 70}ms` }}>{line}</span>
+                </span>
+              ))}
+            </EditableText>
           </h1>
-          <p className="channel-hero__lede">{lede}</p>
-          {(primaryLabel || secondaryLabel) && (
+          <p className="channel-hero__lede">
+            <EditableText target={target} label="频道首屏导语" field="lede" multiline value={lede} />
+          </p>
+          {(primaryLabel || secondaryLabel || inline) && (
             <div className="hero__actions">
-              {primaryLabel && (
+              {(primaryLabel || inline) && (
                 <a className="btn btn--solid" href={primaryHref}>
-                  {primaryLabel}
+                  <EditableText target={target} label="主按钮文案" field="primaryLabel" value={primaryLabel ?? ''} placeholder="主按钮" />
                 </a>
               )}
-              {secondaryLabel && (
+              {(secondaryLabel || inline) && (
                 <a className="btn btn--ghost" href={secondaryHref}>
-                  {secondaryLabel}
+                  <EditableText target={target} label="次按钮文案" field="secondaryLabel" value={secondaryLabel ?? ''} placeholder="次按钮" />
                 </a>
               )}
+              <InlineInspectButton target={target} label="首屏更多设置" />
             </div>
           )}
         </div>

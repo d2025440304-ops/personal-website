@@ -9,6 +9,8 @@ import About from './components/About'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
 import { useSiteContent } from './components/siteContentContext'
+import { useInlineEdit, type InlineTarget } from './components/inlineEditContext'
+import { EditableImageTrigger, EditableText } from './components/InlineEditable'
 import doves from './assets/void-doves.webp'
 import './App.css'
 
@@ -98,15 +100,35 @@ function loadReceipt(): GuestReceipt | null {
   return null
 }
 
+const TECH_HERO_INLINE_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'hero' }
+
 /** 首屏与项目档案之间的黑场白鸽过渡 */
 export function DovesBreak() {
   const { tech } = useSiteContent()
+  const inline = useInlineEdit()
   const quote = tech.hero.dovesQuote ?? '往下，是把东西做出来的记录。'
   const imageSrc = tech.hero.dovesImage?.trim() || doves
   return (
-    <section className="doves-break" id="doves" aria-label="黑场白鸽">
+    <section className="doves-break" id="doves" aria-label="黑场白鸽" style={inline ? { position: 'relative' } : undefined}>
       <img src={imageSrc} alt="黑场中飞过的两只白鸽" width="506" height="508" />
-      {quote && <p>{quote}</p>}
+      <EditableImageTrigger
+        target={TECH_HERO_INLINE_TARGET}
+        imageField="dovesImage"
+        label="过渡图"
+        hasCustomImage={Boolean(tech.hero.dovesImage?.trim())}
+        mode="pill"
+      />
+      {(quote || inline) && (
+        <p>
+          <EditableText
+            target={TECH_HERO_INLINE_TARGET}
+            label="白鸽过渡语"
+            field="dovesQuote"
+            value={quote}
+            placeholder="点击填写过渡引语"
+          />
+        </p>
+      )}
     </section>
   )
 }

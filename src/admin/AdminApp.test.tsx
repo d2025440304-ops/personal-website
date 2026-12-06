@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { TECH_ABOUT, TECH_HERO, SITE_SETTINGS } from '../data/tech'
 import AdminApp from './AdminApp'
 
 function jsonResponse(status: number, payload: unknown) {
@@ -8,16 +9,6 @@ function jsonResponse(status: number, payload: unknown) {
     status,
     json: async () => payload,
   } as Response
-}
-
-const noteData = {
-  id: 'note-1',
-  kind: '笔记',
-  date: '2026-12',
-  title: '测试笔记',
-  topic: '测试',
-  summary: '公开摘要',
-  takeaways: ['要点'],
 }
 
 const mediaAsset = {
@@ -32,43 +23,169 @@ const mediaAsset = {
   createdAt: '2026-12-01T00:00:00Z',
 }
 
-const adminItem = {
-  id: 'study-study_note-note-1',
-  channel: 'study',
-  type: 'study_note',
-  slug: 'note-1',
-  status: 'published',
-  sortOrder: 1,
-  data: noteData,
-  version: 1,
-  createdAt: '2026-12-01T00:00:00Z',
-  updatedAt: '2026-12-01T00:00:00Z',
-}
+const baseItems = [
+  {
+    id: 'tech-hero',
+    channel: 'tech',
+    type: 'hero',
+    slug: 'hero',
+    status: 'published',
+    sortOrder: 0,
+    data: TECH_HERO,
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+  {
+    id: 'tech-about',
+    channel: 'tech',
+    type: 'tech_about',
+    slug: 'about',
+    status: 'published',
+    sortOrder: 1,
+    data: TECH_ABOUT,
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+  {
+    id: 'tech-settings',
+    channel: 'tech',
+    type: 'site_settings',
+    slug: 'settings',
+    status: 'published',
+    sortOrder: 1,
+    data: SITE_SETTINGS,
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+  {
+    id: 'life-hero',
+    channel: 'life',
+    type: 'hero',
+    slug: 'hero',
+    status: 'published',
+    sortOrder: 0,
+    data: { lines: ['鸽群飞过黑夜，', '城市安静得像一张底片。'], lede: '生活导语', primaryLabel: '看切片', secondaryLabel: '日常坐标' },
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+  {
+    id: 'life-life_moment-moment-1',
+    channel: 'life',
+    type: 'life_moment',
+    slug: 'moment-1',
+    status: 'published',
+    sortOrder: 1,
+    data: { id: 'moment-1', category: '日常', location: '成都', title: '老街咖啡馆', excerpt: '雨点打在玻璃上' },
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+  {
+    id: 'study-study_note-note-1',
+    channel: 'study',
+    type: 'study_note',
+    slug: 'note-1',
+    status: 'published',
+    sortOrder: 1,
+    data: { id: 'note-1', kind: '笔记', date: '2026-12', title: '测试笔记', topic: '系统', summary: '公开摘要', takeaways: ['要点'] },
+    version: 1,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+  },
+]
 
-type MockAdminItem = Omit<typeof adminItem, 'data'> & { data: unknown }
-
-function mockAdminFetch(items: MockAdminItem[] = [adminItem], mediaItems = [mediaAsset], mediaListStatus = 200) {
+function mockAdminFetch(
+  items = baseItems,
+  mediaItems = [mediaAsset],
+  mediaListStatus = 200,
+  options: { loginStatus?: number; withRevision?: boolean } = {},
+) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.endsWith('/api/v1/admin/session')) {
       return jsonResponse(200, { authenticated: false })
     }
     if (url.endsWith('/api/v1/admin/login')) {
+      if (options.loginStatus && options.loginStatus >= 400) {
+        return jsonResponse(options.loginStatus, { error: { code: 'unauthorized', message: '账号或密码错误' } })
+      }
       return jsonResponse(200, {
         authenticated: true,
         user: { id: 'admin-1', username: 'admin' },
         csrfToken: 'csrf-token',
       })
     }
+    if (url.endsWith('/api/v1/admin/logout')) {
+      return jsonResponse(200, { ok: true })
+    }
+    if ((url.endsWith('/api/v1/admin/content') || url.includes('/api/v1/admin/content?')) && init?.method === 'POST') {
+      const body = JSON.parse(String(init.body))
+      return jsonResponse(201, {
+        item: {
+          id: `${body.channel}-${body.type}-${body.slug}`,
+          channel: body.channel,
+          type: body.type,
+          slug: body.slug,
+          status: 'draft',
+          sortOrder: body.sortOrder,
+          data: body.data,
+          version: 1,
+          createdAt: '2026-12-06T00:00:00Z',
+          updatedAt: '2026-12-06T00:00:00Z',
+        },
+      })
+    }
     if (url.endsWith('/api/v1/admin/content') || url.includes('/api/v1/admin/content?')) {
       return jsonResponse(200, { items })
     }
+    if (url.includes('/publish')) {
+      const matched = items.find((item) => url.includes(encodeURIComponent(item.id))) ?? items[0]
+      return jsonResponse(200, { item: { ...matched, status: 'published', version: matched.version + 1, draftData: undefined } })
+    }
+    if (url.includes('/unpublish')) {
+      const matched = items.find((item) => url.includes(encodeURIComponent(item.id))) ?? items[0]
+      return jsonResponse(200, { item: { ...matched, status: 'draft', publishedAt: undefined } })
+    }
+    if (url.includes('/restore/')) {
+      const matched = items.find((item) => url.includes(encodeURIComponent(item.id))) ?? items[0]
+      return jsonResponse(200, { item: { ...matched, draftData: matched.data, draftUpdatedAt: '2026-12-06T02:00:00Z' } })
+    }
     const matchedItem = items.find((item) => url.endsWith(`/api/v1/admin/content/${encodeURIComponent(item.id)}`))
-    if (matchedItem) {
-      return jsonResponse(200, { item: { ...matchedItem, draftData: matchedItem.data, draftUpdatedAt: '2026-12-01T01:00:00Z' } })
+    if (matchedItem && init?.method === 'PATCH') {
+      const body = JSON.parse(String(init.body))
+      return jsonResponse(200, {
+        item: {
+          ...matchedItem,
+          draftSlug: body.slug,
+          draftSortOrder: body.sortOrder,
+          draftData: body.data,
+          draftUpdatedAt: '2026-12-06T01:00:00Z',
+        },
+      })
+    }
+    if (matchedItem && init?.method === 'DELETE') {
+      return jsonResponse(200, { ok: true })
     }
     if (url.includes('/revisions')) {
-      return jsonResponse(200, { items: [] })
+      return jsonResponse(200, {
+        items: options.withRevision
+          ? [
+              {
+                id: 'rev-1',
+                contentItemId: items[0].id,
+                version: 1,
+                slug: items[0].slug,
+                sortOrder: items[0].sortOrder,
+                data: items[0].data,
+                createdAt: '2026-12-05T10:00:00Z',
+              },
+            ]
+          : [],
+      })
     }
     if (url.includes('/api/v1/admin/media')) {
       if (init?.method === 'POST') {
@@ -98,14 +215,14 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('AdminApp', () => {
-  it('未配置 API 时给出明确配置提示，而不是空白页', () => {
+describe('AdminApp（直接画布工作台）', () => {
+  it('未配置 API 时给出明确配置提示', () => {
     vi.stubEnv('VITE_API_BASE_URL', '')
     render(<AdminApp />)
     expect(screen.getByText('尚未配置内容 API')).toBeInTheDocument()
   })
 
-  it('登录后以可视化表单加载内容，修改标题保存草稿时发送 PATCH 并提示公开页未变', async () => {
+  it('登录后直接呈现可编辑站点画布，支持点击文案原地改写与保存草稿 / 一键发布', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const fetchMock = mockAdminFetch()
     vi.stubGlobal('fetch', fetchMock)
@@ -113,219 +230,206 @@ describe('AdminApp', () => {
     render(<AdminApp />)
     await loginToAdmin()
 
-    expect((await screen.findAllByText('测试笔记')).length).toBeGreaterThan(0)
-    expect(screen.getByDisplayValue('note-1')).toBeInTheDocument()
+    await screen.findByText('所见即所得 · 直接画布')
+    expect(screen.getByText('楼顶的天空很宽，')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '修改后的笔记' } })
+    // 直接在画布上点击首屏导语并修改
+    fireEvent.click(screen.getByRole('button', { name: '点击编辑首屏导语' }))
+    const editor = screen.getByLabelText('编辑首屏导语')
+    fireEvent.change(editor, { target: { value: '灵感一来，直接在画面上改写！' } })
+    fireEvent.blur(editor)
+
+    expect(screen.getByText('1 处未保存改动')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '保存草稿' }))
-    expect(await screen.findByText('草稿已保存；公开页面还没有变化。')).toBeInTheDocument()
+    expect(await screen.findByText(/已保存 1 项草稿/)).toBeInTheDocument()
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('/api/v1/admin/content/'),
-      expect.objectContaining({
-        method: 'PATCH',
-        credentials: 'include',
-        headers: expect.objectContaining({ 'X-CSRF-Token': 'csrf-token' }),
-        body: expect.stringContaining('"title":"修改后的笔记"'),
-      }),
-    ))
+    // 再次点击一键发布
+    fireEvent.click(screen.getByRole('button', { name: '一键发布' }))
+    expect(await screen.findByText(/已发布 .* 项修改，公开页面立即生效/)).toBeInTheDocument()
   })
 
-  it('可视化表单必填校验在本地拦截，不发送到后端', async () => {
+  it('支持直接点击背景图拖拽/选择上传图片，并可切换频道和手机 390px 画布', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
     const fetchMock = mockAdminFetch()
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<AdminApp />)
-    await loginToAdmin()
-    await screen.findAllByText('测试笔记')
-
-    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '   ' } })
-    const patchCallsBefore = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH').length
-    fireEvent.click(screen.getByRole('button', { name: '保存草稿' }))
-
-    expect(await screen.findByText('「标题」不能为空')).toBeInTheDocument()
-    const patchCallsAfter = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH').length
-    expect(patchCallsAfter).toBe(patchCallsBefore)
-  })
-
-  it('切换条目前会拦截未保存输入，避免静默丢草稿', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const secondData = { ...noteData, id: 'note-2', title: '第二条笔记' }
-    const secondItem = { ...adminItem, id: 'study-study_note-note-2', slug: 'note-2', data: secondData }
-    const fetchMock = mockAdminFetch([adminItem, secondItem])
-    vi.stubGlobal('fetch', fetchMock)
-    const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(false)
-
-    render(<AdminApp />)
-    await loginToAdmin()
-    await screen.findAllByText('第二条笔记')
-
-    fireEvent.change(screen.getByLabelText('标题'), { target: { value: '还没保存的标题' } })
-    const listNav = screen.getByRole('navigation', { name: '内容列表' })
-    fireEvent.click(within(listNav).getByRole('button', { name: /第二条笔记/ }))
-
-    expect(confirmMock).toHaveBeenCalled()
-    expect(screen.getByLabelText('标题')).toHaveValue('还没保存的标题')
-    confirmMock.mockRestore()
-  })
-
-  it('上传图片使用 multipart FormData，并支持在图片区域直接拖拽上传绑定到当前条目', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const momentData = {
-      id: 'moment-1', frameNo: '01A', date: '2026-12', location: '测试', category: '日常', title: '生活切片',
-      excerpt: '摘要', exif: '35mm', accentTint: '1 2 3',
-    }
-    const momentItem = {
-      ...adminItem,
-      id: 'life-life_moment-moment-1',
-      channel: 'life',
-      type: 'life_moment',
-      slug: 'moment-1',
-      data: momentData,
-    }
-    const fetchMock = mockAdminFetch([momentItem])
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<AdminApp />)
-    await loginToAdmin()
-    expect(await screen.findByText(/512×384/)).toBeInTheDocument()
-
-    const file = new File(['fake-png'], 'photo.png', { type: 'image/png' })
-    const dropzone = screen.getByRole('region', { name: '切片照片拖拽上传区' })
-    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } })
-
-    expect(await screen.findByText(/并填入当前条目/)).toBeInTheDocument()
-    const uploadCall = fetchMock.mock.calls.find(([url, init]) => String(url).includes('/api/v1/admin/media') && (init as RequestInit | undefined)?.method === 'POST')
-    expect(uploadCall).toBeTruthy()
-    const init = uploadCall?.[1] as RequestInit
-    expect(init.body).toBeInstanceOf(FormData)
-    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
-    expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-token')
-    expect(screen.getByAltText('切片照片')).toHaveAttribute('src', mediaAsset.publicUrl)
-  })
-
-  it('媒体库设为当前图片只更新可视化表单预览，不会自动保存或发布', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const momentData = {
-      id: 'moment-1', frameNo: '01A', date: '2026-12', location: '测试', category: '日常', title: '生活切片',
-      excerpt: '摘要', exif: '35mm', accentTint: '1 2 3',
-    }
-    const momentItem = {
-      ...adminItem,
-      id: 'life-life_moment-moment-1',
-      channel: 'life',
-      type: 'life_moment',
-      slug: 'moment-1',
-      data: momentData,
-    }
-    const fetchMock = mockAdminFetch([momentItem])
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<AdminApp />)
-    await loginToAdmin()
-    await screen.findByDisplayValue('moment-1')
-
-    fireEvent.click(screen.getAllByRole('button', { name: '设为当前图片' })[0])
-
-    expect(await screen.findByText('图片已应用到当前表单；仍需保存草稿，发布后才会公开。')).toBeInTheDocument()
-    expect(screen.getByAltText('切片照片')).toHaveAttribute('src', mediaAsset.publicUrl)
-    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
-  })
-
-  it('媒体列表失败时显示错误状态，不伪装成空媒体库', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const fetchMock = mockAdminFetch([adminItem], [mediaAsset], 500)
-    vi.stubGlobal('fetch', fetchMock)
-
-    render(<AdminApp />)
-    await loginToAdmin()
-
-    expect(await screen.findByText(/媒体库加载失败：媒体数据库不可用/)).toBeInTheDocument()
-    expect(screen.queryByText(/还没有上传图片/)).not.toBeInTheDocument()
-  })
-
-  it('移动端支持在内容列表与编辑区之间切屏', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const secondData = { ...noteData, id: 'note-2', title: '第二条笔记' }
-    const secondItem = { ...adminItem, id: 'study-study_note-note-2', slug: 'note-2', data: secondData }
-    const fetchMock = mockAdminFetch([adminItem, secondItem])
     vi.stubGlobal('fetch', fetchMock)
 
     const { container } = render(<AdminApp />)
     await loginToAdmin()
-    await screen.findAllByText('第二条笔记')
+    await screen.findByText('所见即所得 · 直接画布')
 
-    const layout = container.querySelector('.admin-layout')
-    expect(layout).toHaveClass('admin-layout--mobile-list')
+    const bgZone = screen.getByRole('button', { name: '点击或拖拽上传首屏背景图' })
+    const file = new File(['fake-png'], 'sky.png', { type: 'image/png' })
+    fireEvent.drop(bgZone, { dataTransfer: { files: [file] } })
 
-    const listNav = screen.getByRole('navigation', { name: '内容列表' })
-    fireEvent.click(within(listNav).getByRole('button', { name: /第二条笔记/ }))
-    expect(layout).toHaveClass('admin-layout--mobile-editor')
+    expect(await screen.findByText(/已上传并换上新图/)).toBeInTheDocument()
+    expect(container.querySelector('.hero__slice img')).toHaveAttribute('src', mediaAsset.publicUrl)
 
-    fireEvent.click(screen.getByRole('button', { name: '实时预览' }))
-    expect(layout).toHaveClass('admin-layout--mobile-preview')
+    // 切换频道到生活与门扉，以及 390px 手机宽度
+    const chGroup = screen.getByRole('group', { name: '切换编辑频道' })
+    fireEvent.click(within(chGroup).getByRole('button', { name: '生活' }))
+    expect(await screen.findByText('老街咖啡馆')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /目录（2）/ }))
-    expect(layout).toHaveClass('admin-layout--mobile-list')
+    // 就地新增一条切片
+    fireEvent.click(screen.getByRole('button', { name: '+ 记一条切片' }))
+    expect(await screen.findByText(/已就地新增一条占位卡片/)).toBeInTheDocument()
+
+    // 切换窄屏 390px
+    fireEvent.click(screen.getByRole('button', { name: '手机 390px' }))
+    expect(container.querySelector('.studio-canvas--mobile')).toBeInTheDocument()
+
+    // 切换到学习、感悟与门扉画布
+    fireEvent.click(within(chGroup).getByRole('button', { name: '学习' }))
+    expect(await screen.findByText('测试笔记')).toBeInTheDocument()
+    fireEvent.click(within(chGroup).getByRole('button', { name: '感悟' }))
+    expect(await screen.findByText(/散场之后/)).toBeInTheDocument()
+    fireEvent.click(within(chGroup).getByRole('button', { name: '门扉' }))
+    expect(await screen.findByText('选一扇门，走进不同的角落')).toBeInTheDocument()
   })
 
-  it('支持同屏实时预览按键同步、频道筛选与一键保存并发布', async () => {
+  it('支持滑出右侧详细抽屉管理目录、表单校验、媒体库与列表失败报错', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    const heroItem = {
-      ...adminItem,
-      id: 'tech-hero',
-      channel: 'tech',
-      type: 'hero',
-      slug: 'hero',
-      sortOrder: 0,
-      data: {
-        kicker: 'Dai',
-        lines: ['旧大标题'],
-        lede: '旧副标题导语',
-        primaryLabel: '看项目',
-        secondaryLabel: '联系我',
-      },
-    }
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input)
-      if (url.endsWith('/api/v1/admin/session')) return jsonResponse(200, { authenticated: false })
-      if (url.endsWith('/api/v1/admin/login')) {
-        return jsonResponse(200, { authenticated: true, user: { id: 'admin-1', username: 'admin' }, csrfToken: 'csrf-token' })
-      }
-      if (url.endsWith('/api/v1/admin/content')) return jsonResponse(200, { items: [heroItem, adminItem] })
-      if (url.includes('/publish')) return jsonResponse(200, { item: { ...heroItem, version: 2 } })
-      if (init?.method === 'PATCH') return jsonResponse(200, { item: { ...heroItem, draftData: JSON.parse(String(init.body)).data } })
-      if (url.includes('/revisions')) return jsonResponse(200, { items: [] })
-      if (url.includes('/api/v1/admin/media')) return jsonResponse(200, { items: [] })
-      throw new Error(`unexpected ${url}`)
-    })
+    const fetchMock = mockAdminFetch(baseItems, [mediaAsset], 500)
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AdminApp />)
     await loginToAdmin()
+    await screen.findByText('所见即所得 · 直接画布')
 
-    await screen.findByLabelText('首屏导语')
-    const preview = screen.getByRole('region', { name: '同屏实时预览' })
-    expect(within(preview).getByText('旧副标题导语')).toBeInTheDocument()
+    // 打开详情面板并触发本地必填校验拦截
+    fireEvent.click(screen.getByRole('button', { name: /目录（/ }))
+    const dialog = await screen.findByRole('dialog', { name: '条目属性、目录与媒体库' })
+    expect(dialog).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('首屏导语'), { target: { value: '实时更改后的导语' } })
-    expect(within(preview).getByText('实时更改后的导语')).toBeInTheDocument()
+    // 切换到「测试笔记」并清空标题触发保存本条本地校验
+    const listNav = within(dialog).getByRole('navigation', { name: '内容列表' })
+    fireEvent.click(within(listNav).getByRole('button', { name: /测试笔记/ }))
+    fireEvent.change(within(dialog).getByLabelText('标题'), { target: { value: '  ' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存本条' }))
+    expect(await screen.findByText('「标题」不能为空')).toBeInTheDocument()
 
-    // 收起/展开目录与并排预览开关，以及按频道过滤与快捷入口跳转
-    fireEvent.click(screen.getByRole('button', { name: '收起目录' }))
-    fireEvent.click(screen.getByRole('button', { name: '展开目录' }))
-    const filterBar = screen.getByRole('group', { name: '按频道筛选目录' })
-    fireEvent.click(within(filterBar).getByRole('button', { name: '学习' }))
-    expect(within(screen.getByRole('navigation', { name: '内容列表' })).getByText('测试笔记')).toBeInTheDocument()
-    fireEvent.click(within(filterBar).getByRole('button', { name: '全部' }))
+    // 切到媒体库 tab 看到明确失败提示（不伪装成空库）
+    fireEvent.click(within(dialog).getByRole('button', { name: /媒体库/ }))
+    expect(await screen.findByText(/媒体库加载失败：媒体数据库不可用/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '隐藏并排预览' }))
-    expect(screen.queryByRole('region', { name: '同屏实时预览' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '开启并排预览' }))
-    expect(screen.getByRole('region', { name: '同屏实时预览' })).toBeInTheDocument()
+    // Esc 关闭抽屉
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: '保存并发布' }))
-    expect(await screen.findByText(/已保存并发布为版本 2/)).toBeInTheDocument()
+  it('支持详情入口发布/下架/删除/恢复历史、目录筛选新建、媒体库绑定/复制/删除与退出登录', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const draftNote = {
+      ...baseItems[5],
+      id: 'study-study_note-draft-2',
+      slug: 'draft-2',
+      status: 'draft' as const,
+      data: { id: 'draft-2', kind: '笔记', date: '2026-12', title: '可删草稿', topic: '系统', summary: '待删摘要', takeaways: ['一'] },
+    }
+    const fetchMock = mockAdminFetch([...baseItems, draftNote], [mediaAsset], 200, { withRevision: true })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<AdminApp />)
+    await loginToAdmin()
+    await screen.findByText('所见即所得 · 直接画布')
+
+    // 点击画布上的「首屏更多设置」直接定位并滑出抽屉
+    fireEvent.click(screen.getByRole('button', { name: '首屏更多设置' }))
+    const dialog = await screen.findByRole('dialog', { name: '条目属性、目录与媒体库' })
+
+    // 调整 slug / sortOrder，发布本条、恢复版本
+    fireEvent.change(within(dialog).getByLabelText('页面标识（slug）'), { target: { value: 'hero' } })
+    fireEvent.change(within(dialog).getByLabelText('排序'), { target: { value: '0' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: '发布本条' }))
+    expect(await screen.findByText(/已发布为版本/)).toBeInTheDocument()
+
+    // 恢复历史版本
+    const restoreBtn = await within(dialog).findByRole('button', { name: '恢复为草稿' })
+    fireEvent.click(restoreBtn)
+    expect(await screen.findByText(/版本 .* 已恢复为草稿/)).toBeInTheDocument()
+
+    // 切换到媒体库上传、绑定为背景图、复制 URL 并删除
+    const tablist = within(dialog).getByRole('tablist')
+    fireEvent.click(within(tablist).getByRole('button', { name: /媒体库/ }))
+    const bindBtn = await within(dialog).findByRole('button', { name: '设为背景图' })
+    fireEvent.click(bindBtn)
+    expect(await screen.findByText(/已更换图片，画布已同步更新/)).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '复制 URL' }))
+    expect(writeText).toHaveBeenCalledWith(mediaAsset.publicUrl)
+
+    const uploadInput = within(dialog).getByLabelText('上传图片')
+    fireEvent.change(uploadInput, { target: { files: [new File(['img'], 'new.webp', { type: 'image/webp' })] } })
+    expect(await screen.findByText(/已上传/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '关闭提示' }))
+
+    const mediaSection = within(dialog).getByRole('region', { name: '图片媒体库' })
+    fireEvent.dragOver(mediaSection)
+    fireEvent.dragLeave(mediaSection)
+    fireEvent.drop(mediaSection, { dataTransfer: { files: [new File(['img2'], 'drop.png', { type: 'image/png' })] } })
+    expect(await screen.findByText(/已上传/)).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getAllByRole('button', { name: '删除' })[0])
+    expect(await screen.findByText(/图片已删除/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '关闭提示' }))
+
+    // 切换到全部目录筛选 + 新建条目 + 选中已发布条目下架后删除
+    fireEvent.click(within(tablist).getByRole('button', { name: /全部目录/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: '新建' }))
+    fireEvent.change(within(dialog).getByLabelText('slug'), { target: { value: 'quick-note' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建草稿' }))
+    expect(await screen.findByText(/已新建内容/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '关闭提示' }))
+
+    fireEvent.click(within(tablist).getByRole('button', { name: /全部目录/ }))
+    const listNav = within(dialog).getByRole('navigation', { name: '内容列表' })
+    fireEvent.click(within(listNav).getByRole('button', { name: /可删草稿/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: '删除' }))
+    expect(await screen.findByText(/内容已删除/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // 重新打开目录选择已发布的「测试笔记」并下架
+    fireEvent.click(screen.getByRole('button', { name: /目录（/ }))
+    const freshDialog = await screen.findByRole('dialog', { name: '条目属性、目录与媒体库' })
+    fireEvent.click(within(within(freshDialog).getByRole('navigation', { name: '内容列表' })).getByRole('button', { name: /测试笔记/ }))
+    fireEvent.click(within(freshDialog).getByRole('button', { name: '下架' }))
+    expect(await screen.findByText(/已下架/)).toBeInTheDocument()
+
+    // 关闭抽屉并退出登录
+    fireEvent.click(within(freshDialog).getByRole('button', { name: '关闭' }))
+    fireEvent.click(screen.getByRole('button', { name: '退出' }))
+    expect(await screen.findByRole('button', { name: '登录' })).toBeInTheDocument()
+  })
+
+  it('登录失败时显示错误提示，拖拽非图片到背景图给出拦截提示，支持恢复默认背景图', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    const heroWithBg = {
+      ...baseItems[0],
+      data: { ...TECH_HERO, bgImage: mediaAsset.publicUrl },
+    }
+    const failLoginFetch = mockAdminFetch([heroWithBg, ...baseItems.slice(1)], [mediaAsset], 200, { loginStatus: 401 })
+    vi.stubGlobal('fetch', failLoginFetch)
+
+    render(<AdminApp />)
+    await loginToAdmin()
+    expect(await screen.findByText(/账号或密码错误/)).toBeInTheDocument()
+
+    // 换回正常 fetch 登录后测试恢复默认图 & 拦截非图片文件
+    vi.stubGlobal('fetch', mockAdminFetch([heroWithBg, ...baseItems.slice(1)]))
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    await screen.findByText('所见即所得 · 直接画布')
+
+    const bgZone = screen.getByRole('button', { name: '点击或拖拽上传首屏背景图' })
+    fireEvent.drop(bgZone, { dataTransfer: { files: [new File(['txt'], 'bad.txt', { type: 'text/plain' })] } })
+    expect(await screen.findByText('仅支持 JPG、PNG 或静态 WebP 图片')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认' }))
+    expect(await screen.findByText(/已清除自定义图片/)).toBeInTheDocument()
   })
 })

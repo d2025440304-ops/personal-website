@@ -6,6 +6,7 @@ import { STATIC_SITE_CONTENT, type ChannelHeroContent, type SiteContent } from '
 import type { StudyNote, StudyTrack } from '../data/study'
 import type { AboutFactGroup, AboutMilestone, EditableChannelMeta, SiteSettingsContent, TechAboutContent } from '../data/tech'
 import type { ThoughtEssay, ThoughtFragment } from '../data/thoughts'
+import type { InlineTarget } from '../components/inlineEditContext'
 import { cloneContentRecord, isContentRecord, readString, type ContentRecord } from './contentFormState'
 
 export function isHeroDataSafe(value: ContentRecord): Partial<ChannelHeroContent> {
@@ -154,26 +155,62 @@ function toSettings(raw: ContentRecord): SiteSettingsContent {
   }
 }
 
+export type DraftOverride = {
+  slug: string
+  sortOrder: number
+  data: ContentRecord
+}
+
 /**
- * 把后台内容列表 + 当前正在编辑的实时表单状态合成为一份可供真实组件渲染的 SiteContent。
- * 已发布的条目按线上状态呈现，正在编辑中的当前条目直接用 draftData 覆盖，实现所见即所得。
+ * 在内容列表中定位画布上的可编辑元素对应的后端条目。
  */
-export function buildPreviewSiteContent(
+export function resolveInlineTarget(
   items: AdminContentItem[],
-  selected: AdminContentItem | null,
-  draftData: ContentRecord,
-  draftSortOrder?: string,
+  target: InlineTarget,
+  overrides: Record<string, DraftOverride> = {},
+): AdminContentItem | null {
+  if (target.kind === 'singleton') {
+    return items.find((item) => item.channel === target.channel && item.type === target.type) ?? null
+  }
+  if (target.kind === 'slug') {
+    return (
+      items.find((item) => {
+        if (item.channel !== target.channel || item.type !== target.type) return false
+        const effSlug = overrides[item.id]?.slug ?? item.draftSlug ?? item.slug
+        if (effSlug === target.slug) return true
+        const effData = overrides[item.id]?.data ?? item.draftData ?? item.data
+        if (isContentRecord(effData)) {
+          return effData.id === target.slug || effData.key === target.slug
+        }
+        return false
+      }) ?? null
+    )
+  }
+  const matching = items
+    .filter((item) => item.channel === target.channel && item.type === target.type && (item.status === 'published' || Boolean(overrides[item.id])))
+    .sort((a, b) => {
+      const sa = overrides[a.id]?.sortOrder ?? a.sortOrder
+      const sb = overrides[b.id]?.sortOrder ?? b.sortOrder
+      return sa - sb || a.slug.localeCompare(b.slug)
+    })
+  return matching[target.index] ?? null
+}
+
+/**
+ * 把后台内容列表 + 所有实时改动（draftOverrides）合成为完整 SiteContent；
+ * 画布上显示已发布条目及当前已激活的草稿改动，未发布的新改写会即时出现在页面上。
+ */
+export function buildCanvasSiteContent(
+  items: AdminContentItem[],
+  overrides: Record<string, DraftOverride>,
+  visibleExtraIds: ReadonlySet<string> = new Set(),
 ): SiteContent {
   const base = STATIC_SITE_CONTENT
   const ordered = [...items]
-    .filter((item) => item.status === 'published' || item.id === selected?.id)
+    .filter((item) => item.status === 'published' || Boolean(overrides[item.id]) || visibleExtraIds.has(item.id))
     .sort((a, b) => {
-      const sortA = a.id === selected?.id && draftSortOrder !== undefined && !Number.isNaN(Number(draftSortOrder))
-        ? Number(draftSortOrder)
-        : a.sortOrder
-      const sortB = b.id === selected?.id && draftSortOrder !== undefined && !Number.isNaN(Number(draftSortOrder))
-        ? Number(draftSortOrder)
-        : b.sortOrder
+      const sortA = overrides[a.id]?.sortOrder ?? a.sortOrder
+      const sortB = overrides[b.id]?.sortOrder ?? b.sortOrder
       return sortA - sortB || a.slug.localeCompare(b.slug)
     })
 
@@ -193,8 +230,8 @@ export function buildPreviewSiteContent(
   const projects: Project[] = []
 
   for (const item of ordered) {
-    const raw = item.id === selected?.id
-      ? cloneContentRecord(draftData)
+    const raw = overrides[item.id]
+      ? cloneContentRecord(overrides[item.id].data)
       : cloneContentRecord(item.data)
     const key = `${item.channel}/${item.type}`
 
@@ -291,4 +328,27 @@ export function buildPreviewSiteContent(
     thoughts: { hero: thoughtsHero, essays, fragments },
     tech: { hero: techHero, about: techAbout, settings, projects },
   }
+}
+
+/**
+ * 兼容旧单条叠加签名：把后台内容列表 + 当前正在编辑的实时表单状态合成为完整 SiteContent。
+ */
+export function buildPreviewSiteContent(
+  items: AdminContentItem[],
+  selected: AdminContentItem | null,
+  draftData: ContentRecord,
+  draftSortOrder?: string,
+): SiteContent {
+  const overrides: Record<string, DraftOverride> = {}
+  if (selected) {
+    const parsedSort = draftSortOrder !== undefined && !Number.isNaN(Number(draftSortOrder))
+      ? Number(draftSortOrder)
+      : selected.sortOrder
+    overrides[selected.id] = {
+      slug: selected.draftSlug ?? selected.slug,
+      sortOrder: parsedSort,
+      data: draftData,
+    }
+  }
+  return buildCanvasSiteContent(items, overrides)
 }

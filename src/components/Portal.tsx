@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import doves from '../assets/void-doves.webp'
 import { useSiteContent } from './siteContentContext'
+import { patchChannelMetaField, type InlineTarget } from './inlineEditContext'
+import { EditableText, InlineInspectButton } from './InlineEditable'
 import './Portal.css'
+
+const PORTAL_SETTINGS_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'site_settings' }
 
 type Props = {
   /** 默认高亮的频道 */
@@ -75,15 +79,30 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
 
       <div className="container portal__inner">
         <header className="portal__top">
-          <p className="portal__brand">{settings.portalBrand || 'DBEXY.ME · INDEX'}</p>
-          <button type="button" className="portal__close" onClick={close}>
-            关闭
-          </button>
+          <p className="portal__brand">
+            <EditableText target={PORTAL_SETTINGS_TARGET} label="门扉眉标" field="portalBrand" value={settings.portalBrand || 'DBEXY.ME · INDEX'} />
+          </p>
+          <div>
+            <InlineInspectButton target={PORTAL_SETTINGS_TARGET} label="全局设置" />
+            <button type="button" className="portal__close" onClick={close}>
+              关闭
+            </button>
+          </div>
         </header>
 
         <div className="portal__head">
-          <h1 className="portal__title">{settings.portalTitle || '选一扇门，走进不同的角落'}</h1>
-          <p className="portal__sub">{settings.portalSub || '四个频道，各有各的开场。先走哪扇，你说了算。'}</p>
+          <h1 className="portal__title">
+            <EditableText target={PORTAL_SETTINGS_TARGET} label="门扉主标题" field="portalTitle" value={settings.portalTitle || '选一扇门，走进不同的角落'} />
+          </h1>
+          <p className="portal__sub">
+            <EditableText
+              target={PORTAL_SETTINGS_TARGET}
+              label="门扉副标题"
+              field="portalSub"
+              multiline
+              value={settings.portalSub || '四个频道，各有各的开场。先走哪扇，你说了算。'}
+            />
+          </p>
         </div>
 
         <div className="portal__list">
@@ -99,15 +118,27 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
                   else rowRefs.current.delete(id)
                 }}
                 className={`portal__row ${isCurrent ? 'portal__row--active' : ''}`}
-                // 名字由行内可见文字自己给：不要用 aria-label 缩写，
-                // 否则违反 WCAG 2.5.3（可见标签必须出现在可访问名字里）
                 onMouseEnter={() => setFocused(id)}
                 onFocus={() => setFocused(id)}
                 onClick={() => onSelect(id)}
               >
                 <span className="portal__num">{meta.index}</span>
-                <span className="portal__label">{meta.label}</span>
-                <span className="portal__desc">{meta.portalDesc}</span>
+                <span className="portal__label">
+                  <EditableText
+                    target={PORTAL_SETTINGS_TARGET}
+                    label={`${meta.label}频道名称`}
+                    value={meta.label}
+                    applyValue={patchChannelMetaField(id, 'label')}
+                  />
+                </span>
+                <span className="portal__desc">
+                  <EditableText
+                    target={PORTAL_SETTINGS_TARGET}
+                    label={`${meta.label}频道描述`}
+                    value={meta.portalDesc}
+                    applyValue={patchChannelMetaField(id, 'portalDesc')}
+                  />
+                </span>
                 <span className="portal__arrow" aria-hidden="true">
                   ↗
                 </span>
@@ -117,7 +148,9 @@ function Portal({ initialChannel, onSelect, onClose }: Props) {
         </div>
 
         <div className="portal__foot">
-          <p className="portal__hint">{settings.portalHint || '点一行进入，或按数字键 1–4 快速切换'}</p>
+          <p className="portal__hint">
+            <EditableText target={PORTAL_SETTINGS_TARGET} label="门扉底部提示" field="portalHint" value={settings.portalHint || '点一行进入，或按数字键 1–4 快速切换'} />
+          </p>
           <button type="button" className="portal__skip" onClick={() => onSelect(focused)}>
             直接进入{getMeta(focused).label}
           </button>

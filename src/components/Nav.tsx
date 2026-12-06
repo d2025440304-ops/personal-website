@@ -2,7 +2,11 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import avatarImg from '../assets/avatar.webp'
 import { CHANNELS, CHANNEL_ORDER, type ChannelId } from '../data/channels'
 import { useSiteContent } from './siteContentContext'
+import { type InlineTarget } from './inlineEditContext'
+import { EditableText } from './InlineEditable'
 import './Nav.css'
+
+const SETTINGS_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'site_settings' }
 
 type Props = {
   channel?: ChannelId
@@ -66,7 +70,9 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
       <div className="container nav__inner">
         <a className="nav__logo" href="#top">
           <img className="nav__avatar" src={avatarSrc} alt="" width="26" height="26" />
-          <span>{settings.brandName || 'Dai'}</span>
+          <span>
+            <EditableText target={SETTINGS_TARGET} label="站点署名" field="brandName" value={settings.brandName || 'Dai'} />
+          </span>
         </a>
 
         {onChannelChange && (
@@ -112,7 +118,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
 
           {onOpenPortal && (
             <button type="button" className="nav__portal" onClick={onOpenPortal}>
-              {settings.portalButtonLabel || '门扉'}
+              <EditableText target={SETTINGS_TARGET} label="门扉入口文案" field="portalButtonLabel" value={settings.portalButtonLabel || '门扉'} />
             </button>
           )}
         </div>

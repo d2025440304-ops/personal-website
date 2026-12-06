@@ -428,6 +428,29 @@
   mask-image: linear-gradient(90deg, transparent 0%, black 42%);
 }
 
+/* 后台画布态下让首屏外框透传背景点击到 EditableImageTrigger，正文与按钮保持可点 */
+.hero--inline-edit .hero__inner,
+.hero--inline-edit .channel-hero__inner {
+  pointer-events: none;
+  z-index: 3;
+}
+
+.hero--inline-edit .hero__copy,
+.hero--inline-edit .hero__portrait,
+.hero--inline-edit .hero__next,
+.hero--inline-edit .channel-hero__copy {
+  pointer-events: auto;
+}
+
+.hero--inline-edit .hero__bg-trigger {
+  z-index: 2;
+}
+
+.hero--inline-edit .hero__bg-trigger .ie-image__bar {
+  top: calc(var(--nav-h, 64px) + 18px);
+  right: 24px;
+}
+
 .channel-hero__inner {
   position: relative;
   z-index: 1;

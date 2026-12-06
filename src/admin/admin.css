@@ -1007,3 +1007,231 @@
     align-items: center;
   }
 }
+
+/* ============================================
+   直接画布工作台（Direct WYSIWYG Canvas + Slide-Over Drawer）
+   ============================================ */
+
+.studio-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.studio-shell button,
+.studio-shell input,
+.studio-shell textarea,
+.studio-shell select {
+  font: inherit;
+}
+
+.studio-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 18px;
+  background: rgb(7 7 8 / 92%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.studio-bar__left,
+.studio-bar__right,
+.studio-bar__channels,
+.studio-bar__viewport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.studio-bar__badge {
+  padding: 3px 8px;
+  border: 1px solid rgb(143 182 213 / 48%);
+  color: var(--signal);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.studio-bar__status {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.studio-toast {
+  position: fixed;
+  top: 66px;
+  right: 18px;
+  z-index: 60;
+  max-width: min(440px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #0d1014;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 55%);
+  font-size: 0.86rem;
+}
+
+.studio-toast--ok {
+  border-color: rgb(119 190 146 / 65%);
+  color: #a9dec0;
+}
+
+.studio-toast--error {
+  border-color: rgb(218 112 112 / 75%);
+  color: #f0a8a8;
+}
+
+.studio-toast__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.studio-canvas-scroll {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.studio-canvas-scroll--mobile {
+  display: flex;
+  justify-content: center;
+  padding: 20px 12px 48px;
+  background: #040405;
+}
+
+.studio-canvas {
+  width: 100%;
+  background: var(--bg);
+}
+
+.studio-canvas--mobile {
+  width: 390px;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  overflow-x: hidden;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 70%);
+}
+
+/* 画布内粘性导航、Portal 和即刻可见首屏动效 */
+.studio-canvas .nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.studio-canvas .portal {
+  position: relative;
+  min-height: 760px;
+}
+
+.studio-canvas .hero__slice,
+.studio-canvas .hero__line > span,
+.studio-canvas .channel-hero__line > span,
+.studio-canvas .hero__kicker,
+.studio-canvas .hero__lede,
+.studio-canvas .hero__actions,
+.studio-canvas .hero__portrait,
+.studio-canvas .hero__next {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+/* 右侧滑出详细抽屉 */
+.studio-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgb(3 3 4 / 65%);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.studio-drawer {
+  width: min(620px, 100vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -16px 0 48px rgb(0 0 0 / 70%);
+}
+
+.studio-drawer__head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.studio-drawer__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.studio-drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 36px;
+}
+
+.studio-drawer__item-head {
+  position: static;
+  padding: 0 0 14px;
+}
+
+@media (max-width: 860px) {
+  .studio-bar {
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      calc(12px + env(safe-area-inset-right))
+      10px
+      calc(12px + env(safe-area-inset-left));
+  }
+
+  .studio-bar .admin-button {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 0.84rem;
+  }
+
+  .studio-bar__status {
+    display: none;
+  }
+
+  .studio-shell input,
+  .studio-shell textarea,
+  .studio-shell select {
+    font-size: 16px;
+  }
+
+  .studio-drawer__body {
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+}

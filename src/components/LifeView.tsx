@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { type LifeCategory, type LifeMoment } from '../data/life'
 import { useSiteContent } from './siteContentContext'
+import { useInlineEdit, type InlineTarget } from './inlineEditContext'
+import { EditableImageTrigger, EditableText, InlineAddButton, InlineInspectButton } from './InlineEditable'
 import ChannelHero from './ChannelHero'
 import './ChannelViews.css'
 import './About.css'
 
+const LIFE_HERO_TARGET: InlineTarget = { kind: 'singleton', channel: 'life', type: 'hero' }
+
 /**
  * 「生活」频道视图
- * 包含暗室胶片风格/自定义首屏、按实际内容自动生成的主题筛选、切片网格与日常坐标。
+ * 包含暗室胶片风格/自定义首屏、按实际内容自动生成的主题筛选、切片网格与日常坐标；
+ * 后台画布模式下卡片文字、分类和照片均支持直接在页面上点选编辑与拖拽上传。
  */
 function LifeView() {
   const { life } = useSiteContent()
+  const inline = useInlineEdit()
   const [category, setCategory] = useState<LifeCategory>('全部')
   const [opened, setOpened] = useState<LifeMoment | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -29,7 +35,6 @@ function LifeView() {
       ? life.moments
       : life.moments.filter((m) => m.category?.trim() === activeCategory)
 
-  // 放大检视是个模态：锁滚动、把焦点交给关闭按钮、Esc 退出，关闭后焦点还给触发它的切片
   useEffect(() => {
     if (!opened) return
     const root = document.documentElement
@@ -68,9 +73,21 @@ function LifeView() {
         <div className="container">
           <div className="space__head">
             <div>
-              <h2 className="chapter__title text-sheen">{life.hero.sectionTitle1 || '切片'}</h2>
-              {(life.hero.sectionIntro1 ?? '') !== '' && (
-                <p className="space__intro">{life.hero.sectionIntro1}</p>
+              <h2 className="chapter__title text-sheen">
+                <EditableText target={LIFE_HERO_TARGET} label="切片板块标题" field="sectionTitle1" value={life.hero.sectionTitle1 || '切片'} />
+                <InlineAddButton channel="life" type="life_moment" label="记一条切片" />
+              </h2>
+              {((life.hero.sectionIntro1 ?? '') !== '' || inline) && (
+                <p className="space__intro">
+                  <EditableText
+                    target={LIFE_HERO_TARGET}
+                    label="切片板块导语"
+                    field="sectionIntro1"
+                    multiline
+                    value={life.hero.sectionIntro1 ?? ''}
+                    placeholder="点击补充导语（可选）"
+                  />
+                </p>
               )}
             </div>
 
@@ -94,6 +111,65 @@ function LifeView() {
           <div className="moments">
             {items.map((item) => {
               const tint = item.accentTint?.trim() || '143 182 213'
+              const momentTarget: InlineTarget = { kind: 'slug', channel: 'life', type: 'life_moment', slug: item.id }
+              const frameContent = (
+                <div className="moment__frame" style={inline ? { position: 'relative' } : undefined}>
+                  {item.image ? (
+                    <img className="moment__img" src={item.image} alt="" loading="lazy" />
+                  ) : (
+                    <div className="moment__film-overlay" aria-hidden="true">
+                      <div className="moment__film-top">
+                        <span>{item.frameNo ? `FRAME ${item.frameNo}` : item.category || 'FRAME'}</span>
+                        <span>{item.date || ''}</span>
+                      </div>
+                      <span className="moment__horizon" />
+                      <span className="moment__film-exif">{item.exif || ''}</span>
+                    </div>
+                  )}
+                  <EditableImageTrigger
+                    target={momentTarget}
+                    imageField="image"
+                    label="切片照片"
+                    hasCustomImage={Boolean(item.image)}
+                    mode="overlay"
+                  />
+                </div>
+              )
+
+              if (inline) {
+                return (
+                  <article
+                    key={item.id}
+                    className="moment ie-card-wrap"
+                    style={{ '--tint': tint } as CSSProperties}
+                  >
+                    {frameContent}
+                    <div className="moment__body">
+                      <div className="ie-card-toolbar">
+                        <button type="button" className="ie-pill" onClick={() => setOpened(item)}>
+                          预览弹窗
+                        </button>
+                        <InlineInspectButton target={momentTarget} label="EXIF / 删除" />
+                      </div>
+                      <div className="moment__meta">
+                        <span>
+                          <EditableText target={momentTarget} label="地点" field="location" value={item.location ?? ''} placeholder="地点" />
+                        </span>
+                        <span>
+                          <EditableText target={momentTarget} label="分类" field="category" value={item.category ?? ''} placeholder="分类" />
+                        </span>
+                      </div>
+                      <h3 className="moment__title">
+                        <EditableText target={momentTarget} label="切片标题" field="title" value={item.title} />
+                      </h3>
+                      <p className="moment__excerpt">
+                        <EditableText target={momentTarget} label="切片文字" field="excerpt" multiline value={item.excerpt} />
+                      </p>
+                    </div>
+                  </article>
+                )
+              }
+
               const metaItems = [item.location, item.category].filter(Boolean)
               return (
                 <button
@@ -106,21 +182,7 @@ function LifeView() {
                     setOpened(item)
                   }}
                 >
-                  <div className="moment__frame">
-                    {item.image ? (
-                      <img className="moment__img" src={item.image} alt="" loading="lazy" />
-                    ) : (
-                      <div className="moment__film-overlay" aria-hidden="true">
-                        <div className="moment__film-top">
-                          <span>{item.frameNo ? `FRAME ${item.frameNo}` : item.category || 'FRAME'}</span>
-                          <span>{item.date || ''}</span>
-                        </div>
-                        <span className="moment__horizon" />
-                        <span className="moment__film-exif">{item.exif || ''}</span>
-                      </div>
-                    )}
-                  </div>
-
+                  {frameContent}
                   <div className="moment__body">
                     {metaItems.length > 0 && (
                       <div className="moment__meta">
@@ -142,24 +204,44 @@ function LifeView() {
       <section className="chapter" id="rhythm">
         <div className="container chapter__grid">
           <div>
-            <h2 className="chapter__title text-sheen">{life.hero.sectionTitle2 || '日常'}</h2>
-            {life.hero.sectionIntro2 && <p className="space__intro">{life.hero.sectionIntro2}</p>}
+            <h2 className="chapter__title text-sheen">
+              <EditableText target={LIFE_HERO_TARGET} label="日常板块标题" field="sectionTitle2" value={life.hero.sectionTitle2 || '日常'} />
+            </h2>
+            {(life.hero.sectionIntro2 || inline) && (
+              <p className="space__intro">
+                <EditableText
+                  target={LIFE_HERO_TARGET}
+                  label="日常板块导语"
+                  field="sectionIntro2"
+                  multiline
+                  value={life.hero.sectionIntro2 ?? ''}
+                  placeholder="点击补充导语（可选）"
+                />
+              </p>
+            )}
+            <InlineAddButton channel="life" type="life_rhythm" label="新增标签组" />
           </div>
 
           <div>
             <dl className="about__facts" style={{ marginTop: 0 }}>
-              {life.rhythm.map((group) => (
-                <div key={group.label}>
-                  <dt>{group.label}</dt>
-                  <dd className="about__tags" style={{ '--hue': `var(${group.hueVar || '--hue-life'})` } as CSSProperties}>
-                    {group.tags.map((tag) => (
-                      <span className="about__tag" key={tag}>
-                        {tag}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              ))}
+              {life.rhythm.map((group, gIdx) => {
+                const rhythmTarget: InlineTarget = { kind: 'index', channel: 'life', type: 'life_rhythm', index: gIdx }
+                return (
+                  <div key={`${gIdx}-${group.label}`}>
+                    <dt>
+                      <EditableText target={rhythmTarget} label="分组名称" field="label" value={group.label} />
+                      <InlineInspectButton target={rhythmTarget} label="编辑标签 / 删除" />
+                    </dt>
+                    <dd className="about__tags" style={{ '--hue': `var(${group.hueVar || '--hue-life'})` } as CSSProperties}>
+                      {group.tags.map((tag) => (
+                        <span className="about__tag" key={tag}>
+                          {tag}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )
+              })}
             </dl>
           </div>
         </div>

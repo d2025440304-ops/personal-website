@@ -1,7 +1,11 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { type Project, type Shot } from '../data/projects'
 import { useSiteContent } from './siteContentContext'
+import { useInlineEdit, type InlineTarget } from './inlineEditContext'
+import { EditableImageTrigger, EditableText, InlineAddButton, InlineInspectButton } from './InlineEditable'
 import './Projects.css'
+
+const TECH_HERO_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'hero' }
 
 /**
  * 项目板块 —— 三个展台
@@ -159,6 +163,9 @@ function StageVisual({
     scheduleTilt()
   }
 
+  const inline = useInlineEdit()
+  const projectTarget: InlineTarget = { kind: 'slug', channel: 'tech', type: 'tech_project', slug: project.key }
+
   return (
     <div className="stage__visual">
       <div className="stage__glow" aria-hidden="true" />
@@ -166,6 +173,7 @@ function StageVisual({
         <div
           ref={tiltRef}
           className={`stage__tilt ${flat ? 'stage__tilt--flat' : ''}`}
+          style={inline ? { position: 'relative' } : undefined}
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
         >
@@ -212,6 +220,13 @@ function StageVisual({
           ) : (
             <DemoFallback label={project.name} />
           )}
+          <EditableImageTrigger
+            target={projectTarget}
+            imageField="shot"
+            label="项目截图"
+            hasCustomImage={Boolean(project.shot)}
+            mode="overlay"
+          />
         </div>
       </div>
 
@@ -233,6 +248,7 @@ function StageVisual({
 
 function Projects() {
   const { tech } = useSiteContent()
+  const inline = useInlineEdit()
   const projects = tech.projects
   const [lightbox, setLightbox] = useState<LightboxItem | null>(null)
   const [demoOpen, setDemoOpen] = useState<Record<string, boolean>>({})
@@ -314,51 +330,88 @@ function Projects() {
   return (
     <section className="works" id="projects">
       <div className="container works__head">
-        <h2 className="works__title text-sheen">{tech.hero.sectionTitle1 || '项目'}</h2>
-        {(tech.hero.sectionIntro1 ?? '') !== '' && (
-          <p className="works__lede">{tech.hero.sectionIntro1}</p>
+        <h2 className="works__title text-sheen">
+          <EditableText target={TECH_HERO_TARGET} label="项目板块标题" field="sectionTitle1" value={tech.hero.sectionTitle1 || '项目'} />
+          <InlineAddButton channel="tech" type="tech_project" label="新增项目" />
+        </h2>
+        {((tech.hero.sectionIntro1 ?? '') !== '' || inline) && (
+          <p className="works__lede">
+            <EditableText
+              target={TECH_HERO_TARGET}
+              label="项目板块导语"
+              field="sectionIntro1"
+              multiline
+              value={tech.hero.sectionIntro1 ?? ''}
+              placeholder="点击补充项目板块导语（可选）"
+            />
+          </p>
         )}
       </div>
 
-      {projects.map((p, idx) => (
-        <article
-          className={`stage stage--${p.layout || 'split'} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
-          key={p.key}
-          ref={(el) => {
-            stageRefs.current[idx] = el
-          }}
-          style={{ '--hue': p.hue || 'var(--hue-qt)' } as CSSProperties}
-        >
-          <div className="container stage__inner">
-            <StageVisual
-              project={p}
-              demoActive={Boolean(demoOpen[p.key]) && canToggleDemo(p)}
-              onOpenLightbox={(trigger) => openLightbox(p, trigger)}
-              onToggleDemo={() => toggleDemo(p)}
-            />
+      {projects.map((p, idx) => {
+        const projectTarget: InlineTarget = { kind: 'slug', channel: 'tech', type: 'tech_project', slug: p.key }
+        return (
+          <article
+            className={`stage stage--${p.layout || 'split'} ${demoOpen[p.key] && canToggleDemo(p) ? 'stage--demo' : ''}`}
+            key={p.key}
+            ref={(el) => {
+              stageRefs.current[idx] = el
+            }}
+            style={{ '--hue': p.hue || 'var(--hue-qt)' } as CSSProperties}
+          >
+            <div className="container stage__inner">
+              <StageVisual
+                project={p}
+                demoActive={Boolean(demoOpen[p.key]) && canToggleDemo(p)}
+                onOpenLightbox={(trigger) => openLightbox(p, trigger)}
+                onToggleDemo={() => toggleDemo(p)}
+              />
 
-            <div className="stage__text">
-              <div className="stage__title">
-                <p className="stage__index" aria-hidden="true">
-                  {pad2(idx + 1)} / {pad2(projects.length)}
-                </p>
-                {/* 下划线后可换行，长名字窄栏里不断词 */}
-                <h3 className="stage__name text-sheen">{breakableName(p.name)}</h3>
-                {p.tech.length > 0 && <p className="stage__tech">{p.tech.join('、')}</p>}
-              </div>
-              <div className="stage__body">
-                <p className="stage__what">{p.what}</p>
-                {p.detail && <p className="stage__detail">{p.detail}</p>}
-                {p.link && (
-                  <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
-                    {tech.hero.projectLinkLabel || '在 GitHub 查看源码'}
-                  </a>
-                )}
+              <div className="stage__text">
+                <div className="stage__title">
+                  <p className="stage__index" aria-hidden="true">
+                    {pad2(idx + 1)} / {pad2(projects.length)}
+                  </p>
+                  <h3 className="stage__name text-sheen">
+                    <EditableText target={projectTarget} label="项目名称" field="name" value={p.name}>
+                      {breakableName(p.name)}
+                    </EditableText>
+                    <InlineInspectButton target={projectTarget} label="技术栈 / 链接 / 删除" />
+                  </h3>
+                  {p.tech.length > 0 && <p className="stage__tech">{p.tech.join('、')}</p>}
+                </div>
+                <div className="stage__body">
+                  <p className="stage__what">
+                    <EditableText target={projectTarget} label="项目一句话说明" field="what" multiline value={p.what} />
+                  </p>
+                  {(p.detail || inline) && (
+                    <p className="stage__detail">
+                      <EditableText
+                        target={projectTarget}
+                        label="技术细节"
+                        field="detail"
+                        multiline
+                        value={p.detail ?? ''}
+                        placeholder="点击补充技术难点与细节（可选）"
+                      />
+                    </p>
+                  )}
+                  {p.link && (
+                    <a className="link stage__link" href={p.link} target="_blank" rel="noopener noreferrer">
+                      <EditableText
+                        target={TECH_HERO_TARGET}
+                        label="源码链接文案"
+                        field="projectLinkLabel"
+                        value={tech.hero.projectLinkLabel || '在 GitHub 查看源码'}
+                      />
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        )
+      })}
 
       {lightbox && (
         <div

@@ -1,0 +1,201 @@
+/* 直接画布编辑器的原地高亮、行内输入与点击/拖拽传图覆盖层（仅后台激活时加载视觉样式） */
+
+.ie-text {
+  position: relative;
+  display: inline-block;
+  min-width: 1.5ch;
+  border-radius: 0;
+  outline: 1px dashed rgb(143 182 213 / 28%);
+  outline-offset: 4px;
+  cursor: text;
+  transition: outline-color 140ms ease, background-color 140ms ease;
+}
+
+.ie-text:hover,
+.ie-text:focus-visible {
+  outline: 1px solid var(--signal);
+  background: rgb(143 182 213 / 10%);
+}
+
+.ie-text::after {
+  content: attr(data-inline-label);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 12;
+  padding: 2px 7px;
+  background: #0a0b0e;
+  border: 1px solid var(--signal);
+  color: var(--signal);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.ie-text:hover::after,
+.ie-text:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ie-text--empty {
+  color: rgb(240 239 234 / 45%);
+  font-style: italic;
+}
+
+.ie-editing {
+  display: inline-block;
+  max-width: 100%;
+  min-width: min(260px, 100%);
+  vertical-align: baseline;
+}
+
+.ie-editing--multi {
+  display: block;
+  width: 100%;
+}
+
+.ie-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  background: rgb(7 7 8 / 86%);
+  border: 1px solid var(--signal);
+  border-radius: 0;
+  padding: 4px 8px;
+  outline: 2px solid rgb(143 182 213 / 28%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
+}
+
+.ie-input--textarea {
+  resize: vertical;
+  min-height: 2.6em;
+}
+
+.ie-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ie-image--overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+  border: 1px dashed transparent;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.ie-image--overlay:hover,
+.ie-image--drag {
+  border-color: var(--signal);
+  background: rgb(143 182 213 / 10%);
+}
+
+.ie-image--pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 4;
+}
+
+.ie-image__bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ie-image--overlay .ie-image__bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+}
+
+.ie-pill {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgb(240 239 234 / 32%);
+  border-radius: 0;
+  background: rgb(7 7 8 / 84%);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ie-pill:hover:not(:disabled) {
+  border-color: var(--text);
+  background: rgb(20 22 27 / 94%);
+}
+
+.ie-pill--accent {
+  border-color: var(--signal);
+  color: #fff;
+  background: rgb(19 31 44 / 88%);
+}
+
+.ie-pill--accent:hover:not(:disabled) {
+  background: rgb(28 48 68 / 95%);
+}
+
+.ie-inspect-btn {
+  margin-left: 8px;
+}
+
+.ie-add-btn {
+  margin-left: 10px;
+}
+
+/* 卡片级工具角标：定位在独立卡片右上角 */
+.ie-card-wrap {
+  position: relative;
+}
+
+.ie-card-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 760px) {
+  .ie-pill {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .ie-image--overlay .ie-image__bar {
+    top: 10px;
+    right: 10px;
+  }
+
+  .ie-input {
+    font-size: 16px;
+  }
+}

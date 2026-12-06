@@ -6,7 +6,7 @@ export type MediaBindingAsset = {
   height: number
 }
 
-export type HeroImageTarget = 'bgImage' | 'avatarImage' | 'dovesImage'
+export type HeroImageTarget = 'bgImage' | 'avatarImage' | 'dovesImage' | 'image' | 'shot'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -34,7 +34,8 @@ export function bindMediaToContent(
     return next
   }
   if (type === 'hero') {
-    next[targetField] = asset.publicUrl
+    const heroField = targetField === 'avatarImage' || targetField === 'dovesImage' ? targetField : 'bgImage'
+    next[heroField] = asset.publicUrl
     return next
   }
   if (type === 'tech_project') {

@@ -2,17 +2,21 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import rooftopSky from '../assets/rooftop-sky.webp'
 import avatar from '../assets/avatar.webp'
 import { useSiteContent } from './siteContentContext'
+import { patchHeroLines, useInlineEdit, type InlineTarget } from './inlineEditContext'
+import { EditableImageTrigger, EditableText, InlineInspectButton } from './InlineEditable'
 import './Hero.css'
 
 /**
  * 技术频道首屏
  * 照片先以错位竖切片出现，再对齐铺满视口；
- * 移动端正向拆成「上图下文」，避免把桌面构图简单缩小。
+ * 后台画布模式下支持直接点击文字就地编辑，点击或拖拽背景图/头像即可上传替换。
  */
 const SLICES = [0, 1, 2, 3, 4]
+const TECH_HERO_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'hero' }
 
 function Hero() {
   const { tech } = useSiteContent()
+  const inline = useInlineEdit()
   const hero = tech.hero
   const [loginOpen, setLoginOpen] = useState(false)
   const portraitRef = useRef<HTMLElement>(null)
@@ -31,7 +35,6 @@ function Hero() {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setLoginOpen(false)
-      // 如果焦点在弹层里，关闭后归还给触发按钮；否则 Tab 顺序会突然丢回文档开头。
       if (portraitRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
     }
     document.addEventListener('pointerdown', closeOnOutsidePointer)
@@ -43,7 +46,7 @@ function Hero() {
   }, [loginOpen])
 
   return (
-    <section className="hero hero--tech" id="top">
+    <section className={`hero hero--tech ${inline ? 'hero--inline-edit' : ''}`} id="top">
       <div className="hero__media" aria-hidden="true">
         {SLICES.map((i) => (
           <span
@@ -65,29 +68,58 @@ function Hero() {
       </div>
       <div className="hero__scrim" aria-hidden="true" />
 
+      <EditableImageTrigger
+        target={TECH_HERO_TARGET}
+        imageField="bgImage"
+        label="首屏背景图"
+        hasCustomImage={Boolean(hero.bgImage?.trim())}
+        className="hero__bg-trigger"
+      />
+
       <div className="container hero__inner">
         <div className="hero__copy">
-          {hero.kicker && <p className="hero__kicker">{hero.kicker}</p>}
+          {(hero.kicker || inline) && (
+            <p className="hero__kicker">
+              <EditableText
+                target={TECH_HERO_TARGET}
+                label="顶部眉标"
+                field="kicker"
+                value={hero.kicker ?? ''}
+                placeholder="点击补充顶部眉标（如 Dai · 后端方向）"
+              />
+            </p>
+          )}
           <h1 className="hero__title">
-            {hero.lines.map((line, i) => (
-              <span className="hero__line" key={`${i}-${line}`}>
-                <span style={{ animationDelay: `${150 + i * 70}ms` }}>{line}</span>
-              </span>
-            ))}
+            <EditableText
+              target={TECH_HERO_TARGET}
+              label="首屏大标题"
+              multiline
+              value={hero.lines.join('\n')}
+              applyValue={patchHeroLines}
+            >
+              {hero.lines.map((line, i) => (
+                <span className="hero__line" key={`${i}-${line}`}>
+                  <span style={{ animationDelay: `${150 + i * 70}ms` }}>{line}</span>
+                </span>
+              ))}
+            </EditableText>
           </h1>
-          <p className="hero__lede">{hero.lede}</p>
-          {(hero.primaryLabel || hero.secondaryLabel) && (
+          <p className="hero__lede">
+            <EditableText target={TECH_HERO_TARGET} label="首屏导语" field="lede" multiline value={hero.lede} />
+          </p>
+          {(hero.primaryLabel || hero.secondaryLabel || inline) && (
             <div className="hero__actions">
-              {hero.primaryLabel && (
+              {(hero.primaryLabel || inline) && (
                 <a className="btn btn--solid" href="#projects">
-                  {hero.primaryLabel}
+                  <EditableText target={TECH_HERO_TARGET} label="主按钮文案" field="primaryLabel" value={hero.primaryLabel ?? ''} placeholder="主按钮" />
                 </a>
               )}
-              {hero.secondaryLabel && (
+              {(hero.secondaryLabel || inline) && (
                 <a className="btn btn--ghost" href="#contact">
-                  {hero.secondaryLabel}
+                  <EditableText target={TECH_HERO_TARGET} label="次按钮文案" field="secondaryLabel" value={hero.secondaryLabel ?? ''} placeholder="次按钮" />
                 </a>
               )}
+              <InlineInspectButton target={TECH_HERO_TARGET} label="首屏更多设置" />
             </div>
           )}
         </div>
@@ -97,26 +129,50 @@ function Hero() {
             type="button"
             ref={triggerRef}
             className="hero__portrait-button"
-            aria-label="打开本人登录入口"
-            aria-expanded={loginOpen}
-            aria-controls="owner-login-entry"
-            onClick={() => setLoginOpen((open) => !open)}
+            aria-label={inline ? '技术首屏头像预览' : '打开本人登录入口'}
+            aria-expanded={!inline && loginOpen}
+            aria-controls={!inline ? 'owner-login-entry' : undefined}
+            onClick={() => {
+              if (!inline) setLoginOpen((open) => !open)
+            }}
           >
             <img src={avatarSrc} alt="" width="260" height="260" />
           </button>
-          {loginOpen && (
+          <EditableImageTrigger
+            target={TECH_HERO_TARGET}
+            imageField="avatarImage"
+            label="头像"
+            hasCustomImage={Boolean(hero.avatarImage?.trim())}
+            mode="pill"
+          />
+          {!inline && loginOpen && (
             <div className="hero__owner-login" id="owner-login-entry">
               <a href="/?admin=1">本人登录</a>
               <span>内容管理入口</span>
             </div>
           )}
-          {hero.avatarCaption && <figcaption>{hero.avatarCaption}</figcaption>}
+          {(hero.avatarCaption || inline) && (
+            <figcaption>
+              <EditableText
+                target={TECH_HERO_TARGET}
+                label="头像签名"
+                field="avatarCaption"
+                value={hero.avatarCaption ?? ''}
+                placeholder="头像签名"
+              />
+            </figcaption>
+          )}
         </figure>
       </div>
 
       {hero.scrollHint !== '' && (
         <a className="hero__next" href="#doves" aria-label="继续向下滚动">
-          {hero.scrollHint || '向下'}
+          <EditableText
+            target={TECH_HERO_TARGET}
+            label="向下提示语"
+            field="scrollHint"
+            value={hero.scrollHint || '向下'}
+          />
         </a>
       )}
     </section>

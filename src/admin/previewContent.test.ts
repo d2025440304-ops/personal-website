@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminContentItem } from '../api/admin'
 import { SITE_SETTINGS, TECH_ABOUT, TECH_HERO } from '../data/tech'
-import { buildPreviewSiteContent } from './previewContent'
+import { buildCanvasSiteContent, buildPreviewSiteContent, resolveInlineTarget } from './previewContent'
 
 function makeItem(partial: Partial<AdminContentItem> & Pick<AdminContentItem, 'id' | 'channel' | 'type' | 'slug' | 'data'>): AdminContentItem {
   return {
@@ -123,5 +123,21 @@ describe('buildPreviewSiteContent', () => {
     expect(full.thoughts.essays[0].title).toBe('Essay')
     expect(full.thoughts.fragments[0].quote).toBe('Q')
     expect(full.tech.projects[0].shot?.src).toBe('https://cdn/p1.webp')
+  })
+
+  it('resolveInlineTarget 支持定位 singleton、slug 与 index 目标', () => {
+    const list: AdminContentItem[] = [
+      makeItem({ id: 'tech-hero', channel: 'tech', type: 'hero', slug: 'hero', sortOrder: 0, data: TECH_HERO }),
+      makeItem({ id: 'life-m1', channel: 'life', type: 'life_moment', slug: 'm1', sortOrder: 1, data: { id: 'm1', title: 'S', excerpt: 'E' } }),
+      makeItem({ id: 'life-r1', channel: 'life', type: 'life_rhythm', slug: 'r1', sortOrder: 2, data: { label: '音乐', tags: ['A'] } }),
+    ]
+    expect(resolveInlineTarget(list, { kind: 'singleton', channel: 'tech', type: 'hero' })?.id).toBe('tech-hero')
+    expect(resolveInlineTarget(list, { kind: 'slug', channel: 'life', type: 'life_moment', slug: 'm1' })?.id).toBe('life-m1')
+    expect(resolveInlineTarget(list, { kind: 'index', channel: 'life', type: 'life_rhythm', index: 0 })?.id).toBe('life-r1')
+
+    const canvas = buildCanvasSiteContent(list, {
+      'tech-hero': { slug: 'hero', sortOrder: 0, data: { ...TECH_HERO, lede: '直接画布覆盖' } },
+    })
+    expect(canvas.tech.hero.lede).toBe('直接画布覆盖')
   })
 })

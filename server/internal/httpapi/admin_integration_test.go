@@ -37,30 +37,36 @@ func integrationStore(t *testing.T) (*store.ContentStore, func()) {
 		pool.Close()
 		t.Fatalf("acquire integration lock connection: %v", err)
 	}
-	defer lockConn.Release()
 	if _, err := lockConn.Exec(ctx, "SELECT pg_advisory_lock(72727272)"); err != nil {
+		lockConn.Release()
 		pool.Close()
 		t.Fatalf("acquire integration advisory lock: %v", err)
 	}
-	defer func() {
+	// 锁必须握到用例结束，而不是初始化完就放：
+	// store 包的集成测试也会做同样的破坏性重置（DROP + migrate + seed），
+	// 只要有一方在别人断言中途重置，就会看到表消失或数据变了——
+	// 表现为随机的 "record not found"，尤其在 -shuffle 改变执行顺序时。
+	cleanup := func() {
 		if _, err := lockConn.Exec(context.Background(), "SELECT pg_advisory_unlock(72727272)"); err != nil {
 			t.Errorf("release integration advisory lock: %v", err)
 		}
-	}()
+		lockConn.Release()
+		pool.Close()
+	}
 
 	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS media_assets, admin_sessions, admin_users, content_revisions, content_items, schema_migrations"); err != nil {
-		pool.Close()
+		cleanup()
 		t.Fatalf("reset test database: %v", err)
 	}
 	if err := store.Migrate(ctx, pool); err != nil {
-		pool.Close()
+		cleanup()
 		t.Fatalf("migrate test database: %v", err)
 	}
 	if _, err := store.SeedIfEmpty(ctx, pool); err != nil {
-		pool.Close()
+		cleanup()
 		t.Fatalf("seed test database: %v", err)
 	}
-	return store.NewContentStore(pool), pool.Close
+	return store.NewContentStore(pool), cleanup
 }
 
 func requestJSON(t *testing.T, handler http.Handler, method, path string, body any, cookie *http.Cookie, csrf string) *httptest.ResponseRecorder {

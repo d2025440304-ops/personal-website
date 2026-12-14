@@ -5,6 +5,7 @@ import { safeImageSrc } from '../security/url'
 import { useSiteContent } from './siteContentContext'
 import { type InlineTarget } from './inlineEditContext'
 import { EditableText } from './InlineEditable'
+import { useTheme } from './theme'
 import './Nav.css'
 
 const SETTINGS_TARGET: InlineTarget = { kind: 'singleton', channel: 'tech', type: 'site_settings' }
@@ -18,7 +19,7 @@ type Props = {
 /**
  * 顶部导航
  * 左：Dai；中：生活 / 学习 / 技术 / 感悟 四频道互切；
- * 右：当前频道页内章节锚点（桌面端）+ 门扉入口按钮。
+ * 右：当前频道页内章节锚点（桌面端）+ 白天 / 夜间切换 + 门扉入口按钮。
  * 频道互切不是 tab：四个频道各自是整页内容、不共享一个 tabpanel，
  * 所以用 group + aria-current 表达「当前频道」，而不是 tablist / aria-selected。
  */
@@ -40,6 +41,7 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
   const { tech } = useSiteContent()
   const settings = tech.settings
   const avatarSrc = safeImageSrc(tech.hero.avatarImage) || avatarImg
+  const [theme, toggleTheme] = useTheme()
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const metaOverride = settings.channelMetas.find((m) => m.id === channel)
@@ -116,6 +118,15 @@ function Nav({ channel = 'tech', onChannelChange, onOpenPortal }: Props) {
               )
             })}
           </ul>
+
+          <button
+            type="button"
+            className="nav__theme"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? '切换到夜间模式' : '切换到白天模式'}
+          >
+            {theme === 'light' ? '夜间' : '白天'}
+          </button>
 
           {onOpenPortal && (
             <button type="button" className="nav__portal" onClick={onOpenPortal}>

@@ -7,22 +7,25 @@
 :root {
   color-scheme: dark;
 
-  /* --- 色板 --- */
-  --bg: #070708;
-  --bg-deep: #030304;
-  --bg-raised: #101012;
-  --bg-frame: #050506;
-  --text: #f0efea;
-  --text-soft: #a7a59e;
-  /* 弱化墨色：深底上仍需 ≥ 4.5:1（axe color-contrast 基线），#6f6e68 只有 3.93 */
-  --text-faint: #7f7e78;
+  /* --- 色板 ---
+     每个颜色用 light-dark(白天, 夜间) 写一处：主题只切 color-scheme，
+     需要固定深色的区域（开场、首屏照片、代码与试玩、灯箱、后台）就地声明 color-scheme: dark。
+     白天是冷纸白而不是暖奶油，墨色带一点冷灰，信号蓝加深到浅底上也有 ≥ 4.5:1。 */
+  --bg: light-dark(#f3f4f5, #070708);
+  --bg-deep: light-dark(#e8eaec, #030304);
+  --bg-raised: light-dark(#ffffff, #101012);
+  --bg-frame: light-dark(#e3e6e9, #050506);
+  --text: light-dark(#0e0f11, #f0efea);
+  --text-soft: light-dark(#474a50, #a7a59e);
+  /* 弱化墨色：两种底色上都需 ≥ 4.5:1（axe color-contrast 基线），夜间 #6f6e68 只有 3.93 */
+  --text-faint: light-dark(#5f636a, #7f7e78);
   --code-comment: #77766f;
   --diff-del: #e3a0a0;
   --diff-del-bg: rgb(227 160 160 / 10%);
-  --line: rgb(240 239 234 / 13%);
-  --line-strong: rgb(240 239 234 / 25%);
-  --accent: #8fb6d5;
-  --signal: #8fb6d5;
+  --line: color-mix(in srgb, var(--text) 13%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 25%, transparent);
+  --accent: light-dark(#2d5f86, #8fb6d5);
+  --signal: light-dark(#2d5f86, #8fb6d5);
 
   /* 兼容旧组件的色相变量：统一收敛到冷蓝，避免四频道彩虹色 */
   --hue-qt: 143 182 213;
@@ -47,6 +50,21 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-sharp: cubic-bezier(0.7, 0, 0.18, 1);
   --nav-h: 52px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* 这些区域的视觉建立在黑场上（照片压字、终端、Canvas 开场、看大图），白天也保持深色 */
+.gate,
+.hero,
+.frame,
+.code,
+.lightbox,
+.admin-shell,
+.admin-login {
+  color-scheme: dark;
 }
 
 *,
@@ -89,7 +107,7 @@ body::before {
 }
 
 ::selection {
-  background: rgb(143 182 213 / 34%);
+  background: color-mix(in srgb, var(--signal) 34%, transparent);
   color: var(--text);
 }
 
@@ -340,17 +358,17 @@ h3 {
 }
 
 .btn--solid:hover {
-  background: #fff;
-  border-color: #fff;
+  background: light-dark(#2a2d33, #fff);
+  border-color: light-dark(#2a2d33, #fff);
 }
 
 .btn--ghost {
-  background: rgb(7 7 8 / 28%);
+  background: color-mix(in srgb, var(--bg) 28%, transparent);
   color: var(--text);
 }
 
 .btn--ghost:hover {
-  background: rgb(240 239 234 / 9%);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
 /* ---------- 链接 ---------- */

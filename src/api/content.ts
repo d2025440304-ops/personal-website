@@ -162,7 +162,8 @@ function isProject(value: unknown): value is Project {
     isOptionalString(value.hue) &&
     (value.shot === undefined || value.shot === null || isShot(value.shot)) &&
     (value.demo === undefined || value.demo === null || value.demo === '' || value.demo === 'quicktranslate' || value.demo === 'claude-gui' || value.demo === 'code-panel') &&
-    isOptionalString(value.demoLabel)
+    isOptionalString(value.demoLabel) &&
+    isOptionalString(value.video)
   )
 }
 

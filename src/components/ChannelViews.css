@@ -39,7 +39,7 @@
 
 .space__filter:hover {
   color: var(--text);
-  background: rgb(240 239 234 / 5%);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .space__filter--active {
@@ -70,7 +70,7 @@
 }
 
 .moment:hover {
-  background: rgb(240 239 234 / 4%);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 
 .moment__frame {
@@ -95,8 +95,8 @@
   justify-content: space-between;
   padding: 14px 15px;
   background:
-    linear-gradient(135deg, transparent 0 48%, rgb(240 239 234 / 6%) 48% 52%, transparent 52%),
-    linear-gradient(180deg, rgb(3 3 4 / 12%), rgb(3 3 4 / 54%));
+    linear-gradient(135deg, transparent 0 48%, color-mix(in srgb, var(--text) 6%, transparent) 48% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-deep) 12%, transparent), color-mix(in srgb, var(--bg-deep) 54%, transparent));
 }
 
 .moment__film-top,
@@ -105,13 +105,13 @@
   justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: rgb(240 239 234 / 68%);
+  color: color-mix(in srgb, var(--text) 68%, transparent);
 }
 
 .moment__horizon {
   height: 1px;
   width: 100%;
-  background: rgb(240 239 234 / 22%);
+  background: color-mix(in srgb, var(--text) 22%, transparent);
 }
 
 /* 没配照片时不再留 16:9 空框，收成一条底片片头：编号、日期、拍摄参数 */
@@ -170,7 +170,7 @@
   align-items: center;
   justify-content: center;
   padding: max(20px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
-  background: rgb(3 3 4 / 90%);
+  background: color-mix(in srgb, var(--bg-deep) 90%, transparent);
 }
 
 .moment-modal__card {

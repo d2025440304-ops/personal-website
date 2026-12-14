@@ -10,7 +10,7 @@
   z-index: 70;
   height: calc(var(--nav-h) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
-  background: rgb(7 7 8 / 82%);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
@@ -69,7 +69,7 @@
 
 .nav__channel:hover {
   color: var(--text);
-  background: rgb(240 239 234 / 5%);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .nav__channel--active {
@@ -112,6 +112,20 @@
   border-bottom-color: var(--signal);
 }
 
+/* 白天 / 夜间切换：与章节锚点同一档轻文字，不抢「门扉」的描边按钮 */
+.nav__theme {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.nav__theme:hover {
+  color: var(--text);
+}
+
 .nav__portal {
   min-height: 36px;
   padding: 0 12px;
@@ -123,7 +137,7 @@
 
 .nav__portal:hover {
   border-color: var(--text);
-  background: rgb(240 239 234 / 6%);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 /* 触屏命中区：桌面导航的「门扉」只有 36px 高，指针是手指时抬到 44px（窄屏规则本来就是 44px） */
@@ -146,7 +160,7 @@
   .nav {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgb(7 7 8 / 95%);
+    background: color-mix(in srgb, var(--bg) 95%, transparent);
   }
 
   .nav__channels {
@@ -161,7 +175,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-inline: 0;
     border-top: 1px solid var(--line-strong);
-    background: rgb(5 5 6 / 92%);
+    background: color-mix(in srgb, var(--bg-deep) 92%, transparent);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
@@ -185,7 +199,7 @@
   .nav__channel--active {
     color: var(--text);
     border-top-color: var(--signal);
-    background: rgb(143 182 213 / 10%);
+    background: color-mix(in srgb, var(--signal) 10%, transparent);
   }
 
   .nav__links {

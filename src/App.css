@@ -73,7 +73,7 @@
   font-size: clamp(1.05rem, 2vw, 1.55rem);
   line-height: 1.7;
   text-align: center;
-  color: rgb(240 239 234 / 76%);
+  color: color-mix(in srgb, var(--text) 76%, transparent);
 }
 
 @keyframes doves-enter {
@@ -161,4 +161,10 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 24px;
+}
+
+/* 白天：白鸽素材是黑底白鸟，反相后正片叠底，成为纸面上的墨色剪影 */
+:root[data-theme='light'] .doves-break img {
+  filter: invert(1);
+  mix-blend-mode: multiply;
 }

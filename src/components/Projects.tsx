@@ -90,8 +90,9 @@ function StageVisual({
     active: false,
     raf: 0,
   })
-  const demoVisible = demoActive && canToggleDemo(project)
-  const flat = demoVisible || !project.shot
+  const [videoVisible, setVideoVisible] = useState(false)
+  const demoVisible = demoActive && canToggleDemo(project) && !videoVisible
+  const flat = demoVisible || videoVisible || !project.shot
 
   if (demoVisible && !mountedDemo) {
     setMountedDemo(true)
@@ -180,7 +181,7 @@ function StageVisual({
         >
           {project.shot ? (
             <>
-              <div hidden={demoVisible}>
+              <div hidden={demoVisible || videoVisible}>
                 <button
                   type="button"
                   className="frame frame-btn"
@@ -201,6 +202,18 @@ function StageVisual({
                   </span>
                 </button>
               </div>
+
+              {videoVisible && project.video && (
+                <div>
+                  <video
+                    className="frame frame--video"
+                    src={project.video}
+                    controls
+                    autoPlay
+                    playsInline
+                  />
+                </div>
+              )}
 
               {mountedDemo && (
                 <div hidden={!demoVisible}>
@@ -231,16 +244,31 @@ function StageVisual({
         </div>
       </div>
 
-      {canToggleDemo(project) && (
+      {(canToggleDemo(project) || Boolean(project.video)) && (
         <div className="stage__bar">
-          <button
-            type="button"
-            className={`stage__toggle ${demoVisible ? 'stage__toggle--active' : ''}`}
-            aria-pressed={demoVisible}
-            onClick={onToggleDemo}
-          >
-            {demoVisible ? '返回截图' : project.demoLabel}
-          </button>
+          {canToggleDemo(project) && (
+            <button
+              type="button"
+              className={`stage__toggle ${demoVisible ? 'stage__toggle--active' : ''}`}
+              aria-pressed={demoVisible}
+              onClick={() => {
+                setVideoVisible(false)
+                onToggleDemo()
+              }}
+            >
+              {demoVisible ? '返回截图' : project.demoLabel}
+            </button>
+          )}
+          {project.video && (
+            <button
+              type="button"
+              className={`stage__toggle ${videoVisible ? 'stage__toggle--active' : ''}`}
+              aria-pressed={videoVisible}
+              onClick={() => setVideoVisible((v) => !v)}
+            >
+              {videoVisible ? '返回截图' : '观看演示视频'}
+            </button>
+          )}
         </div>
       )}
     </div>

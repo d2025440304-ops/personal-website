@@ -1469,7 +1469,7 @@
 
 .stage__toggle:hover {
   border-color: var(--text);
-  background: rgb(240 239 234 / 6%);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   transform: none;
 }
 
@@ -1499,4 +1499,11 @@
   .code__btn {
     min-height: 44px;
   }
+}
+
+.frame--video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
 }

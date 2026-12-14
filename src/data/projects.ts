@@ -33,6 +33,8 @@ export type Project = {
   demo?: ProjectDemo
   /** 试玩按钮文案（动宾结构） */
   demoLabel?: string
+  /** 演示视频路径（public/ 下的相对路径） */
+  video?: string
 }
 
 export const PROJECTS: Project[] = [
@@ -47,6 +49,7 @@ export const PROJECTS: Project[] = [
     hue: 'var(--hue-qt)',
     demo: 'quicktranslate',
     demoLabel: '试玩四路竞速',
+    video: '/videos/quicktranslate-demo.mp4',
     shot: {
       src: '/images/projects/quicktranslate.webp',
       alt: 'QuickTranslate 升级后的 macOS Liquid Glass 翻译面板：左上角是自动检测·中英互译切换，中间是原文与译文两块半透明毛玻璃输入输出区，底部标注 ↩翻译、⌘C复制 与 Esc 关闭快捷键',

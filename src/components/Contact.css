@@ -64,7 +64,7 @@
 .contact__pill:hover {
   border-color: var(--text);
   color: var(--text);
-  background: rgb(240 239 234 / 5%);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .contact__pill--primary,

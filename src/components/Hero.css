@@ -48,8 +48,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgb(3 3 4 / 72%) 0%, rgb(3 3 4 / 40%) 43%, rgb(3 3 4 / 10%) 78%),
-    linear-gradient(180deg, rgb(3 3 4 / 28%) 0%, transparent 35%, rgb(3 3 4 / 68%) 100%);
+    linear-gradient(90deg, color-mix(in srgb, var(--bg-deep) 72%, transparent) 0%, color-mix(in srgb, var(--bg-deep) 40%, transparent) 43%, color-mix(in srgb, var(--bg-deep) 10%, transparent) 78%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-deep) 28%, transparent) 0%, transparent 35%, color-mix(in srgb, var(--bg-deep) 68%, transparent) 100%);
 }
 
 .hero__inner {
@@ -73,7 +73,7 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
   letter-spacing: 0.12em;
-  color: rgb(240 239 234 / 78%);
+  color: color-mix(in srgb, var(--text) 78%, transparent);
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 330ms forwards;
 }
@@ -105,7 +105,7 @@
   margin-top: clamp(20px, 3vh, 30px);
   font-size: clamp(0.98rem, 1.35vw, 1.13rem);
   line-height: 1.8;
-  color: rgb(240 239 234 / 86%);
+  color: color-mix(in srgb, var(--text) 86%, transparent);
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 410ms forwards;
 }
@@ -133,7 +133,7 @@
   aspect-ratio: 1;
   height: auto;
   object-fit: cover;
-  border: 1px solid rgb(240 239 234 / 24%);
+  border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
   background: #050506;
 }
 
@@ -142,7 +142,7 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.55;
-  color: rgb(240 239 234 / 68%);
+  color: color-mix(in srgb, var(--text) 68%, transparent);
 }
 
 .hero__portrait-button {
@@ -167,7 +167,7 @@
   min-width: 156px;
   padding: 10px 12px;
   border: 1px solid var(--line-strong);
-  background: rgb(7 7 8 / 96%);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   box-shadow: 0 14px 38px rgb(0 0 0 / 36%);
 }
 
@@ -201,7 +201,7 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
-  color: rgb(240 239 234 / 68%);
+  color: color-mix(in srgb, var(--text) 68%, transparent);
   writing-mode: vertical-rl;
   opacity: 0;
   animation: hero-rise 420ms var(--ease) 620ms forwards;
@@ -257,7 +257,7 @@
     height: clamp(240px, 38svh, 340px);
     min-height: 0;
     bottom: auto;
-    background: linear-gradient(180deg, rgb(3 3 4 / 8%) 0%, transparent 48%, rgb(7 7 8 / 92%) 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-deep) 8%, transparent) 0%, transparent 48%, color-mix(in srgb, var(--bg) 92%, transparent) 100%);
   }
 
   .hero__inner {
@@ -393,8 +393,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(90deg, rgb(240 239 234 / 5%) 1px, transparent 1px),
-    linear-gradient(180deg, rgb(240 239 234 / 4%) 1px, transparent 1px);
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(180deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
   background-size: 25% 25%;
   mask-image: linear-gradient(90deg, transparent 0%, black 60%);
   opacity: 0.34;
@@ -531,4 +531,13 @@
     font-size: 0.94rem;
     line-height: 1.72;
   }
+}
+
+/* 白天：screen 混合在浅底上会消失。白鸽反相成墨色剪影，现场照片改用正片叠底 */
+:root[data-theme='light'] .channel-hero__art:not(.channel-hero__art--custom) {
+  mix-blend-mode: multiply;
+}
+
+:root[data-theme='light'] .channel-hero--life .channel-hero__art:not(.channel-hero__art--custom) {
+  filter: invert(1);
 }
